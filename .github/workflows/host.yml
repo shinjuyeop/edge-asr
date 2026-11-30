@@ -51,6 +51,8 @@ jobs:
         run: |
           sha256sum -c experiments/m1_zipformer/SHA256SUMS
           bash -n scripts/deploy_rp5.sh
+          bash -n experiments/zipformer_b3/replay-h0.sh
+          python scripts/edge_asr.py check-config --evaluation configs/zipformer/b4-h0.toml
           python scripts/edge_asr.py check-config --evaluation configs/gguf_realtime.toml
           python scripts/edge_asr.py check-config --evaluation configs/gguf.toml
           python scripts/edge_asr.py check-config --evaluation configs/onnx.toml

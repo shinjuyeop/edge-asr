@@ -6,6 +6,7 @@ Qwen OPT 연구는 [optimization/](optimization/README.md)에서 확인할 수 �
 
 | 기록 | 내용 |
 | --- | --- |
+| [Zipformer B4 A3n 통합 검증](zipformer-b4-20261130.md) | L0 동등성·오류 시 CPU 재시작, L3 172개·저음량 회귀와 운영 채택 판단 |
 | [Zipformer B2 안정화·320ms 프로파일](zipformer-b2-20261130.md) | 빈 가설 종료, RP5 long1/5/10·ORT 단계와 노드 실측, Hailo-8L 파티션과 B3 계획 |
 | [Zipformer E0 평가 체계](zipformer-e0-20261130.md) | L0~L5 평가 자산 고정, 실제 RP5 고속·1배속 동등성, B2 검증 절차 |
 | [Zipformer B0와 B1 탐색 대조](zipformer-b1-20261127.md) | 활성 경로 2·4·8, 고정 100개·서울·낭독·새 독립 36개, RP5 당일 30분 대조와 기본 B0 유지 판단 |

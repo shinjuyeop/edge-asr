@@ -8,6 +8,7 @@
 | --- | --- |
 | [zipformer/b0.toml](zipformer/b0.toml) | 주력 개발 기준. 174M INT8 320ms·2스레드·Greedy |
 | [B1-A](zipformer/b1-a.toml), [B1-B](zipformer/b1-b.toml), [B1-C](zipformer/b1-c.toml) | 같은 모델의 Modified Beam Search 최대 활성 경로 2·4·8 대조 |
+| [B4-H0](zipformer/b4-h0.toml) | A3n HEF 선택 실행. B0 Greedy와 같은 디코딩, asset·런타임 SHA-256 고정. [RP5 실행 조건](../docs/guides/zipformer-b4.md) |
 | [gguf_realtime.toml](gguf_realtime.toml) | 공유 Q8 회귀 참조·생성2T/음성·prefill3T·고정 text prefix KV. 연속 옵션은 별도 지정 |
 | [gguf_realtime_2_4.toml](gguf_realtime_2_4.toml) | T·P8·P5G의 Q8 모델, 생성 2·음성/Prefill 4스레드. Hailo 자산은 청취 프로필에서 지정 |
 | [gguf_final_draft.toml](gguf_final_draft.toml) | 선택 Q8 확정 토큰 후보4개 묶음·같은 구간의 직전 부분 토큰만 전달. 1배속 주요 지연 개선·CER 소폭 증가, 공유 기본 유지 |

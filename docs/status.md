@@ -2,6 +2,10 @@
 
 2026-11-30 기준. 한국어 실시간 자막의 주력은 Zipformer 174M INT8 320ms·2스레드 B0 Greedy다. Qwen 최적화는 보류하고 T·P8과 기존 실측은 비교에 사용한다. [장비·런타임 기록](reference/environment.md)
 
+## Zipformer B4 통합 검증
+
+A3n의 L3 172개 합산 CER는 CPU B0 9.20%, B4-H0 9.32%였다. 저음량 L2에서 신규 빈 전사는 없었지만, 작은 음량의 원본에서 문장 앞 구절이 사라지는 오류를 당일 대조로 재현해 통합 기준선 채택을 보류했다. 운영은 CPU B0, B4-H0는 해시로 고정한 연구 대조에 사용한다. 다음 단계는 B6-A 연속 Encoder 파티션 검증이다. [B4 시험과 판단](../results/summaries/zipformer-b4-20261130.md) · [H0 재현 프로필](guides/zipformer-b4.md)
+
 ## Zipformer B3 Hailo-8L 실측
 
 FP32 경계 6개를 실제 음성으로 양자화해 Hailo-8L에서 실행했다. 전체 subsampling A3n은 단독 CPU p50 6.63ms를 왕복 0.82ms로 줄였다. 파일럿 17개에서 B0는 68/985, A2는 64/985, A3n은 65/985였다. B0→A3n 1배속 청크 p95는 67.19→62.11ms, 4코어 CPU 점유율은 17.69→16.48%였다. [영역별 비교·1배속 예비 평가](../results/summaries/zipformer-b3-20261130.md) · [재현 명령](../experiments/zipformer_b3/README.md)
@@ -61,7 +65,7 @@ A는 음향으로 확인한 쉼에서 가변 분할했다. 고정 100개에서 T
 
 ## 다음 작업
 
-1. B4에서는 A3n의 통합 운영 기준선을 CPU B0와 검증한다. B5 인식·탐색, B6 CPU·NPU 통합, B7 자막 품질, B8 최종 검증으로 이어진다. [단계별 로드맵](research/zipformer-hailo.md) · [B3 실측](../results/summaries/zipformer-b3-20261130.md)
+1. B4의 기준선 검증 이후 B6-A 연속 Encoder 경계 이식, B5 인식·탐색, B6-B CPU·NPU 통합, B7 자막 품질, B8 최종 검증으로 이어진다. [단계별 로드맵](research/zipformer-hailo.md) · [B3 실측](../results/summaries/zipformer-b3-20261130.md)
 2. Qwen 회귀에서는 쉼 직후의 짧은 꼬리 누락과 Prefill·Decode의 계산 비용을 추적한다. 후보는 짧은 발화의 빈 전사·토큰 동등성·실제 단어 표시로 대조한다.
 3. LiteRT-LM은 공식 Linux ARM64 Omni 실행 파일이나 재사용 가능한 빌드로 한국어 단일 창을 재현할 때 재개한다. 그 결과로 추가 1배속 비교나 부분 기술 도입의 가치를 판단한다.
 

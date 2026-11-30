@@ -8,7 +8,7 @@
 | 초기 연구 방향·단계 | [OPT-0~4](research/qwen3_optimization.md), [현재 연구 색인](research/README.md) |
 | 문제 발견·선택의 흐름 | [ASR 최적화 과정](research/optimization_history.md) |
 | 음성·자막 청취 | [라이브·기록 청취 도구](guides/listener.md) |
-| 실행 준비 | [Zipformer B0](guides/zipformer.md), [설치](guides/setup.md), [배포](guides/deployment.md) |
+| 실행 준비 | [Zipformer B0](guides/zipformer.md), [B4-H0 선택 실행](guides/zipformer-b4.md), [설치](guides/setup.md), [배포](guides/deployment.md) |
 | 모델 설정·청취 프로필 구분 | [공유 설정 색인](../configs/README.md)에서 Zipformer B0·B1과 Qwen Q8·T·P8 구성 확인 |
 | 현재 구성·실측·다음 작업 | [현재 상태](status.md) · [T·P8 음성 경계 실측](../results/summaries/optimization/boundary-20261124.md) |
 | 연속 입력 평가 설계 | [Qwen 단독1배속·부분 자막·양자화 계획](research/qwen_realtime.md) |

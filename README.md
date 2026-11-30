@@ -22,7 +22,7 @@ edge-asr/
 ├── configs/                     모델 설정·청취 프로필
 │   ├── model_comparison/        한국어 ASR 엔진 비교 설정
 │   ├── quantization/            양자화 비교 설정
-│   ├── zipformer/               B0 기준선과 B1 탐색 설정
+│   ├── zipformer/               B0·B1과 선택형 B4-H0 설정
 │   ├── gguf_realtime.toml       Qwen CPU 회귀 기준
 │   ├── listener_hailo_boundary.toml
 │   ├── listener_hailo_continuity.toml
@@ -33,7 +33,7 @@ edge-asr/
 │   ├── reference/               구조·환경·측정 계약
 │   ├── research/                평가 설계·최적화 과정
 │   └── status.md                현재 판정·다음 작업
-├── experiments/                 초기 실험과 Zipformer B3 파티션 재현 도구
+├── experiments/                 초기 실험, Zipformer Hailo 파티션 및 선택 실행
 ├── models/                      로컬 가중치
 ├── native/
 │   └── gguf/                    C++ bridge·Hailo 연결
@@ -57,4 +57,4 @@ edge-asr/
 
 ## 현재 한계와 다음 방향
 
-경로 8의 Beam Search는 고정 100개 CER를 8.76%로 낮췄습니다. 기본 탐색은 B0 Greedy로 유지하며, B1-C는 정확도와 장문 비용의 비교에 사용합니다. B3에서 Hailo-8L 파티션 6개를 실행하고 전체 subsampling을 B4 통합 후보로 선정했습니다. [B3 단독·스트리밍 실측](results/summaries/zipformer-b3-20261130.md) · [B1 실측](results/summaries/zipformer-b1-20261127.md) · [B2~B8 로드맵](docs/research/zipformer-hailo.md) · [현재 상태](docs/status.md) · [문서 안내](docs/README.md) · [개발 절차](CONTRIBUTING.md)
+경로 8의 Beam Search는 고정 100개 CER를 8.76%로 낮췄습니다. 기본 탐색은 B0 Greedy로 유지하며, B1-C는 정확도와 장문 비용의 비교에 사용합니다. B3에서 Hailo-8L 파티션 6개를 실행하고 전체 subsampling을 B4에서 확대 검증했습니다. 저음량 원음의 문두 누락으로 B4-H0의 채택을 보류했습니다. [B4 통합 검증](results/summaries/zipformer-b4-20261130.md) [B3 단독·스트리밍 실측](results/summaries/zipformer-b3-20261130.md) · [B1 실측](results/summaries/zipformer-b1-20261127.md) · [B2~B8 로드맵](docs/research/zipformer-hailo.md) · [현재 상태](docs/status.md) · [문서 안내](docs/README.md) · [개발 절차](CONTRIBUTING.md)

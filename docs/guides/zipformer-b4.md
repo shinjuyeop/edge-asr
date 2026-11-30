@@ -1,5 +1,7 @@
 # Zipformer B4 CPU·Hailo 비교 조건
 
+B4-H0는 문장 앞부분 누락을 재현한 뒤 채택을 보류한 연구 프로필이다. 기본 운영은 B0를 사용한다. [B4 판정과 RP5 결과](../../results/summaries/zipformer-b4-20261130.md)
+
 CPU B0와 B4-H0 후보는 320ms 청크, 100ms PCM, 2스레드, Greedy, 1.2초 trailing blank와 EOF padding을 공유한다. B4-H0는 B3의 183표본 A3n HEF를 호출해 특징과 embed cache를 교환한다. CPU는 Fbank, 나머지 115개 상태, 여섯 Encoder stack, Predictor, Joiner와 Search를 처리한다. [CPU 기준](zipformer.md) · [B4-H0 설정](../../configs/zipformer/b4-h0.toml) · [고정 실행 자산과 SHA-256](../../configs/zipformer/b4-h0.sha256)
 
 ## 실험 전 판정 기준

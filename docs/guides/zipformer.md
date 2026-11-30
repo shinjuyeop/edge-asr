@@ -15,7 +15,7 @@ RP5의 주력 경로는 한국어 Zipformer 174M, INT8 ONNX, sherpa-onnx의 상�
 | joiner INT8 | `64efd9aeb71fb2278c713b3d5eb5ec45edf6b2ccd8716d3709044f17723c13fd` |
 | tokens.txt | `435dfb9e0a2b6a79124f1a4d8f0f33a951b25384726e2e0d854f081533e6ec9d` |
 
-후속 최적화에는 [E0 데이터셋·평가 절차](zipformer-e0.md)를 적용합니다.
+후속 최적화에는 E0 데이터셋과 평가 절차를 적용합니다. RP5의 선택형 A3n 실행은 B4-H0 프로필을 사용합니다. [E0 평가](zipformer-e0.md) · [B4-H0 실행](zipformer-b4.md)
 
 ## 대표 실행
 
