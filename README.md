@@ -51,4 +51,4 @@ edge-asr/
 
 ## 현재 한계와 다음 방향
 
-Zipformer의 저음량 인식과 첫 본문, 띄어쓰기·구두점이 개선 대상입니다. Hailo-8L은 encoder의 고정 연산부터 검토합니다. [현재 상태와 우선순위](docs/status.md) · [문서 안내](docs/README.md) · [개발 절차](CONTRIBUTING.md)
+경로 8의 Beam Search는 고정 100개 CER를 8.76%로 낮췄습니다. 장문 탐색 비용과 부분 자막 철회 문제를 확인해 기본 탐색은 B0 Greedy로 유지합니다. [B1 실측과 B2 우선순위](results/summaries/zipformer-b1-20261127.md) · [현재 상태](docs/status.md) · [문서 안내](docs/README.md) · [개발 절차](CONTRIBUTING.md)

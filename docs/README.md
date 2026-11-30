@@ -8,8 +8,8 @@
 | 초기 연구 방향·단계 | [OPT-0~4](research/qwen3_optimization.md), [현재 연구 색인](research/README.md) |
 | 문제 발견·선택의 흐름 | [ASR 최적화 과정](research/optimization_history.md) |
 | 음성·자막 청취 | [라이브·기록 청취 도구](guides/listener.md) |
-| 실행 준비 | [Qwen 최적화 시작](guides/qwen3_optimization.md), [설치](guides/setup.md), [배포](guides/deployment.md) |
-| 모델 설정·청취 프로필 구분 | [공유 설정 색인](../configs/README.md) — Q8 CPU 회귀·T/P8 청취·비교 후보 |
+| 실행 준비 | [Zipformer B0](guides/zipformer.md), [설치](guides/setup.md), [배포](guides/deployment.md) |
+| 모델 설정·청취 프로필 구분 | [공유 설정 색인](../configs/README.md)에서 Zipformer B0·B1과 Qwen Q8·T·P8 구성 확인 |
 | 현재 구성·실측·다음 작업 | [현재 상태](status.md) · [T·P8 음성 경계 실측](../results/summaries/optimization/boundary-20261124.md) |
 | 연속 입력 평가 설계 | [Qwen 단독1배속·부분 자막·양자화 계획](research/qwen_realtime.md) |
 | 평가 기반 | [고정100개 입력](research/fixed100.md), [약1분 긴 발화](research/longform.md), [데이터](guides/datasets.md), [공통 평가](guides/evaluation.md), [manifest](../benchmarks/manifest.md) |
@@ -22,4 +22,4 @@
 
 사용법은 `guides/`, 코드/계측 계약은 `reference/`, 활성 계획은 `research/`, 이전 계획은 `archive/`, 측정값과 검증 결과는 `results/summaries/`에 둡니다.
 
-현재 모델·스레드·캐시·native 경로는 [공유 설정](../configs/gguf_realtime.toml), 채택 근거·최신 결과·다음 작업은 [현재 상태](status.md), 연속 입력 옵션은 [대표 명령](guides/qwen3_optimization.md#현재-개발용-대표-명령)을 기준으로 합니다. 다른 안내에서는 이 문서들을 연결하고, 날짜가 있는 환경 스냅샷과 과거 실험 기록은 당시 값으로 보존합니다.
+현재 모델 설정과 연속 입력 명령은 [Zipformer B0 실행 기준](guides/zipformer.md), 채택 근거와 다음 단계는 [현재 상태](status.md)를 따릅니다. Qwen 회귀에 필요한 [공유 설정](../configs/gguf_realtime.toml)과 [대표 명령](guides/qwen3_optimization.md#현재-개발용-대표-명령)은 비교에 사용합니다.

@@ -6,7 +6,7 @@
 
 1. [설치 안내](docs/guides/setup.md)에 따라 새 Host 작업 폴더에 Python 3.11 개발 환경을 준비합니다. 기존 `.venv`가 있으면 재생성하지 않습니다.
 2. 아래 Host 검사를 실행합니다. 모델·평가 음원·RP5 접속 없이 코드 작업을 시작할 수 있습니다.
-3. 실제 추론이 필요하면 [현재 GGUF 실행 안내](docs/guides/qwen3_optimization.md#현재-개발용-대표-명령)를 따릅니다. 모델·음원·native 빌드는 clone에 포함되지 않습니다.
+3. 실제 추론은 [Zipformer B0 실행 안내](docs/guides/zipformer.md#대표-실행)를 따릅니다. Qwen 회귀의 옵션은 [기존 GGUF 실행 안내](docs/guides/qwen3_optimization.md#현재-개발용-대표-명령)에서 확인합니다. 모델·음원·native 빌드는 별도로 준비합니다.
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v

@@ -1,11 +1,13 @@
 # 실행 설정
 
-주력 Zipformer 기준은 [B0](zipformer/b0.toml)와 [Zipformer 실행 안내](../docs/guides/zipformer.md)에서 확인합니다. Qwen CPU 회귀에는 `gguf_realtime.toml`과 [연속 입력 대표 명령](../docs/guides/qwen3_optimization.md#현재-개발용-대표-명령)을 함께 사용합니다. RP5 청취에는 반응성 우선 T 또는 경계 정확도 우선 P8을 선택합니다. P5G와 P2는 경계 정책 대조용입니다. 상대 자산 경로는 저장소 루트, `asset_manifest`는 모델 폴더 기준입니다.
+주력 Zipformer 기준은 [B0](zipformer/b0.toml)와 [Zipformer 실행 안내](../docs/guides/zipformer.md)에서 확인합니다. Qwen CPU 회귀에는 `gguf_realtime.toml`과 [연속 입력 대표 명령](../docs/guides/qwen3_optimization.md#현재-개발용-대표-명령)을 함께 사용합니다. Qwen 청취 대조에는 T와 P8이 있으며 P5G와 P2는 경계 정책 대조용입니다. 상대 자산 경로는 저장소 루트, `asset_manifest`는 모델 폴더 기준입니다.
 
 ## 모델·평가 설정
 
 | 파일 | 용도·채택 상태 |
 | --- | --- |
+| [zipformer/b0.toml](zipformer/b0.toml) | 주력 개발 기준. 174M INT8 320ms·2스레드·Greedy |
+| [B1-A](zipformer/b1-a.toml), [B1-B](zipformer/b1-b.toml), [B1-C](zipformer/b1-c.toml) | 같은 모델의 Modified Beam Search 최대 활성 경로 2·4·8 대조 |
 | [gguf_realtime.toml](gguf_realtime.toml) | 공유 Q8 회귀 참조·생성2T/음성·prefill3T·고정 text prefix KV. 연속 옵션은 별도 지정 |
 | [gguf_realtime_2_4.toml](gguf_realtime_2_4.toml) | T·P8·P5G의 Q8 모델, 생성 2·음성/Prefill 4스레드. Hailo 자산은 청취 프로필에서 지정 |
 | [gguf_final_draft.toml](gguf_final_draft.toml) | 선택 Q8 확정 토큰 후보4개 묶음·같은 구간의 직전 부분 토큰만 전달. 1배속 주요 지연 개선·CER 소폭 증가, 공유 기본 유지 |
@@ -36,6 +38,7 @@
 
 | 프로필 | 모델·입력·용도 |
 | --- | --- |
+| [listener_zipformer_b0.toml](listener_zipformer_b0.toml) | Zipformer 기준 청취·고정 100개·자연 endpoint와 EOF 확정 |
 | [listener_hailo_cnn.toml](listener_hailo_cnn.toml) | A · 이전 CNN 5초 대조, 생성 2·음성/Prefill 3스레드 |
 | [listener_hailo_continuity.toml](listener_hailo_continuity.toml) | T · 반응성 우선, CNN 묶음·4초 구간 |
 | [listener_hailo_boundary.toml](listener_hailo_boundary.toml) | Q8 + Hailo CNN P8·경계 정확도 우선·3.4초부터 쉼 탐색·최대 8초·미확정 종결부호 보류. [경계 및 지연 대조](../results/summaries/optimization/boundary-20261124.md) |

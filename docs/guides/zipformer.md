@@ -17,7 +17,7 @@ RP5의 주력 경로는 한국어 Zipformer 174M, INT8 ONNX, sherpa-onnx의 상�
 
 ## 대표 실행
 
-검증용 RP5에서 CPU 상한을 1.5GHz로 관리하고 기존 열 보호를 적용합니다. `manifest`에는 16kHz 모노 PCM·정답·순서를 고정한 JSONL을, `run`에는 새 출력 경로를 지정합니다. 기존 실측의 고정 100개·서울·낭독·Common Voice는 파일마다 2초 영점을 공급했습니다. 30분 명세는 WAV 자체에 간격이 들어 있으므로 `--gap-s 0`, `--timeout-s 2600`을 사용합니다. [RP5 실행·회수 절차](deployment.md)
+검증용 RP5에서 CPU 상한을 1.5GHz로 관리하고 기존 열 보호를 적용합니다. `manifest`에는 16kHz 모노 PCM·정답·순서를 고정한 JSONL을, `run`에는 새 출력 경로를 지정합니다. 기존 실측의 고정 100개·서울·낭독·Common Voice는 파일마다 2초 영점을 공급했습니다. 30분 명세는 WAV 자체에 간격이 들어 있으므로 `--gap-s 0`, `--timeout-s 2100`을 사용합니다. [RP5 실행·회수 절차](deployment.md)
 
 ```bash
 .venv/bin/python scripts/edge_asr.py tools thermal-run \
@@ -40,4 +40,4 @@ RP5의 주력 경로는 한국어 Zipformer 174M, INT8 ONNX, sherpa-onnx의 상�
 | 30분 28초 CPU / 최고 온도 / decode step p95 | 18.6% / 79.3°C / 68.14ms |
 | 30분 28초 드롭·실패·확정 유실 | 0·0·0 |
 
-B1은 같은 가중치에서 Modified Beam Search의 최대 활성 경로 2·4·8을 비교합니다. B2 이후에는 남은 오류에 따라 저음량·첫 토큰·고유명사, 발화 확정과 띄어쓰기·구두점, 장시간 표시 데이터 수명, encoder 연산을 검증합니다. 구현과 P8·T의 기록은 Qwen 비교 자료로 보존하고 Qwen 최적화는 보류합니다.
+B1은 같은 가중치에서 Modified Beam Search의 최대 활성 경로 2·4·8을 비교했습니다. 경로 8은 고정 100개와 새 독립 표본의 CER를 낮췄고 30분의 탐색 비용과 부분 철회가 늘었습니다. 기본은 B0입니다. B2는 빈 가설 철회와 장문 탐색 비용을 먼저 다룹니다. [B1 실측과 로드맵](../../results/summaries/zipformer-b1-20261127.md)
