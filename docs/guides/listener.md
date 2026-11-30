@@ -14,14 +14,14 @@ if ! ssh rp5 'test -c /dev/hailo0 && test -w /dev/hailo0'; then
   device=(--ssh-device-session results/maintenance/batch-litert-20261125-01/use-device.sh)
 fi
 .venv/bin/python scripts/edge_asr.py tools listen-qwen3 --ssh rp5 --port 8765 \
-  --collection configs/zipformer/listener_comparison.toml "${device[@]}"
+  --collection configs/zipformer/comparison_collection.toml "${device[@]}"
 ```
 
 [청취 화면](http://127.0.0.1:8765)의 **기록 재생**에서 자료와 실행을 고르고 **기록 불러오기 → 재생**을 누릅니다. 원음별 표의 번호로 해당 파일을 다시 들을 수 있습니다. **라이브**에서는 B0 CPU Greedy, B1-C CPU Beam 8, B4-H0 A3n, Qwen T, Qwen P8 중 하나를 고르고 파일럿 17개·고정 100개·서울 8개·연속 낭독 4개와 원음 범위를 선택합니다. **RP5 실행 준비 → 시작**으로 원음을 1배속 공급합니다. 새 실행은 기록 재생 목록에도 추가되며 서버 재시작 후에도 다시 열 수 있습니다.
 
 라이브에서 다섯 구성은 같은 원음 목록·순서와 2초 파일 간격을 사용합니다. 별도로 고정한 파일럿 첫 원음은 워밍업에만 사용하므로, 조용한 문장 하나를 선택해도 본 입력을 그대로 비교할 수 있습니다. 기존 Qwen T·P8의 고정·서울·낭독 기록은 당시의 파일 간격 0초를 제목과 실행 조건에 표시합니다. 통합 자막 지연을 같은 간격으로 비교하려면 라이브에서 만든 기록을 사용합니다.
 
-B4-H0는 기록으로 비교할 수 있는 연구 프로필입니다. 실행 준비에서 HailoRT·HEF·custom operator와 모델·런타임 SHA-256을 확인합니다. 실행 조건의 **오디오 가속**에는 장치 그룹 로딩 뒤 완료된 워밍업 A3n 호출 수가 나오며, 본 입력이 끝나면 성공한 native decode 호출 수도 표시됩니다. 고정 Encoder의 각 decode는 A3n을 동기 호출합니다. [프로필과 실패 복구](zipformer-b4.md) · [자료 및 기록 목록](../../configs/zipformer/listener_comparison.toml)
+B4-H0는 기록으로 비교할 수 있는 연구 프로필입니다. 실행 준비에서 HailoRT·HEF·custom operator와 모델·런타임 SHA-256을 확인합니다. 실행 조건의 **오디오 가속**에는 장치 그룹 로딩 뒤 완료된 워밍업 A3n 호출 수가 나오며, 본 입력이 끝나면 성공한 native decode 호출 수도 표시됩니다. 고정 Encoder의 각 decode는 A3n을 동기 호출합니다. [프로필과 실패 복구](zipformer-b4.md) · [자료 및 기록 목록](../../configs/zipformer/comparison_collection.toml)
 
 ## 음성 경계 전후 비교
 

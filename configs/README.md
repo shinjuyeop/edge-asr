@@ -2,7 +2,7 @@
 
 주력 Zipformer 기준은 [B0](zipformer/b0.toml)와 [Zipformer 실행 안내](../docs/guides/zipformer.md)에서 확인합니다. Qwen CPU 회귀에는 `gguf_realtime.toml`과 [연속 입력 대표 명령](../docs/guides/qwen3_optimization.md#현재-개발용-대표-명령)을 함께 사용합니다. Qwen 청취 대조에는 T와 P8이 있으며 P5G와 P2는 경계 정책 대조용입니다. 상대 자산 경로는 저장소 루트, `asset_manifest`는 모델 폴더 기준입니다.
 
-Zipformer B0·B1-C·B4-H0와 Qwen T·P8의 공통 WAV 라이브 및 기록 재생은 파일 청취 목록을 사용합니다. [설정](zipformer/listener_comparison.toml) · [8765 실행 방법](../docs/guides/listener.md#zipformer와-qwen-파일-청취-비교)
+Zipformer B0·B1-C·B4-H0와 Qwen T·P8의 공통 WAV 라이브 및 기록 재생은 파일 청취 목록을 사용합니다. [설정](zipformer/comparison_collection.toml) · [8765 실행 방법](../docs/guides/listener.md#zipformer와-qwen-파일-청취-비교)
 
 ## 모델·평가 설정
 
