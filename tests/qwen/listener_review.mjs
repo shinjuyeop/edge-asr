@@ -124,6 +124,7 @@ test('stored Seoul withdrawal and explicit empty closure preserve other rows',()
  assert.equal(continuousCaption([before,blank,before]).text,'');
  assert.equal(continuousCaption([final,before,end,end,{...before,job_id:999},next],true).text,'이전 확정 되게');
  assert.equal(continuousCaption([final,before,blank,next],false,true).text,'되게');
+ assert.equal(continuousCaption([final,before,next,{...before,job_id:190}],false,false,true).text,'이전 확정 되게');
  assert.equal(continuousCaption([before,{...end,reason:'eof'}]).text,'');
  const review=sourceReview([{id:'seoul',start:0,end:2000000}],[final,before,blank,end,next],0);
  assert.equal(reviewTranscript(review),'이전 확정');

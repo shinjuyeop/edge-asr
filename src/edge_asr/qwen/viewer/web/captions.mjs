@@ -15,19 +15,22 @@ export function finalRecords(events, at=Infinity) {
   return [...done.values()].sort((a,b)=>a.start_frame-b.start_frame||a.segment_id-b.segment_id);
 }
 
-export function continuousCaption(events, deferProvisionalPunctuation=false, latestOnly=false) {
+export function continuousCaption(events, deferProvisionalPunctuation=false, latestOnly=false, sequential=false) {
   const segments=new Map();
-  let change;
+  let change,currentSegment=-1;
   for(const e of events){
     if(!isCaptionEvent(e)||e.stale_revision||e.status==='cancelled')continue;
     const old=segments.get(e.segment_id);
     if(old&&(isFinal(old)||old.type==='segment_end'))continue;
     if(old&&((e.revision??e.job_id)<(old.revision??old.job_id)||(e.job_id===old.job_id&&e.type==='token'&&(old.type==='result'||e.token_index<=old.token_index))))continue;
     if(e.displayed&&!isFinal(e)&&(!['success','provisional'].includes(e.status)||!readable(e.hypothesis)))continue;
+    if(sequential&&e.segment_id<currentSegment)continue;
+    currentSegment=e.segment_id;
     segments.set(e.segment_id,e);
     change=e;
   }
-  const rows=[...segments.values()].filter(e=>e.displayed).sort((a,b)=>a.segment_id-b.segment_id);
+  // 기존 Transducer 기록에 빈 종료가 없으면 다음 구간에서 이전 부분을 닫는다.
+  const rows=[...segments.values()].filter(e=>e.displayed&&(!sequential||isFinal(e)||e.segment_id===currentSegment)).sort((a,b)=>a.segment_id-b.segment_id);
   // 구두점뿐인 확정이 앞서 읽을 수 있던 두 구간 중 하나를 밀어내지 않게 한다.
   const done=rows.filter(e=>isFinal(e)&&(readable(e.hypothesis)||e.status==='failed'));
   const pending=rows.filter(e=>!isFinal(e));

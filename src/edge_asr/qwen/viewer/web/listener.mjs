@@ -247,7 +247,8 @@ export function createListener(browser=globalThis) {
     const horizon=isLive()&&follow?Infinity:at;
     const candidates=captionEvents(horizon),shown=candidates.filter(e=>e.displayed);
     const runningContext=run?.settings?.partial_mode==='continuous';
-    const continuous=runningContext||run?.kind==='transducer_paced_replay'?continuousCaption(candidates,run.settings.defer_provisional_punctuation,!runningContext):null,e=continuous?continuous.last:shown.at(-1);
+    const transducer=run?.kind==='transducer_paced_replay';
+    const continuous=runningContext||transducer?continuousCaption(candidates,run.settings.defer_provisional_punctuation,!runningContext,transducer):null,e=continuous?continuous.last:shown.at(-1);
     const changed=continuous?.change||e;
     const eventKey=changed?`${changed.job_id}:${changed.type}:${changed.published_s}:${continuous?.text||''}`:'';
     if(eventKey!==lastEventKey||!e){

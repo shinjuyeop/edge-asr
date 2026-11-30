@@ -413,7 +413,9 @@ def run(
             else None,
             inference_queue_peak=None if native else session.worker.queue_peak,
         )
-        events = read_events(output / "jobs.jsonl")
+        # Transducer는 같은 결과 행을 메모리와 jobs에 이미 보존한다.
+        # segment_end 제어 이벤트는 본문·호출 통계에 포함하지 않는다.
+        events = session.results if native else read_events(output / "jobs.jsonl")
         collect_completed_metrics(
             info, session, events, sources, hypothesis, token_stream=settings.get("token_stream")
         )
