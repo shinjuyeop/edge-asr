@@ -27,18 +27,43 @@ E0는 저장 이벤트·텍스트 재생, 네이티브 고속 스트리밍, 실�
 | L5 long30 | 1 | 1,808.803 | 1,808.803 | 7,785 | — | 기존 KSS 120.59초 PCM을 15회 반복한 원본 |
 | L5 stress | 2 | 1,828.217 | 1,828.217 | 7,823 | 0.97% / 0.95% | B1 지속 대조와 동일. KSS 반복 뒤 12초 무음과 재개 발화 |
 
-L3는 172개, 1배속 합계 **37분 41.6초**다. L1·L3·L5의 기준 목록과 실행 순서는 보존한 B1과 같다. B0 확대 자료는 `results/optimization/asr-comparison-20261127-01/rp5/replay-{fixed100,seoul8,reading4,independent}-zipformer_174m_320ms/`, B1-C 확대는 `results/optimization/zipformer-b1-20261127-01/rp5/{fixed100,seoul8,reading4,independent}-b1-c/`에 있다. B1의 `pilot-*`, `holdout-*`, `stress-*`도 그대로 보존했다. `long30` 단독 실행과 12초 재개가 들어간 `stress`를 구분한다. [기존 측정·계측 조건](zipformer-b1-20261127.md) · [B0 원시 출처](../../docs/guides/zipformer.md)
+L3는 172개, 1배속 합계 **37분 40.6초**다. L1·L3·L5의 기준 목록과 실행 순서는 보존한 B1과 같다. B0 확대 자료는 `results/optimization/asr-comparison-20261127-01/rp5/replay-{fixed100,seoul8,reading4,independent}-zipformer_174m_320ms/`, B1-C 확대는 `results/optimization/zipformer-b1-20261127-01/rp5/{fixed100,seoul8,reading4,independent}-b1-c/`에 있다. B1의 `pilot-*`, `holdout-*`, `stress-*`도 그대로 보존했다. `long30` 단독 실행과 12초 재개가 들어간 `stress`를 구분한다. [기존 측정·계측 조건](zipformer-b1-20261127.md) · [B0 원시 출처](../../docs/guides/zipformer.md)
 
 Zeroth와 FLEURS 음성은 CC BY 4.0이다. 고정100의 Zeroth 화자 ID는 10개이며 FLEURS 배포본에서 평가 화자 ID를 확인할 수 없다. 연결 낭독 4개의 Zeroth 화자 ID는 모두 고정100에도 나타난다. 서울 자연발화는 CC BY-NC 2.0이고 녹음·화자·단어 라벨을 연동한다. KSS는 Kyubyong Park의 단일 화자 낭독으로 CC BY-NC-SA 4.0이다. 잡음과 영점은 로컬 합성이다. Common Voice 원본 음성은 Mozilla CC0 1.0, TeamUNIVA의 배포본은 CC BY 4.0 표기를 따른다. CV의 화자 ID와 서울 이외 자료의 단어 시간 주석은 없다. [Zeroth·FLEURS 출처](../../docs/research/fixed100.md) · [Google FLEURS](https://huggingface.co/datasets/google/fleurs) · [OpenSLR 서울](https://www.openslr.org/113/) · [KSS·기존 잡음](../../docs/guides/datasets.md) · [CV 원본과 배포 경로](asr-rp5-model-comparison-20261127.md#확대-검증과-독립-자료)
+
+통제 음량의 원음 RMS는 −60.40~−18.87dBFS다. 자연스럽게 작은 파일과 인공 감쇠를 행별로 구분했다. 기존 KSS −24dB 파생본 2개는 PCM이 동일해 그대로 참조했다. 파일럿은 고정100과 WAV 11개, 서울8과 WAV 2개를 공유하므로 해당 집합을 독립 표본으로 합산하지 않는다.
 
 ### 새 독립 검증 범위
 
 L4는 약 **15분 42초 원음**과 1분 38초 연결 갭으로 구성했다. 로컬 서울 원본에서 B1의 알려진 8화자와 겹치지 않는 13화자를 골랐다. 새 L2 화자 2명과도 분리했다. CV는 해시 순으로 일반 낭독 14개, 4.5초 미만 14개, 숫자·약어 4개, 명칭·분야 어휘 4개를 고정했다. 서울은 정답과 한 단어 계층이 정확히 일치하는 완전 발화 구간만 포함했다. 불확실한 후보는 라벨을 고치는 대신 제외했다. 독립 청취 검수는 후속으로 남겼다.
 
-기존 평가 WAV·PCM과 `ko_cer_v1` 정규화 전체 정답에 대해 동일본 0개를 확인했다. 이 검사는 완전한 WAV·PCM·전체 정답 기준이다. 부분 발췌나 음성을 바꿔 다시 인코딩한 같은 발화의 모든 경우를 식별하는 검사는 별도다. 이전 VAD 후보에는 모든 서울 화자가 있어 서울 전체에서 화자 독립이라고 볼 수 없다. CV 화자 ID와 모델의 AIHub 혼합 학습 파일 목록이 없어서 화자·학습 중복 가능성은 남아 있다. L4에서는 모델을 실행하지 않았다. [고정 manifest·PCM 해시](zipformer-e0-assets-20261130.json) · [서울 VAD 후보 범위](../../docs/archive/model-comparison/m3_public_vad_data.md) · [모델 학습 범위](asr-rp5-model-comparison-20261127.md#비교-대상과-실행-경로)
+기존 평가 WAV·PCM과 `ko_cer_v1` 정규화 전체 정답에 대해 동일본 0개를 확인했다. 이 검사는 완전한 WAV·PCM·전체 정답 기준이다. 부분 발췌나 음성을 바꿔 다시 인코딩한 같은 발화의 모든 경우를 식별하는 검사는 별도다. 이전 VAD 후보에는 모든 서울 화자가 있어 서울 전체에서 화자 독립이라고 볼 수 없다. CV 화자 ID와 모델의 AIHub 혼합 학습 파일 목록이 없어서 화자·학습 중복 가능성은 남아 있다. L4에서는 모델을 실행하지 않았다. [고정 manifest·PCM 해시](zipformer-e0-assets-20261130.json) · [서울 VAD 후보 범위](../../docs/archive/model-comparison/m3_public_vad_data.md) · [모델 학습 범위](asr-rp5-model-comparison-20261127.md#비교-대상과-배포-자산)
 
 ## 저장 이벤트와 B2 검증
 
 Host의 기존 청취 읽기 경로로 B1-C 서울 저장 기록의 이벤트 1,134개를 읽었다. 구간 2에서 72.575초의 본문 뒤 72.876초에 빈 부분 가설이 나왔고 해당 구간 본문 확정은 없었다. 다음 구간의 본문은 74.477초에 발행돼 기존 화면이 남는 간격은 1.602초였다. 새 ASR 없이 재채점한 서울 B1-C의 전체 갱신 p95는 1.000초, 단어 주석 발화 구간 p95는 0.770초였다. B0와 B1-C가 공통 매칭한 단어는 575/881(65.3%)이며, 이 집합의 단어 끝→표시 p95는 0.884/0.893초였다. 기존 저장 실측의 재계산이다.
 
 B2에서는 먼저 이 입력을 브라우저의 이벤트 소비·구간 종료 테스트에 고정한다. 빈 이벤트에서 직전 본문이 사라지는지, 다른 구간과 확정 행이 보존되는지 확인한다. 이어 L0·L2 endpoint의 실제 1배속에서 고아 부분 표시, 철회와 확정 유실, 첫 표시와 갱신을 확인한다. 모델 출력 변경이 있으면 고속 L1/L2에서 같은 PCM의 토큰과 CER를 확인한 뒤 필요한 L3/L4로 확대한다. [B2 단계별 절차](../../docs/guides/zipformer-e0.md#후보-선별과-판정)
+
+## RP5 고속 공급과 1배속 대조
+
+같은 RP5에서 두 프로필을 하나씩 실행했다. Zipformer 174M INT8, CPU 2스레드·1.5GHz 상한, 100ms 공급, 1.2초 native endpoint와 0.64초 EOF padding, `ko_cer_v1`을 고정했다. B1의 14.537초 기능 검증 입력과 파일럿 17개는 고속 경로 도입 커밋 `da06ed0`에서 대조했다. E0에서 고정한 Smoke는 데이터·재생 검증 커밋 `3c7a8e5`에서 대조했다. [가중치·실행 조건](../../docs/guides/zipformer.md)
+
+| 입력 / 프로필 | 1배속→고속, 공급 시작부터 EOF 처리 (초) | 절약 | 준비·가드 포함 벽시계 (초) | CER 양쪽 | 이벤트 / native 스냅샷 수 양쪽 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 기존 Smoke / B0 | 14.73 → 3.06 | 79.2% | 26 → 15 | 1/47 · 2.13% | 26 / 29 |
+| 기존 Smoke / B1-C | 14.76 → 3.50 | 76.3% | 27 → 14 | 1/47 · 2.13% | 26 / 29 |
+| 파일럿 17 / B0 | 255.83 → 53.32 | 202.51초 · 79.2% | 271 → 66 | 68/985 · 6.90% | 524 / 547 |
+| 파일럿 17 / B1-C | 255.85 → 61.75 | 194.10초 · 75.9% | 270 → 76 | 67/985 · 6.80% | 527 / 549 |
+| E0 Smoke / B0 | 33.97 → 7.47 | 78.0% | 46 → 20 | — | 58 / 65 |
+| E0 Smoke / B1-C | 33.99 → 8.33 | 75.5% | 46 → 19 | — | 58 / 65 |
+
+여섯 쌍에서 최종 전사, 채점 결과, 부분 가설의 순서와 PCM 좌표, native 토큰과 시각, 빈 endpoint를 포함한 구간 ID, EOF 마지막 프레임이 모두 일치했다. 원음 프레임은 기존 Smoke 232,586개, 파일럿 4,091,121개, E0 Smoke 540,230개였다. 모든 쌍이 각각 146개, 2,557개, 338개 공급 블록을 처리했다. 기존 Smoke는 본문이 있는 endpoint와 EOF 확정 각 1개를 확인했다. E0 Smoke는 본문 확정 4개, 빈 native endpoint 6개, 빈 EOF 1개를 확인했다. 빈 정답이 포함된 E0 Smoke의 전체 CER는 공통 채점 규칙에 따라 비워 두었다. 파일럿의 치환·삽입·누락은 두 모드에서 B0 47·6·15, B1-C 47·6·14로 같았다. 1배속 입력 드롭과 두 모드의 모델 실패는 모두 0건이었다.
+
+파일럿에서 준비·열 가드까지 포함한 총 벽시계는 B0에서 205초(75.6%), B1-C에서 194초(71.9%) 줄었다. B1-C 고속 파일럿은 최고 82.05°C와 soft temperature limit 플래그 1표본을 기록했고 그 표본의 ARM 클럭은 약 1.5GHz였다. 실행은 정상 종료했고 토큰·전사·경계는 1배속과 같았다. 고속 실행의 소요 시간은 이 장비 조건의 관측치다. 자막 표시 지연, 실제 큐, 지속 점유율과 발열은 1배속 기록으로 판단한다.
+
+## 검증과 회수
+
+- Host 전체 검사 525개에서 실패 0건, 환경 조건에 따른 건너뜀 4건. Ruff와 GitHub의 Host CI가 통과했다. [고속 코드 CI](https://github.com/shinjuyeop/edge-asr/actions/runs/46357511012) · [계층과 평가 코드 CI](https://github.com/shinjuyeop/edge-asr/actions/runs/46358920914)
+- Host와 RP5에서 고정 카탈로그 및 로컬 파생 파일 111개, 18개 실행 목록의 WAV·연결 PCM을 검산했다. 보드의 sherpa-onnx 2.0.1과 내장 ONNX Runtime 1.28.2를 별도로 확인했다. 새 음원은 로컬 보존 원본에서 만들었다.
+- 원시 실행과 검증 기록은 Host의 `results/optimization/zipformer-e0-20261130-01/rp5/`로 회수했다. 상대 경로별 SHA-256 142/142개가 일치했다. 목록 `board-raw.sha256` 자체의 SHA-256은 `d1c6a8faa737fbd60efaf9c204bd9626ea6a7c122c0a1ad02ed1b5dc62a48487`이다. 실행 뒤 CPU 상한을 2.4GHz로 복원했고 governor는 `ondemand`였다. 기존 8765 청취 서버는 계속 유지했다.

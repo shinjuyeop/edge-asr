@@ -51,6 +51,8 @@ RP5에서 같은 저장 실행은 경로의 `/rp5` 부분 없이 사용합니다
 
 ### B. 고속 스트리밍과 C. 실제 1배속
 
+RP5에서 실측할 때는 아래 명령을 기존 1.5GHz 상한과 열 가드 안에서 실행합니다. [장비와 가드 명령](zipformer.md#대표-실행)
+
 ```bash
 e0=data/evaluation/zipformer-e0-20261130-01
 config=configs/zipformer/b0.toml     # B1-C 또는 검토 중인 프로필로 바꿀 수 있음
@@ -64,7 +66,7 @@ out=results/optimization/zipformer-e0-example
 
 고속 공급은 같은 PCM의 같은 100ms 범위를 한 번씩 같은 Transducer 세션에 넣습니다. 사라지는 요소는 실시간 시계 대기와 그 시계에 맞춰 공급하던 입력 큐입니다. Encoder·Predictor 상태, endpoint·reset, EOF·padding, 채점은 공통 구현을 사용합니다. 로그의 모드는 `unpaced`이고 타임스탬프는 실행 내부 관측입니다. 고속값은 CER·토큰·경계 선별과 연산 진단에 사용합니다. 첫 본문·첫 4글자·단어 지연·자막 갱신·큐·드롭·장시간 CPU와 온도는 실제 1배속에서 평가합니다. 운영 속도 비교는 토큰 추적의 추가 비용이 두 설정에 동일하도록 끄거나 양쪽에 같이 켭니다.
 
-`--trace-native`는 빈 가설을 포함한 본문 변경과 endpoint·EOF에서 노출되는 native 토큰·음향 타임스탬프를 기록합니다. 첫 non-blank 진단은 첫 토큰이 관측된 절대 PCM 끝 프레임과 토큰의 native 타임스탬프를 구분합니다. 로그는 이산 모델 청크에서 읽은 가설이며, 노출되지 않은 내부 경로는 측정하지 않습니다. 1배속의 단어 표시 보고서는 `subtitle-metrics --seoul-manifest … --word-baseline <같은 입력의 1배속 기준 실행>`으로 비교합니다. `word_display`는 일치 단어 수와 주석 대비 매칭률, `paired_word_display`는 두 실행이 공통으로 매칭한 단어의 지연과 분모를 제공합니다. `meaningful_fresh_gap_s`는 전 구간, `annotated_speech_fresh_gaps`는 주석 단어 사이 500ms 이하를 연결한 발화 구간에서만 계산합니다. 모델이 만든 확정 경계 기반 지표와도 구분합니다.
+`--trace-native`는 빈 가설을 포함한 본문 변경과 endpoint·EOF에서 노출되는 native 토큰·음향 타임스탬프를 기록합니다. 첫 non-blank 진단은 본문이 빈 결과의 초기 공백 토큰을 제외하고, 첫 본문 토큰이 관측된 절대 PCM 끝 프레임과 토큰의 native 타임스탬프를 구분합니다. 로그는 이산 모델 청크에서 읽은 가설이며, 노출되지 않은 내부 경로는 측정하지 않습니다. 1배속의 단어 표시 보고서는 `subtitle-metrics --seoul-manifest … --word-baseline <같은 입력의 1배속 기준 실행>`으로 비교합니다. `word_display`는 일치 단어 수와 주석 대비 매칭률, `paired_word_display`는 두 실행이 공통으로 매칭한 단어의 지연과 분모를 제공합니다. `meaningful_fresh_gap_s`는 전 구간, `annotated_speech_fresh_gaps`는 주석 단어 사이 500ms 이하를 연결한 발화 구간에서만 계산합니다. 모델이 만든 확정 경계 기반 지표와도 구분합니다.
 
 ## 후보 선별과 판정
 
