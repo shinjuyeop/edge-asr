@@ -2,6 +2,8 @@
 
 청취 화면은 개발 PC 브라우저에서 열고 추론은 RP5에서 실행합니다. 주력 Zipformer는 16kHz PCM 100ms 입력을 한 인식기 스트림에 공급합니다. 320ms 단위로 encoder cache와 predictor 상태를 이어 가고, 본문 변경을 부분 이벤트로 발행합니다. native endpoint와 EOF에서 확정합니다. 청취 화면은 SSH 터널과 기본 포트 8765에서 같은 이벤트를 재생합니다. [Zipformer B0 설정과 명령](../guides/zipformer.md)
 
+B3 실험은 선택한 Encoder의 고정 모양 ONNX 연산자에서 HailoRT를 호출합니다. 특징 추출, 나머지 Encoder 상태, Predictor·Joiner, 탐색 및 자막 이벤트는 기존 sherpa 스트림에서 처리합니다. Host의 그래프 추출과 RP5의 선택 실행 경로는 [B3 재현 도구](../../experiments/zipformer_b3/README.md)에 있습니다.
+
 Qwen 회귀 경로는 CPU VAD가 음성을 나누고 부분·확정 요청을 직렬로 처리합니다. 공유 Q8은 CPU에서 전 단계를 실행합니다. T·P8에서는 청취 프로필의 `[hailo]`가 지정한 라이브러리가 Encoder의 Conv1·2·3과 GELU를 PCIe로 연결된 Hailo-8L의 단일 HEF에 전달합니다. log-Mel, 나머지 Encoder와 투영, 텍스트·음성 Prefill, 토큰별 Decode는 CPU에 남습니다. T와 P8의 차이는 PCM 분할과 표시 정책입니다. [실행 설정](../../configs/README.md) · [native 연결](../../native/gguf/hailo_conv.cpp)
 
 아래 표의 Python 모듈은 `src/edge_asr/` 기준입니다.

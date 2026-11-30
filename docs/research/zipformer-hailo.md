@@ -12,7 +12,11 @@
 | B7 자막 품질 개선 | 확정 본문 기반 띄어쓰기·문장부호·숫자 표기·줄바꿈, 화면 안정성과 추가 지연 검증 |
 | B8 최종 통합 검증 | E0 회귀와 새로운 독립 검증, 실제 1배속 장시간 가드·해시·배포 재현 |
 
-## B3 시작 절차
+## B3 실측과 B4 통합 후보
+
+B3은 전체 CNN stem, 전체 subsampling과 대표 FFN을 FP32로 검증하고 6개 HEF를 실제 Hailo-8L에서 비교했다. B4의 주 후보는 A3n이며 CPU B0를 같은 날 대조한다. CNN stem A2는 정확도 대조, CPU BiasNorm을 쓰는 A3p는 정규화 오차 분리용이다. 상태와 규모를 고려해 단독 FFN과 중앙 stack 전체는 보류했다. [실측과 B4 검증 순서](../../results/summaries/zipformer-b3-20261130.md) · [재현 도구](../../experiments/zipformer_b3/README.md)
+
+## B3에서 사용한 검증 절차
 
 1. [B2 실측과 경계](../../results/summaries/zipformer-b2-20261130.md)의 A·B를 시작점으로 사용한다. CPU 런타임 대조는 같은 고정 PCM, 스레드, 1.5GHz 상한을 사용한다. 전체 모델의 Decoder, Joiner, Fbank, Endpoint, 스트림 소유권은 CPU에 둔다.
 2. Host에 확보한 게시자 FP32 체크포인트 `models/zipformer-b2-20261130-01/epoch-99.pt`의 해시 `55aadb7d30adfd3e51bdca3ffbbaff9889be4acba45a2fc12455b492f25bb85a`를 검증한다. 게시자 INT8가 사용한 export 옵션과 체크포인트의 모델 키·shape를 대응시킨다. 전체 기준은 INT8 B0, 파티션의 수치 대조는 같은 원본 FP32 그래프다. 새 FP32 전체 ONNX가 필요하면 icefall streaming exporter·커밋·옵션을 고정한 뒤 첫 청크와 이미 채워진 상태에서 동일 차원·캐시 순서를 검증한다. [게시자 고정 리비전](https://huggingface.co/kangkyu/icefall-asr-ko-streaming-zipformer-174m/tree/f0e73b1653c3ea75898c6d949dd71c690c9121da)

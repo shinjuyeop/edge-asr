@@ -42,4 +42,4 @@ RP5의 주력 경로는 한국어 Zipformer 174M, INT8 ONNX, sherpa-onnx의 상�
 | 30분 28초 CPU / 최고 온도 / decode step p95 | 18.6% / 79.3°C / 68.14ms |
 | 30분 28초 드롭·실패·확정 유실 | 0·0·0 |
 
-B1은 같은 가중치에서 Modified Beam Search의 최대 활성 경로 2·4·8을 비교했습니다. 경로 8은 고정 100개와 새 독립 표본의 CER를 낮췄고 30분의 탐색 비용과 부분 철회가 늘었습니다. 기본은 B0입니다. B2에서 빈 가설 철회와 장문·320ms CPU 계측을 마치고 B3에서 Hailo 이식 가능성을 검증합니다. [B1 실측](../../results/summaries/zipformer-b1-20261127.md) · [B2~B8 로드맵](../research/zipformer-hailo.md)
+B1은 같은 가중치에서 Modified Beam Search의 최대 활성 경로 2·4·8을 비교했습니다. 경로 8은 고정 100개와 새 독립 표본의 CER를 낮췄고 30분의 탐색 비용과 부분 철회가 늘었습니다. 기본은 B0입니다. B2에서 빈 가설 철회와 장문·320ms CPU 계측을 마쳤습니다. B3의 A3n은 전체 subsampling과 상태 처리를 Hailo-8L에서 실행합니다. [B3 예비 평가](../../results/summaries/zipformer-b3-20261130.md) · [B1 실측](../../results/summaries/zipformer-b1-20261127.md) · [B2~B8 로드맵](../research/zipformer-hailo.md)

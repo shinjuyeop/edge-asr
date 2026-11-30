@@ -57,4 +57,4 @@ edge-asr/
 
 ## 현재 한계와 다음 방향
 
-경로 8의 Beam Search는 고정 100개 CER를 8.76%로 낮췄습니다. 기본 탐색은 B0 Greedy로 유지하며, B1-C는 정확도와 장문 비용의 비교에 사용합니다. B2의 자막 안정화와 320ms CPU 프로파일을 바탕으로 Hailo-8L 경계를 검증합니다. [B1 실측](results/summaries/zipformer-b1-20261127.md) · [B2~B8 로드맵](docs/research/zipformer-hailo.md) · [현재 상태](docs/status.md) · [문서 안내](docs/README.md) · [개발 절차](CONTRIBUTING.md)
+경로 8의 Beam Search는 고정 100개 CER를 8.76%로 낮췄습니다. 기본 탐색은 B0 Greedy로 유지하며, B1-C는 정확도와 장문 비용의 비교에 사용합니다. B3에서 Hailo-8L 파티션 6개를 실행하고 전체 subsampling을 B4 통합 후보로 선정했습니다. [B3 단독·스트리밍 실측](results/summaries/zipformer-b3-20261130.md) · [B1 실측](results/summaries/zipformer-b1-20261127.md) · [B2~B8 로드맵](docs/research/zipformer-hailo.md) · [현재 상태](docs/status.md) · [문서 안내](docs/README.md) · [개발 절차](CONTRIBUTING.md)
