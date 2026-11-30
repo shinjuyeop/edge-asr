@@ -6,6 +6,7 @@ Qwen OPT 연구는 [optimization/](optimization/README.md)에서 확인할 수 �
 
 | 기록 | 내용 |
 | --- | --- |
+| [Zipformer E0 평가 체계](zipformer-e0-20261130.md) | L0~L5 평가 자산 고정, 실제 RP5 고속·1배속 동등성, B2 검증 절차 |
 | [Zipformer B0와 B1 탐색 대조](zipformer-b1-20261127.md) | 활성 경로 2·4·8, 고정 100개·서울·낭독·새 독립 36개, RP5 당일 30분 대조와 기본 B0 유지 판단 |
 | [RP5 한국어 실시간 ASR 모델 비교](asr-rp5-model-comparison-20261127.md) | Zipformer·Nemotron·SenseVoice·Whisper와 Qwen 기준선의 실제 1배속 성능, 독립 평가와 30분 지속 부하, Hailo-8L 이식 분석 |
 | [새 FLEURS 평가·30분 동시 부하](file-validation-20261106.md) | 새 문장 SenseVoice30/30·Qwen29/30, 같은 성공29개 CER12.93/13.19%; 별도60°C 시작 30분은 두 모델601구간·드롭0, 반환p95 0.629/3.982초·Qwen 열 제한 관측 |

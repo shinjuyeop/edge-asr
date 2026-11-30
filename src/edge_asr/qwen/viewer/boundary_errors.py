@@ -47,11 +47,34 @@ def word_display_delays(annotated, records, rate):
                     job_id=e["job_id"],
                     kind=e["kind"],
                 )
+    total = sum(map(len, annotated.values()))
     return {
-        "annotated_words": sum(map(len, annotated.values())),
+        "annotated_words": total,
+        "matched_words": len(seen),
+        "matched_word_fraction": len(seen) / total if total else None,
         "unique_pairs": len(anchors),
         "first_visible_word_end_delay_s": distribution([x["delay_s"] for x in seen.values()]),
         "observations": list(seen.values()),
+    }
+
+
+def paired_word_display(baseline, candidate):
+    def key(row):
+        return row["source"], row["word_index"], row["audio_end_frame"]
+
+    before, after = (
+        {key(row): row["delay_s"] for row in result["observations"]}
+        for result in (baseline, candidate)
+    )
+    shared = sorted(before.keys() & after.keys())
+    total = candidate["annotated_words"]
+    return {
+        "annotated_words": total,
+        "common_matched_words": len(shared),
+        "common_matched_word_fraction": len(shared) / total if total else None,
+        "baseline_s": distribution([before[key] for key in shared]),
+        "candidate_s": distribution([after[key] for key in shared]),
+        "candidate_minus_baseline_s": distribution([after[key] - before[key] for key in shared]),
     }
 
 

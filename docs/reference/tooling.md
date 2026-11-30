@@ -23,6 +23,8 @@
 
 ## 도구의 현재 소속
 
+Zipformer는 `prepare-e0`로 입력 목록·해시를 조회하고, `replay-asr --fast`와 `stream-parity`로 고속 네이티브 스트림의 출력을 대조합니다. [E0 절차](../guides/zipformer-e0.md)
+
 새 Qwen 작업은 `qwen/benchmark.py`의 `benchmark-qwen3`로 첫 추론·워밍업·기준선을 측정합니다. `thermal-run`, `probe-load`, 데이터 준비·냉각 검사·유지보수는 공통 도구입니다. `live`, 모델 비교·VAD·병합 실행/보고서는 `legacy/tools/`에 있으며 기존 명령 이름은 유지합니다. `tools list`는 현재 Qwen·공통 도구만 보여 줍니다. `--group reference`는 이전 Qwen 진단·호환 명령, `--group legacy`는 이전 모델 비교·자막, `--group maintenance`는 일회성 통합, `--group all`은 전체 목록입니다. 목록 구분과 관계없이 기존 명령·별칭은 계속 호출할 수 있습니다. [새 OPT 실행 안내](../guides/qwen3_optimization.md).
 
 일반 `evaluate`는 `--config`가 필수입니다. 이전 기본값을 쓰던 명령에는 `--config configs/legacy/zipformer_eval.toml`을 추가합니다. 현재 Qwen 연속 입력에는 [공유 설정과 대표 명령](../guides/qwen3_optimization.md#현재-개발용-대표-명령)을 사용합니다.

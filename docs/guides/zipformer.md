@@ -15,6 +15,8 @@ RP5의 주력 경로는 한국어 Zipformer 174M, INT8 ONNX, sherpa-onnx의 상�
 | joiner INT8 | `64efd9aeb71fb2278c713b3d5eb5ec45edf6b2ccd8716d3709044f17723c13fd` |
 | tokens.txt | `435dfb9e0a2b6a79124f1a4d8f0f33a951b25384726e2e0d854f081533e6ec9d` |
 
+후속 최적화에는 [E0 데이터셋·평가 절차](zipformer-e0.md)를 적용합니다.
+
 ## 대표 실행
 
 검증용 RP5에서 CPU 상한을 1.5GHz로 관리하고 기존 열 보호를 적용합니다. `manifest`에는 16kHz 모노 PCM·정답·순서를 고정한 JSONL을, `run`에는 새 출력 경로를 지정합니다. 기존 실측의 고정 100개·서울·낭독·Common Voice는 파일마다 2초 영점을 공급했습니다. 30분 명세는 WAV 자체에 간격이 들어 있으므로 `--gap-s 0`, `--timeout-s 2100`을 사용합니다. [RP5 실행·회수 절차](deployment.md)

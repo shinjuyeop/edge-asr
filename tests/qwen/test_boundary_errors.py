@@ -6,9 +6,11 @@ from edge_asr.qwen.viewer.boundary_errors import (
     cut_words,
     edit_coordinates,
     paired_windows,
+    paired_word_display,
     punctuation,
     word_display_delays,
 )
+from edge_asr.qwen.viewer.continuity import annotated_speech_gaps
 
 
 def worker(reference, left, right):
@@ -34,6 +36,27 @@ def worker(reference, left, right):
 
 
 class BoundaryErrorTests(unittest.TestCase):
+    def test_speech_gaps_exclude_annotated_silence_and_pair_common_words(self):
+        words = {"a": [(10, 20, "가"), (40, 80, "나"), (150, 180, "다")]}
+        gaps = annotated_speech_gaps(words, [0.1, 0.6, 1.0], 100)
+        self.assertEqual(gaps["regions"], 2)
+        self.assertAlmostEqual(gaps["region_duration_s"], 1.0)
+        self.assertAlmostEqual(gaps["gap_s"]["max"], 0.5)
+
+        def result(*indices):
+            return {
+                "annotated_words": 5,
+                "observations": [
+                    {"source": "a", "word_index": i, "audio_end_frame": 10 * i, "delay_s": delay}
+                    for i, delay in indices
+                ],
+            }
+
+        paired = paired_word_display(result((1, 3), (2, 2), (3, 1)), result((2, 1), (3, 1)))
+        self.assertEqual(paired["common_matched_words"], 2)
+        self.assertEqual(paired["common_matched_word_fraction"], 0.4)
+        self.assertEqual(paired["candidate_minus_baseline_s"]["max"], 0)
+
     def test_inserted_prefix_and_official_punctuation(self):
         sample = worker("공원에는 매일", "공원에는 매.", "매일.")
         annotation = {"id": "src", "reference": "공원에는 매일.", "audio_sha256": "pcm"}

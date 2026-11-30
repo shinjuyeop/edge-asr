@@ -7,6 +7,27 @@ from edge_asr.metrics import distribution, normalize
 from edge_asr.textgrid import label_kind, read_textgrid
 
 
+def matching_word_tiers(tiers, lo, hi, reference, rate):
+    matches = []
+    for tier in tiers:
+        if tier.name != "pWord.ortho.":
+            continue
+        words = [
+            (
+                max(lo, round(word.start * rate)),
+                min(hi, round(word.end * rate)),
+                normalize(word.text),
+            )
+            for word in tier.intervals
+            if max(lo, round(word.start * rate)) < min(hi, round(word.end * rate))
+            and label_kind(word.text) == "speech"
+            and normalize(word.text)
+        ]
+        if words and "".join(w[2] for w in words) == normalize(reference):
+            matches.append(words)
+    return matches
+
+
 def annotated_words(manifest, sources, rate):
     """소스 해시·전체 전사와 일치하는 서울말뭉치 화자의 pWord.ortho. 주석만 인정한다."""
     by_id = {r["id"]: r for r in read_jsonl(manifest) if "label_member" in r}
@@ -25,26 +46,14 @@ def annotated_words(manifest, sources, rate):
         path = manifest.parent / "original" / row["label_member"]
         if digest(path) != row["label_sha256"]:
             raise ValueError(f"원본 TextGrid 해시가 다릅니다: {path}")
-        matches = []
-        for tier in read_textgrid(path.read_bytes()).tiers:
-            if tier.name != "pWord.ortho.":
-                continue
-            words = [
-                (
-                    source["start"] + max(lo, round(word.start * rate)) - lo,
-                    source["start"] + min(hi, round(word.end * rate)) - lo,
-                    normalize(word.text),
-                )
-                for word in tier.intervals
-                if max(lo, round(word.start * rate)) < min(hi, round(word.end * rate))
-                and label_kind(word.text) == "speech"
-                and normalize(word.text)
-            ]
-            if words and "".join(w[2] for w in words) == normalize(row["reference"]):
-                matches.append(words)
+        matches = matching_word_tiers(
+            read_textgrid(path.read_bytes()).tiers, lo, hi, row["reference"], rate
+        )
         if len(matches) != 1:
             raise ValueError(f"전체 정답과 일치하는 단어 계층이 하나여야 합니다: {source['id']}")
-        annotated[source["id"]] = matches[0]
+        annotated[source["id"]] = [
+            (source["start"] + a - lo, source["start"] + b - lo, text) for a, b, text in matches[0]
+        ]
     return annotated
 
 

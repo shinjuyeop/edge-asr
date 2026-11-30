@@ -14,6 +14,7 @@ from edge_asr.qwen.viewer.boundary_errors import (
     boundary_errors,
     cut_words,
     paired_windows,
+    paired_word_display,
     word_display_delays,
 )
 from edge_asr.qwen.viewer.onsets import annotated_words, onset_latencies
@@ -42,7 +43,31 @@ def event_record(row):
     return {key: row[key] for key in keys if key in row}
 
 
-def continuity(worker, records, *, word_starts=None):
+def annotated_speech_gaps(words, fresh_times, rate):
+    """단어 주석을 500ms 이하의 사이 쉼으로 연결한 원음 구간 안에서만 공백을 잰다."""
+    regions = []
+    for transcript in words.values():
+        first, *rest = transcript
+        start, end = first[:2]
+        for lo, hi, _ in rest:
+            if lo - end > rate // 2:
+                regions.append((start, end))
+                start = lo
+            end = max(hi, end)
+        regions.append((start, end))
+    gaps = []
+    for lo, hi in regions:
+        a, b = lo / rate, hi / rate
+        bounds = [a, *fresh_times[bisect_right(fresh_times, a) : bisect_left(fresh_times, b)], b]
+        gaps.extend(y - x for x, y in zip(bounds, bounds[1:]))
+    return {
+        "regions": len(regions),
+        "region_duration_s": sum(hi - lo for lo, hi in regions) / rate,
+        "gap_s": distribution(gaps),
+    }
+
+
+def continuity(worker, records, *, word_starts=None, speech_words=None):
     """원음은 겹치지 않는 연속 트랙 좌표다. 겹친 요청은 원음별 첫 표시에 배분하지 않는다."""
     if worker.get("input_pacing") == "unpaced":
         raise ValueError("자막 지연 계측에는 실제 1배속 실행이 필요합니다.")
@@ -260,6 +285,9 @@ def continuity(worker, records, *, word_starts=None):
         "missing_file_final": len(sources) - len(final_at),
         "old_raw_fresh_gap_s": distribution(old_gaps),
         "meaningful_fresh_gap_s": distribution(gaps),
+        "annotated_speech_fresh_gaps": (
+            annotated_speech_gaps(speech_words, fresh_times, rate) if speech_words else None
+        ),
         "fresh_count": len(fresh),
         "gaps_over_3_s": sum(t > 3 for t in gaps),
         "gaps_over_5_s": sum(t > 5 for t in gaps),
@@ -336,7 +364,12 @@ def main():
     parser.add_argument(
         "--seoul-manifest", type=Path, help="서울말뭉치 원본 TextGrid 주석 manifest"
     )
+    parser.add_argument(
+        "--word-baseline", type=Path, help="같은 원음에서 표시된 공통 주석 단어의 지연 대조"
+    )
     args = parser.parse_args()
+    if args.word_baseline and not args.seoul_manifest:
+        parser.error("--word-baseline에는 --seoul-manifest가 필요합니다.")
     p = args.run
     worker = json.loads((p / "worker.json").read_text())
     words = (
@@ -345,7 +378,26 @@ def main():
         else {}
     )
     records = read_jsonl(p / "jobs.jsonl")
-    summary = continuity(worker, records, word_starts={k: v[0][0] for k, v in words.items()})
+    rate = worker["audio"]["sample_rate_hz"]
+    summary = continuity(
+        worker, records, word_starts={k: v[0][0] for k, v in words.items()}, speech_words=words
+    )
+    if words:
+        summary["word_display"] = word_display_delays(words, records, rate)
+        if args.word_baseline:
+            baseline = json.loads((args.word_baseline / "worker.json").read_text())
+            if (
+                baseline.get("input_pacing") == "unpaced"
+                or baseline["audio"] != worker["audio"]
+                or baseline["sources"] != worker["sources"]
+                or not all(w["pipeline"]["complete"] for w in (baseline, worker))
+            ):
+                parser.error("단어 대조에는 동일 PCM과 정답의 완료된 1배속 실행이 필요합니다.")
+            earlier = word_display_delays(
+                words, read_jsonl(args.word_baseline / "jobs.jsonl"), rate
+            )
+            summary["paired_word_display"] = paired_word_display(earlier, summary["word_display"])
+            summary["word_baseline_worker_sha256"] = digest(args.word_baseline / "worker.json")
     if args.boundary_errors or args.punctuation_reference or args.boundary_baseline:
         refs = read_jsonl(args.punctuation_reference) if args.punctuation_reference else ()
         summary["boundary_errors"] = boundary_errors(worker, refs)
@@ -358,9 +410,6 @@ def main():
             summary["boundary_baseline_worker_sha256"] = digest(base_path)
         if words:
             summary["boundary_errors"]["cut_annotated_words"] = cut_words(words, worker["segments"])
-            summary["word_display"] = word_display_delays(
-                words, records, worker["audio"]["sample_rate_hz"]
-            )
     if args.punctuation_reference:
         summary["punctuation_reference_sha256"] = digest(args.punctuation_reference)
     if args.seoul_manifest:

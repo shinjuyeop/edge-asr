@@ -12,6 +12,7 @@
 | 모델 설정·청취 프로필 구분 | [공유 설정 색인](../configs/README.md)에서 Zipformer B0·B1과 Qwen Q8·T·P8 구성 확인 |
 | 현재 구성·실측·다음 작업 | [현재 상태](status.md) · [T·P8 음성 경계 실측](../results/summaries/optimization/boundary-20261124.md) |
 | 연속 입력 평가 설계 | [Qwen 단독1배속·부분 자막·양자화 계획](research/qwen_realtime.md) |
+| Zipformer 후보 검증 | [E0 데이터셋·평가 절차](guides/zipformer-e0.md) |
 | 평가 기반 | [고정100개 입력](research/fixed100.md), [약1분 긴 발화](research/longform.md), [데이터](guides/datasets.md), [공통 평가](guides/evaluation.md), [manifest](../benchmarks/manifest.md) |
 | 코드·경로 | [아키텍처](reference/architecture.md), [이번 구조 이행](reference/structure_migration.md), [도구](reference/tooling.md), [테스트](../tests/README.md) |
 | 계측 정의 | [측정 계약](reference/benchmark_design.md) |

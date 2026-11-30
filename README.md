@@ -8,6 +8,8 @@ B0는 Greedy Search, 모델 2스레드, 1.2초 trailing blank, RP5 1.5GHz CPU �
 
 WAV 직접 재생은 `tools replay-asr`에 B0 설정을 지정합니다. 웹 청취는 B0 프로필로 RP5 서버를 준비한 뒤 포트 8765에서 원음을 선택합니다. 설치·음원·모델 준비와 SSH 터널은 실행 안내를 따릅니다. [B0 실행 명령](docs/guides/zipformer.md#대표-실행) · [환경 준비](docs/guides/setup.md) · [청취 화면](http://127.0.0.1:8765)
 
+Zipformer 후보 검증은 저장 이벤트, 고속 스트리밍, 실제 1배속 중 목적에 맞는 실행을 선택합니다. [E0 평가 절차](docs/guides/zipformer-e0.md)
+
 Qwen3-ASR T·P8과 Hailo-8L의 CNN 가속 결과는 비교 기준입니다. 모델과 NPU 배포 경로는 한국어 모델 비교 기록에서 확인할 수 있습니다. [T·P8 원음별 비교](results/summaries/optimization/boundary-20261124.md) · [한국어 ASR 모델 실측](results/summaries/asr-rp5-model-comparison-20261127.md)
 
 ## 주요 경로
@@ -43,9 +45,12 @@ edge-asr/
 │   └── edge_asr.py              공통 CLI
 ├── src/edge_asr/
 │   ├── adapters/                모델별 추론 연결
-│   └── qwen/
-│       ├── realtime/            입력·요청·자막 처리
-│       └── viewer/              청취 서버·브라우저 화면
+│   ├── qwen/
+│   │   ├── realtime/            입력·요청·자막 처리
+│   │   └── viewer/              청취 서버·브라우저 화면
+│   └── tools/                   데이터 준비·실험 보고
+│       ├── data/e0.py           E0 입력 구성과 해시 검증
+│       └── reports/stream_parity.py
 └── tests/                       Host 회귀 검사
 ```
 

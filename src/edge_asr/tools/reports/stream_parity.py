@@ -45,6 +45,12 @@ def compare(paths):
         else None
     )
     checks = {
+        "pacing_modes": [w["input_pacing"] for w in workers] == ["realtime", "unpaced"],
+        "trace_available_when_requested": all(
+            not w["settings"].get("trace_native") or path.is_file()
+            for w, path in zip(workers, token_files)
+        ),
+        "no_failed_calls": all(w["failed_calls"] == 0 for w in workers),
         **{key: key in reference and reference[key] == candidate.get(key) for key in identity},
         "runtime": reference["environment"]["runtime"] == candidate["environment"]["runtime"],
         "settings": {k: v for k, v in reference["settings"].items() if k != "fast"}

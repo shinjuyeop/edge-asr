@@ -19,7 +19,7 @@ from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import Audio
 from edge_asr.evaluation import evaluate, rescore
 from edge_asr.scoring import read_predictions, score_records
-from edge_asr.streaming import backlog_series, run_paced
+from edge_asr.streaming import backlog_series, run_paced, run_unpaced
 
 ROOT = Path(__file__).resolve().parents[2]
 SETTINGS = {
@@ -62,6 +62,31 @@ class FakeStreamingAdapter:
 
 
 class QueueMetricTests(unittest.TestCase):
+    def test_unpaced_has_same_pcm_tail_and_one_flush_without_a_queue(self):
+        adapter = FakeStreamingAdapter()
+        observed = []
+
+        def accept(stream, samples, start, end):
+            observed.append((start, end, list(samples)))
+            return adapter.accept_chunk(stream, samples)
+
+        adapter.accept_at = accept
+        audio = Audio(array("f", range(25)), 1000, "fixture")
+        stats = {}
+        self.assertEqual(run_unpaced(adapter, audio, 10, stats), "가")
+        self.assertEqual(
+            observed,
+            [
+                (0, 10, list(range(10))),
+                (10, 20, list(range(10, 20))),
+                (20, 25, list(range(20, 25))),
+            ],
+        )
+        self.assertEqual(adapter.streams, [{"frames": 25}])
+        self.assertEqual(stats["processed_chunks"], stats["planned_chunks"])
+        self.assertTrue(stats["complete"])
+        self.assertNotIn("dropped_chunks", stats)
+
     def test_optional_chunk_handler_observes_original_absolute_coordinates(self):
         with tempfile.TemporaryDirectory() as temp:
             adapter = FakeStreamingAdapter()

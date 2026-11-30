@@ -194,12 +194,12 @@ def audio_row(stage, relative, row):
     }
 
 
-def prepare_natural(root, stage, relative):
+def prepare_natural(root, stage, relative, *, selection=scan_labels, keep_original=True):
     source = root / SEOUL
     for name, sha in ARCHIVES.items():
         if digest(source / name) != sha:
             raise ValueError(f"Seoul 원본 SHA-256 불일치: {name}")
-    selected, audit = scan_labels(source / "label-TextGrid.zip")
+    selected, audit = selection(source / "label-TextGrid.zip")
     write_jsonl(stage / "label-audit.jsonl", audit)
     rows = []
     with (
@@ -260,6 +260,8 @@ def prepare_natural(root, stage, relative):
                     },
                 )
             )
+            if not keep_original:
+                original.unlink()
             print(f"자연발화 {row['condition']} / {row['speaker_id']}", flush=True)
     return rows
 

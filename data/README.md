@@ -1,6 +1,8 @@
 # 로컬 오디오·정답
 
-현재 Qwen 최적화의 고정 입력은 `evaluation/edge100-20261109-01/manifest.jsonl`입니다. Zeroth60개·FLEURS40개, 총891.1448125초이며 원본·변환 WAV·정답·해시를 함께 보존합니다. [출처·선정·준비/재검증](../docs/research/fixed100.md), [평가 기준](../docs/research/fixed100_baseline.md), [실제 ASR 결과](../results/summaries/optimization/fixed100-baseline-20261109.md)를 확인하세요.
+Zipformer 후속 최적화의 입력 목록과 해시는 `evaluation/zipformer-e0-20261130-01/catalog.json`에 고정합니다. 기존 WAV를 참조하며, 새 PCM은 통제 감쇠·절취·독립 표본에 사용합니다. [E0 계층과 재생 절차](../docs/guides/zipformer-e0.md)
+
+Qwen 회귀의 고정 입력은 `evaluation/edge100-20261109-01/manifest.jsonl`입니다. Zeroth60개·FLEURS40개, 총891.1448125초이며 원본·변환 WAV·정답·해시를 함께 보존합니다. [출처·선정·준비/재검증](../docs/research/fixed100.md), [평가 기준](../docs/research/fixed100_baseline.md), [실제 ASR 결과](../results/summaries/optimization/fixed100-baseline-20261109.md)를 확인하세요.
 
 [eval_manifest.example.jsonl](../configs/eval_manifest.example.jsonl)은 형식 예시이며 실제 평가 목록은 아닙니다. [manifest 명세](../benchmarks/manifest.md), [정답 정규화·계측 계약](../docs/reference/benchmark_design.md)을 따릅니다. 모델 비교의 실행 순서는 원본 목록을 바꾸지 않고 새 결과 경로에 준비합니다.
 
