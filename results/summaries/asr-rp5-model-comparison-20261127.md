@@ -286,6 +286,8 @@ flowchart LR
 
 ## Hailo-8L 이식 우선순위
 
+아래는 모델 비교 당시의 후보 조사다. 현재 Zipformer 320ms 경계와 진행 순서는 B2 분석과 B3 계획을 따른다. [320ms 실측](zipformer-b2-20261130.md) · [B2~B8 로드맵](../../docs/research/zipformer-hailo.md)
+
 호스트는 기존 DFC 3.34.0으로 컴파일하고 RP5는 HailoRT/커널 드라이버 4.23.0, PCIe Gen2 ×1을 사용한다. 아래 상태 크기는 배치 1의 공개 ONNX 논리 텐서 크기다. 상태가 매 스텝 CPU로 왕복한다고 가정한 전송량이며 장치 한쪽에 상태를 상주시킬 수 있는지, 양자화된 전송 버퍼와 실제 PCIe DMA 비용은 별도 검증이 필요하다. [기존 Qwen 분할과 실제 전송 기록](optimization/hailo-partitions-20261123.md)
 
 | 모델 | 이식 분석 |

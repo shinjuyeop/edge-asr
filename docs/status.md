@@ -4,7 +4,7 @@
 
 ## Zipformer E0 평가
 
-후속 작업의 입력을 L0~L5로 고정했습니다. 기존 1배속 기준 외에 저장 이벤트 재생과 동등성이 검증된 RP5 고속 스트리밍을 사용합니다. B2는 서울 B1-C의 저장 이벤트와 화면 회귀 검사에서 시작합니다. [E0 평가 절차](guides/zipformer-e0.md) · [자산 및 실측](../results/summaries/zipformer-e0-20261130.md)
+후속 작업의 입력을 L0~L5로 고정했습니다. 기존 1배속 기준 외에 저장 이벤트 재생과 동등성이 검증된 RP5 고속 스트리밍을 사용합니다. B2에서는 서울 B1-C의 저장 이벤트로 빈 가설 철회를 검증하고, 320ms CPU 프로파일과 Hailo 경계를 조사했습니다. [E0 평가 절차](guides/zipformer-e0.md) · [자산 및 실측](../results/summaries/zipformer-e0-20261130.md)
 
 ## Zipformer B1 탐색 검증
 
@@ -57,7 +57,7 @@ A는 음향으로 확인한 쉼에서 가변 분할했다. 고정 100개에서 T
 
 ## 다음 작업
 
-1. Zipformer B2에서는 Beam의 빈 가설 철회와 구간 종료를 브라우저까지 확인한다. 장문 가설의 탐색 비용과 표시 기록의 메모리 증가를 분리하고, 저음량 첫 토큰·고유명사·반복·표기 검증을 순서대로 진행한다. [후속 검증 순서](../results/summaries/zipformer-b1-20261127.md#b2-이후-순서)
+1. Zipformer B3에서는 Hailo-8L 파티션의 FP32 동등성, DFC 처리, RP5 왕복 비용을 검증한다. B2의 안정화와 CPU 실측에 이어 B4 통합 기준선, B5 인식·탐색, B6 CPU·NPU 통합, B7 자막 품질, B8 최종 검증 순으로 진행한다. [로드맵과 B3 이식 계획](research/zipformer-hailo.md) · [B2 실측](../results/summaries/zipformer-b2-20261130.md)
 2. Qwen 회귀에서는 쉼 직후의 짧은 꼬리 누락과 Prefill·Decode의 계산 비용을 추적한다. 후보는 짧은 발화의 빈 전사·토큰 동등성·실제 단어 표시로 대조한다.
 3. LiteRT-LM은 공식 Linux ARM64 Omni 실행 파일이나 재사용 가능한 빌드로 한국어 단일 창을 재현할 때 재개한다. 그 결과로 추가 1배속 비교나 부분 기술 도입의 가치를 판단한다.
 

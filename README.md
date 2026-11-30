@@ -50,10 +50,11 @@ edge-asr/
 │   │   └── viewer/              청취 서버·브라우저 화면
 │   └── tools/                   데이터 준비·실험 보고
 │       ├── data/e0.py           E0 입력 구성과 해시 검증
+│       ├── probes/zipformer_profile.py
 │       └── reports/stream_parity.py
 └── tests/                       Host 회귀 검사
 ```
 
 ## 현재 한계와 다음 방향
 
-경로 8의 Beam Search는 고정 100개 CER를 8.76%로 낮췄습니다. 장문 탐색 비용과 부분 자막 철회 문제를 확인해 기본 탐색은 B0 Greedy로 유지합니다. [B1 실측과 B2 우선순위](results/summaries/zipformer-b1-20261127.md) · [현재 상태](docs/status.md) · [문서 안내](docs/README.md) · [개발 절차](CONTRIBUTING.md)
+경로 8의 Beam Search는 고정 100개 CER를 8.76%로 낮췄습니다. 기본 탐색은 B0 Greedy로 유지하며, B1-C는 정확도와 장문 비용의 비교에 사용합니다. B2의 자막 안정화와 320ms CPU 프로파일을 바탕으로 Hailo-8L 경계를 검증합니다. [B1 실측](results/summaries/zipformer-b1-20261127.md) · [B2~B8 로드맵](docs/research/zipformer-hailo.md) · [현재 상태](docs/status.md) · [문서 안내](docs/README.md) · [개발 절차](CONTRIBUTING.md)
