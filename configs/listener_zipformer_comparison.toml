@@ -1,0 +1,58 @@
+# RP5 파일 청취의 공통 원음과 실제 1배속 기록.
+allow_microphone = false
+warmup_manifest = "data/evaluation/zipformer-e0-20261130-01/pilot.jsonl"
+profiles = [
+  "configs/listener_zipformer_b0.toml",
+  "configs/listener_zipformer_b1_c.toml",
+  "configs/listener_zipformer_b4_h0.toml",
+  "configs/listener_hailo_continuity.toml",
+  "configs/listener_hailo_boundary.toml",
+]
+
+[datasets.pilot]
+title = "파일럿 17개"
+manifest = "data/evaluation/zipformer-e0-20261130-01/pilot.jsonl"
+gap_s = 2
+
+[datasets.pilot.recordings]
+"Zipformer B0 · CPU Greedy" = "results/optimization/zipformer-b3-20261130-01/full-pilot-b0-paced"
+"Zipformer B1-C · CPU Beam 8" = "results/optimization/zipformer-b1-20261127-01/pilot-b1-c"
+"Zipformer B4-H0 · CPU + Hailo A3n" = "results/optimization/zipformer-b3-20261130-01/full-pilot-a3n-v2-paced"
+"Qwen T" = "results/optimization/asr-comparison-20261127-01/replay-pilot-T"
+"Qwen P8" = "results/optimization/asr-comparison-20261127-01/replay-pilot-P8"
+
+[datasets.fixed100]
+title = "고정 100개 · Zeroth/FLEURS"
+manifest = "data/evaluation/zipformer-e0-20261130-01/fixed100.jsonl"
+gap_s = 2
+
+[datasets.fixed100.recordings]
+"Zipformer B0 · CPU Greedy" = "results/optimization/asr-comparison-20261127-01/replay-fixed100-zipformer_174m_320ms"
+"Zipformer B1-C · CPU Beam 8" = "results/optimization/zipformer-b1-20261127-01/fixed100-b1-c"
+"Zipformer B4-H0 · CPU + Hailo A3n" = "results/optimization/zipformer-listener-20261130-01/fixed100-h0"
+"Qwen T · 간격 0초" = "results/optimization/opt3/subtitle-continuity-20261123-01/fixed-T"
+"Qwen P8 · 간격 0초" = "results/optimization/opt3/boundary-20261124-01/fixed-P8"
+
+[datasets.seoul8]
+title = "서울 자연발화 8개"
+manifest = "data/evaluation/zipformer-e0-20261130-01/seoul8.jsonl"
+gap_s = 2
+
+[datasets.seoul8.recordings]
+"Zipformer B0 · CPU Greedy" = "results/optimization/asr-comparison-20261127-01/replay-seoul8-zipformer_174m_320ms"
+"Zipformer B1-C · CPU Beam 8" = "results/optimization/zipformer-b1-20261127-01/seoul8-b1-c"
+"Zipformer B4-H0 · CPU + Hailo A3n" = "results/optimization/zipformer-listener-20261130-01/seoul8-h0"
+"Qwen T · 간격 0초" = "results/optimization/opt3/subtitle-continuity-20261123-01/natural-T"
+"Qwen P8 · 간격 0초" = "results/optimization/opt3/boundary-20261124-01/natural-P8"
+
+[datasets.reading4]
+title = "연속 낭독 4개"
+manifest = "data/evaluation/zipformer-e0-20261130-01/reading4.jsonl"
+gap_s = 2
+
+[datasets.reading4.recordings]
+"Zipformer B0 · CPU Greedy" = "results/optimization/asr-comparison-20261127-01/replay-reading4-zipformer_174m_320ms"
+"Zipformer B1-C · CPU Beam 8" = "results/optimization/zipformer-b1-20261127-01/reading4-b1-c"
+"Zipformer B4-H0 · CPU + Hailo A3n" = "results/optimization/zipformer-listener-20261130-01/reading4-h0"
+"Qwen T · 간격 0초" = "results/optimization/opt3/boundary-20261124-01/reading-T"
+"Qwen P8 · 간격 0초" = "results/optimization/opt3/boundary-20261124-01/reading-P8"

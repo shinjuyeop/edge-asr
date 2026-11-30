@@ -60,6 +60,8 @@ def handler(library):
                 if url.path == "/api/catalog":
                     return self.json(library.catalog())
                 if url.path == "/api/devices":
+                    if not library.allow_microphone:
+                        return self.json({"devices": []})
                     from edge_asr.microphone import devices
 
                     return self.json({"devices": devices()})
@@ -112,6 +114,7 @@ def handler(library):
                                 data["profile"],
                                 data.get("selection", "all"),
                                 microphone=data.get("microphone"),
+                                dataset=data.get("dataset"),
                             )
                         }
                     )
@@ -134,6 +137,7 @@ def main():
     parser.add_argument("--run", type=Path, action="append", default=[])
     parser.add_argument("--profile", type=Path, action="append", default=[])
     parser.add_argument("--manifest", type=Path, action="append", default=[])
+    parser.add_argument("--collection", type=Path, help="공통 WAV 자료와 청취 기록 목록")
     parser.add_argument("--ssh", help="개발 PC에서 RP5 서버 실행·localhost 포트 전달")
     parser.add_argument(
         "--ssh-device-session",
@@ -163,6 +167,8 @@ def main():
         for key in ("run", "profile", "manifest"):
             for value in getattr(args, key):
                 argv.extend(["--" + key, str(value)])
+        if args.collection:
+            argv.extend(["--collection", str(args.collection)])
         if args.ssh_device_session:
             argv = ["bash", "--", str(args.ssh_device_session), *argv, "--wait-for-evaluation"]
         remote = "cd " + shlex.quote(args.remote_root) + " && exec " + shlex.join(argv)
@@ -187,6 +193,7 @@ def main():
         [root / p for p in args.run],
         [root / p for p in args.profile],
         [root / p for p in args.manifest],
+        collection=root / args.collection if args.collection else None,
     )
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler(library))
     print(f"청취 도구: http://127.0.0.1:{server.server_port} — 종료 Ctrl+C", flush=True)

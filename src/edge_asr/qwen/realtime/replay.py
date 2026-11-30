@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import time
+from contextlib import nullcontext
 from copy import deepcopy
 from pathlib import Path
 from threading import Lock
@@ -23,7 +24,7 @@ from edge_asr.qwen.realtime.stability import content_updates
 from edge_asr.qwen.realtime.stability import summarize as summarize_stability
 from edge_asr.qwen.realtime.transducer import TransducerSession
 from edge_asr.resources import measure_process
-from edge_asr.runtime import environment, limits_verified
+from edge_asr.runtime import capture_native_stderr, environment, limits_verified
 from edge_asr.segmentation import SEGMENT_LIMITS_S
 from edge_asr.streaming import read_events, run_paced, run_unpaced
 from edge_asr.vad_probability import BoundedProbabilityVad, K2SileroProbability
@@ -120,6 +121,7 @@ def run(
     adapter_factory=None,
     vad_factory=None,
     start_signal=None,
+    warmup_manifest=None,
     microphone_device=None,
     microphone_seconds=120,
     stop_signal=None,
@@ -129,6 +131,7 @@ def run(
     config = load_evaluation_config(config_path)
     family = config["model"]["family"]
     native = family in ONLINE_TRANSDUCERS
+    a3n_hef = os.environ.get("EDGE_ASR_B4_H0_HEF")
     fast = settings.get("fast", False)
     trace_native = settings.get("trace_native", False)
     if fast and (not native or microphone_device or start_signal):
@@ -205,7 +208,9 @@ def run(
                 root, manifest, gap_s=settings.get("gap_s", 1)
             )
             info.update(sources=sources, input_manifest_sha256=manifest_sha, audio=audio.metadata())
-        samples, _ = load_manifest(manifest, root)
+        samples, warmup_manifest_sha256 = load_manifest(warmup_manifest or manifest, root)
+        if warmup_manifest is not None and digest(samples[0].audio_path) != samples[0].audio_sha256:
+            raise ValueError("별도 워밍업 원음의 SHA-256이 다릅니다.")
         warmup = load_audio(samples[0].audio_path, 16000)
         source_frames = len(warmup.samples)
         maximum = settings.get("max_segment_s", 5)
@@ -230,6 +235,8 @@ def run(
             "payload_float32_sha256": float_digest(warmup.samples),
             "scope": "첫 원음의 ASR 최대 구간 이내 PCM만 워밍업. 평가 입력은 전체 원음 유지.",
         }
+        if warmup_manifest is not None:
+            info["warmup_input"]["manifest_sha256"] = warmup_manifest_sha256
         vad = None
         if not native:
             vad = (
@@ -255,20 +262,51 @@ def run(
         }
         info["model_metadata"] = deepcopy(adapter.metadata)
         info["model_load"] = {}
+        if a3n_hef:
+            expected_encoder = root / "models/zipformer-b3-20261130-01/encoder-a3n-v2.onnx"
+            if (
+                family != "zipformer"
+                or adapter.model_files["encoder"].resolve() != expected_encoder.resolve()
+                or "EDGE_ASR_B3_SPLIT_CPU" in os.environ
+            ):
+                raise ValueError("A3n 가속에는 고정 B4-H0 Encoder와 장치 실행이 필요합니다.")
         with measure_process(info["model_load"], sample_device=True):
-            adapter.load()
+            capture = capture_native_stderr(info["model_load"]) if a3n_hef else nullcontext()
+            with capture:
+                adapter.load()
+        if a3n_hef and "B3 Hailo loaded a3n" not in info["model_load"]["native_stderr"]:
+            raise RuntimeError("A3n Hailo 장치 초기화를 확인하지 못했습니다.")
         for phase in ["first_inference", *["warmup"] * config["evaluation"]["warmup_runs"]]:
             row = {"phase": phase, "status": "failed"}
             info["warmup"].append(row)
             with measure_process(row):
                 try:
-                    text = adapter.transcribe(warmup)
+                    if a3n_hef:
+                        row["a3n_calls"] = 0
+
+                        def decode_a3n(decode, stream):
+                            decode(stream)
+                            row["a3n_calls"] += 1
+
+                        text = adapter.transcribe(warmup, on_decode=decode_a3n)
+                        if not row["a3n_calls"]:
+                            raise RuntimeError("워밍업에서 A3n 장치 호출이 완료되지 않았습니다.")
+                    else:
+                        text = adapter.transcribe(warmup)
                     if not isinstance(text, str) or not text.strip():
                         raise ValueError("첫 추론·워밍업 출력 오류")
                     row.update(status="success", hypothesis=text)
                 finally:
                     row["adapter_result"] = deepcopy(getattr(adapter, "last_result_metadata", None))
-        if stack_hef := os.environ.get("EDGE_ASR_HAILO_CNN_STACK_HEF"):
+        if a3n_hef:
+            # 고정 그래프는 완료된 native decode마다 동기 A3n 호출 한 번을 거친다.
+            info["audio_accelerator"] = {
+                "device": "Hailo-8L",
+                "boundary": "zipformer_a3n",
+                "hef_sha256": digest(Path(a3n_hef)),
+                "warmup_calls": [row["a3n_calls"] for row in info["warmup"]],
+            }
+        elif stack_hef := os.environ.get("EDGE_ASR_HAILO_CNN_STACK_HEF"):
             frame_counts = []
             for row in info["warmup"]:
                 stderr = (row["adapter_result"] or {}).get("native_stderr", "")
@@ -445,6 +483,9 @@ def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("configs/gguf.toml"))
     parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument(
+        "--warmup-manifest", type=Path, help="워밍업에만 첫 원음을 사용할 별도 manifest"
+    )
     parser.add_argument("--fast", action="store_true", help="Transducer WAV를 대기 없이 순차 공급")
     parser.add_argument(
         "--trace-native", action="store_true", help="변경·endpoint·EOF의 native 토큰 기록"

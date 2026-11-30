@@ -41,7 +41,16 @@ export function runConditions(run){
   if(s.defer_provisional_punctuation)fields.push(['미확정 끝 문장부호','뒤 본문 또는 확정 때 표시']);
   if(s.onset_context_s!=null)fields.push(['발화 재개 앞 문맥',loggedSeconds(s.onset_context_s)]);
   if(s.onset_context_max_gap_s!=null)fields.push(['재개 문맥 적용 최대 공백',loggedSeconds(s.onset_context_max_gap_s)]);
-  if(run.audio_accelerator)fields.push(['오디오 가속','Hailo-8L · CNN (워밍업 장치 호출 확인)']);
+  if(run.audio_accelerator?.boundary==='zipformer_a3n'){
+    const warmup=run.audio_accelerator.warmup_calls.reduce((a,b)=>a+b,0);
+    const input=run.native_decode_steps==null?'':` · 본 입력 ${run.native_decode_steps}회 완료`;
+    fields.push(['오디오 가속',`Hailo-8L · A3n · 워밍업 ${warmup}회 확인${input}`]);
+  }else if(run.audio_accelerator)fields.push(['오디오 가속','Hailo-8L · CNN (워밍업 장치 호출 확인)']);
+  if(m.family==='zipformer'){
+    const method=m.decoding_method==='modified_beam_search'?`Beam ${m.max_active_paths}`:'Greedy';
+    fields.push(['탐색',method],['무음 종료',loggedSeconds(m.endpoint_silence_s)]);
+  }
+  if(s.gap_s!=null)fields.push(['원음 간격',loggedSeconds(s.gap_s)]);
   if(m.family==='qwen3_gguf'){fields[0][0]='텍스트';fields.splice(1,0,['오디오',m.audio_quantization??'—']);}
   const windowSeconds=m.partial_audio_window_ms!=null?m.partial_audio_window_ms/1000:m.partial_audio_window_s;
   if(windowSeconds)fields.splice(3,0,['부분 음성 창',`${windowSeconds}초 / 캐시 ${loggedFlag(m.partial_audio_window_cache,'켬','끔')} / 확정은 전체 구간`]);
@@ -107,9 +116,9 @@ export function createListener(browser=globalThis) {
   }
   async function calibrate(){for(let i=0;i<4;i++)await synchronize();}
   function updateControls(){
-    for(const id of ['replayTab','liveTab','micTab','runSelect','profileSelect','sourceSelect','joinSelect','joinRun','deviceSelect','micDuration','micReference','refreshDevices'])$(id).disabled=busy;
-    $('loadRun').disabled=busy||!catalog?.runs.length;
-    $('runSelect').disabled=busy||!catalog?.runs.length;
+    for(const id of ['replayTab','liveTab','micTab','runSelect','profileSelect','recordDataset','liveDataset','sourceSelect','joinSelect','joinRun','deviceSelect','micDuration','micReference','refreshDevices'])$(id).disabled=busy;
+    $('loadRun').disabled=busy||!$('runSelect').value;
+    $('runSelect').disabled=busy||!$('runSelect').value;
     $('joinSelect').disabled=busy||!catalog?.runs.length;$('joinRun').disabled=$('joinSelect').disabled;
     $('profileSelect').disabled=busy||!catalog?.profiles.length;
     $('sourceSelect').disabled=busy||!catalog?.profiles.length;
@@ -143,6 +152,7 @@ export function createListener(browser=globalThis) {
     mode=value;clearRun();
     $('replaySetup').hidden=value!=='replay';$('liveSetup').hidden=value==='replay';
     $('micFields').hidden=value!=='mic';$('sourceSelect').hidden=value==='mic';$('sourceLabel').hidden=value==='mic';$('finishMic').hidden=value!=='mic';
+    $('liveDataset').hidden=$('liveDatasetLabel').hidden=value==='mic'||!catalog?.datasets?.length;
     $('inputHelp').textContent=value==='mic'?'RP5에 연결된 마이크를 사용합니다. 녹음은 입력 종료 후 재생할 수 있습니다.':'모델 준비가 끝나면 시작을 누르세요.';
     $('liveSetup').setAttribute('aria-labelledby',value==='mic'?'micTab':'liveTab');
     $('modeBadge').textContent=value==='mic'?'RP5 마이크':value==='live'?'RP5 라이브':'기록 재생';
@@ -159,19 +169,38 @@ export function createListener(browser=globalThis) {
     clearRun();await refreshCatalog();
     notice('선택이 변경되었습니다. RP5 실행 준비를 누르세요.');
   }
-  async function refreshCatalog(){
-    catalog=await api('/api/catalog');const selected=$('runSelect').value;
-    $('runSelect').replaceChildren(...(catalog.runs.length?catalog.runs.map(r=>option(r.id,r.name.replace('results/optimization/opt3/',''))):[option('','저장된 실행 없음')]));
-    $('joinSelect').replaceChildren(...(catalog.runs.length?catalog.runs.slice().reverse().map(r=>option(r.id,r.name.replace('results/optimization/opt3/',''))):[option('','참여할 실행 없음')]));
-    if(catalog.runs.some(r=>r.id===selected))$('runSelect').value=selected;
+  function recordingOptions(){
+    const select=$('runSelect'),selected=select.value,dataset=$('recordDataset').value;
+    const runs=catalog.runs.filter(r=>!dataset||r.dataset===dataset);
+    select.replaceChildren(...(runs.length?runs.map(r=>option(r.id,r.title||r.name.replace('results/optimization/opt3/',''))):[option('','저장된 실행 없음')]));
+    if(runs.some(r=>r.id===selected))select.value=selected;
     selectedRun();
+  }
+  async function refreshCatalog(){
+    catalog=await api('/api/catalog');
+    const datasets=catalog.datasets||[];
+    $('micTab').hidden=catalog.allow_microphone===false;
+    $('recordDataset').hidden=$('recordDatasetLabel').hidden=!datasets.length;
+    $('liveDataset').hidden=$('liveDatasetLabel').hidden=!datasets.length||mode==='mic';
+    for(const id of ['recordDataset','liveDataset']){
+      const select=$(id),value=select.value;
+      const options=datasets.map(d=>option(d.id,d.title));
+      if(id==='recordDataset')options.unshift(option('','전체 자료'));
+      select.replaceChildren(...options);
+      if([...select.options].some(o=>o.value===value))select.value=value;
+    }
+    recordingOptions();
+    $('joinSelect').replaceChildren(...(catalog.runs.length?catalog.runs.slice().reverse().map(r=>option(r.id,r.title||r.name.replace('results/optimization/opt3/',''))):[option('','참여할 실행 없음')]));
     if(!$('profileSelect').value){$('profileSelect').replaceChildren(...(catalog.profiles.length?catalog.profiles.map(p=>option(p.id,p.title)):[option('','등록된 구성 없음')]));profileChanged();}
     updateControls();
     connection(true);
   }
   function profileChanged(){
     const profile=catalog?.profiles.find(p=>p.id===$('profileSelect').value);
-    $('sourceSelect').replaceChildren(option('six','앞 6개 · 빠른 확인'),option('all','전체 목록 · 연속 입력'),...(profile?.sources||[]).map((s,i)=>option(s.id,`${i+1}. ${s.reference.slice(0,36)}`)));
+    const dataset=catalog?.datasets?.find(d=>d.id===$('liveDataset').value);
+    const select=$('sourceSelect'),selected=select.value;
+    select.replaceChildren(option('six','앞 6개 · 빠른 확인'),option('all','전체 목록 · 연속 입력'),...(dataset?.sources||profile?.sources||[]).map((s,i)=>option(s.id,`${i+1}. ${s.reference.slice(0,36)}`)));
+    if([...select.options].some(o=>o.value===selected))select.value=selected;
   }
   async function selectRun(id){
     clearRun();run={id};
@@ -364,7 +393,9 @@ export function createListener(browser=globalThis) {
   $('liveTab').onclick=action(async()=>{
     changeMode('live');await refreshCatalog();
     if(catalog.active){
-      $('profileSelect').value=catalog.active.profile;profileChanged();$('sourceSelect').value=catalog.active.selection;
+      $('profileSelect').value=catalog.active.profile;
+      if(catalog.active.dataset)$('liveDataset').value=catalog.active.dataset;
+      profileChanged();$('sourceSelect').value=catalog.active.selection;
       await selectRun(catalog.active.id);
     }
   });
@@ -372,18 +403,20 @@ export function createListener(browser=globalThis) {
     changeMode('mic');await refreshCatalog();await refreshDevices();
     if(catalog.active){await selectRun(catalog.active.id);if(isMic()){$('profileSelect').value=catalog.active.profile;follow=Boolean(run.clock);await calibrate();}else notice('다른 WAV 평가가 실행 중입니다. 종료 후 마이크를 준비하세요.');}
   });
-  const tabs=['replayTab','liveTab','micTab'];
-  for(const [index,id] of tabs.entries())$(id).onkeydown=event=>{
+  for(const id of ['replayTab','liveTab','micTab'])$(id).onkeydown=event=>{
     if(busy)return;
+    const tabs=['replayTab','liveTab','micTab'].filter(tab=>!$(tab).hidden),index=tabs.indexOf(id);
     const target=event.key==='ArrowRight'?(index+1)%tabs.length:event.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:event.key==='Home'?0:event.key==='End'?tabs.length-1:null;
     if(target===null)return;event.preventDefault();for(const tab of tabs)$(tab).tabIndex=tab===tabs[target]?0:-1;$(tabs[target]).focus();
   };
   $('runSelect').onchange=selectedRun;
+  $('recordDataset').onchange=()=>{recordingOptions();updateControls();};
   $('profileSelect').onchange=action(async()=>{profileChanged();await resetSelection();});
+  $('liveDataset').onchange=action(async()=>{profileChanged();await resetSelection();});
   $('sourceSelect').onchange=action(resetSelection);
   $('loadRun').onclick=action(()=>selectRun($('runSelect').value));$('play').onclick=action(play);
   $('joinRun').onclick=action(async()=>{await selectRun($('joinSelect').value);if(run.terminal){const id=run.id;changeMode('replay');await selectRun(id);}});
-  $('prepare').onclick=action(async()=>{const request={profile:$('profileSelect').value,selection:$('sourceSelect').value};if(mode==='mic')request.microphone={device:$('deviceSelect').value,seconds:Number($('micDuration').value),reference:$('micReference').value};const r=await api('/api/launch',request);await refreshCatalog();await selectRun(r.id);});
+  $('prepare').onclick=action(async()=>{const request={profile:$('profileSelect').value,selection:$('sourceSelect').value};if(mode==='mic')request.microphone={device:$('deviceSelect').value,seconds:Number($('micDuration').value),reference:$('micReference').value};else if($('liveDataset').value)request.dataset=$('liveDataset').value;const r=await api('/api/launch',request);await refreshCatalog();await selectRun(r.id);});
   $('refreshDevices').onclick=action(refreshDevices);
   for(const id of ['deviceSelect','micDuration','micReference'])$(id).onchange=action(resetSelection);
   $('finishMic').onclick=action(async()=>{await api('/api/finish',{id:run.id});$('finishMic').disabled=true;notice('마이크 입력을 종료하고 남은 추론을 기다립니다. 결과와 녹음은 보존됩니다.');});

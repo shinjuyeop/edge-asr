@@ -94,6 +94,7 @@ class Run:
                 "config": w.get("config", {}),
                 "settings": w.get("settings", {}),
                 "audio_accelerator": w.get("audio_accelerator"),
+                "native_decode_steps": (w.get("partial_scheduler") or {}).get("decode_steps"),
                 "source_commit": w.get("source_commit"),
                 "cursor": len(self.events),
                 "events": self.events[cursor:],
@@ -135,7 +136,7 @@ def digest_text(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def replay_args(root, profile, output, manifest):
+def replay_args(root, profile, output, manifest, *, gap_s=None):
     args = [
         "--config",
         str(root / profile["config"]),
@@ -146,8 +147,11 @@ def replay_args(root, profile, output, manifest):
         "--vad-model",
         str(root / profile["vad_model"]),
     ]
-    for key, value in profile.get("replay", {}).items():
-        if key in ("output", "config", "manifest", "start_signal", "vad_model"):
+    options = dict(profile.get("replay", {}))
+    if gap_s is not None:
+        options["gap_s"] = gap_s
+    for key, value in options.items():
+        if key in ("output", "config", "manifest", "warmup_manifest", "start_signal", "vad_model"):
             raise ValueError("replay 표에는 연속 입력 옵션만 지정합니다.")
         if key == "partials":
             if value is False:
@@ -182,9 +186,15 @@ def hailo_worker_prefix(root, profile):
 
 
 class Library:
-    def __init__(self, root, runs, profiles, manifests):
+    def __init__(self, root, runs, profiles, manifests, *, collection=None):
         self.root = root.resolve()
         self.runs, self.profiles, self.samples = {}, {}, {}
+        self.datasets, self.run_labels = {}, {}
+        self.collection_id = collection.name if collection else None
+        settings = tomllib.loads(collection.read_text()) if collection else {}
+        self.allow_microphone = settings.get("allow_microphone", True)
+        self.warmup_manifest = settings.get("warmup_manifest")
+        profiles = [*profiles, *(self.root / p for p in settings.get("profiles", []))]
         self.process = None
         self.active_id = None
         self.stopping = False
@@ -199,6 +209,14 @@ class Library:
             argument_parser().parse_args(args)
             self.profiles[path.stem] = value
             manifests = [*manifests, self.root / value["manifest"]]
+        for key, value in settings.get("datasets", {}).items():
+            samples, _ = load_manifest(self.root / value["manifest"], self.root)
+            self.datasets[key] = (value, samples)
+            for title, path in value.get("recordings", {}).items():
+                run = self.add(self.root / path)
+                self.run_labels[run.id] = {"title": title, "dataset": key}
+            for sample in samples:
+                self.samples[sample.id, sample.audio_sha256] = sample
         for path in manifests:
             samples, _ = load_manifest(path, self.root)
             for sample in samples:
@@ -206,11 +224,26 @@ class Library:
                 self.samples[key] = sample
         for path in runs:
             self.add(path)
+        if collection:
+            for receipt in sorted((self.cache / "inputs").glob("listen-*/launch.json")):
+                saved = read(receipt, {})
+                if saved.get("collection") != self.collection_id:
+                    continue
+                output = self.root / "results/optimization/opt3" / receipt.parent.name
+                if (output / "worker.json").is_file():
+                    self.add_live_record(output, saved["profile_id"], saved["dataset"])
 
     def add(self, path):
         value = Run(path)
         self.runs[value.id] = value
         return value
+
+    def add_live_record(self, path, profile_id, dataset):
+        run = self.add(path)
+        if dataset in self.datasets and profile_id in self.profiles:
+            title = self.profiles[profile_id].get("title", profile_id)
+            self.run_labels[run.id] = {"title": f"{title} · {path.name}", "dataset": dataset}
+        return run
 
     def state(self, run_id, cursor=0):
         run = self.runs[run_id]
@@ -223,8 +256,22 @@ class Library:
     def catalog(self):
         return {
             "active": self.active if self.process and self.process.poll() is None else None,
+            "allow_microphone": self.allow_microphone,
             "runs": [
-                {"id": r.id, "name": str(r.path.relative_to(self.root))} for r in self.runs.values()
+                {
+                    "id": r.id,
+                    "name": str(r.path.relative_to(self.root)),
+                    **self.run_labels.get(r.id, {}),
+                }
+                for r in self.runs.values()
+            ],
+            "datasets": [
+                {
+                    "id": key,
+                    "title": value["title"],
+                    "sources": [{"id": s.id, "reference": s.reference} for s in samples],
+                }
+                for key, (value, samples) in self.datasets.items()
             ],
             "profiles": [
                 {
@@ -303,12 +350,16 @@ class Library:
         if process is not None:
             process.wait()
 
-    def launch(self, profile_id, selection, *, microphone=None):
+    def launch(self, profile_id, selection, *, microphone=None, dataset=None):
         with self.lock:
             if self.closing:
                 raise ValueError("청취 장치 세션을 종료 중입니다.")
             if self.process and self.process.poll() is None:
                 raise ValueError("이미 준비 또는 실행 중인 평가가 있습니다.")
+            if microphone is not None and not self.allow_microphone:
+                raise ValueError("이 청취 목록은 WAV 입력을 사용합니다.")
+            if dataset is not None and (dataset not in self.datasets or microphone is not None):
+                raise ValueError("등록된 WAV 자료를 선택하세요.")
             # 부모는 생성 직후 닫고 guard만 보유한다. 실패·완료 뒤 잠금이 남지 않는다.
             with (self.cache / "inference.lock").open("a") as lease:
                 try:
@@ -317,7 +368,12 @@ class Library:
                     raise ValueError("다른 청취 서버의 평가가 실행 중입니다.") from None
                 profile = self.profiles[profile_id]
                 worker_prefix = hailo_worker_prefix(self.root, profile)
-                samples, _ = load_manifest(self.root / profile["manifest"], self.root)
+                gap_s = None
+                if dataset is None:
+                    samples, _ = load_manifest(self.root / profile["manifest"], self.root)
+                else:
+                    value, samples = self.datasets[dataset]
+                    gap_s = value["gap_s"]
                 if microphone is not None:
                     from edge_asr.microphone import devices
 
@@ -354,8 +410,10 @@ class Library:
                     ],
                 )
                 output = self.root / "results/optimization/opt3" / identifier
-                args = replay_args(self.root, profile, output, manifest)
+                args = replay_args(self.root, profile, output, manifest, gap_s=gap_s)
                 args += ["--start-signal", str(output / "viewer-start.json")]
+                if dataset is not None and self.warmup_manifest:
+                    args += ["--warmup-manifest", str(self.root / self.warmup_manifest)]
                 if microphone is not None:
                     args += [
                         "--microphone-device",
@@ -369,6 +427,20 @@ class Library:
                     ]
                 argument_parser().parse_args(args)
                 script = str(self.root / "scripts/edge_asr.py")
+                worker = [*worker_prefix, sys.executable, script, "tools", "replay-qwen3", *args]
+                if profile.get("zipformer_hailo"):
+                    if (
+                        profile["config"] != "configs/zipformer/b4-h0.toml"
+                        or microphone is not None
+                    ):
+                        raise ValueError("A3n 청취에는 고정 B4-H0 설정과 WAV 입력이 필요합니다.")
+                    launcher = ["bash", str(self.root / "experiments/zipformer_b3/replay-h0.sh")]
+                    check = subprocess.run(
+                        [*launcher, "--check"], capture_output=True, text=True, timeout=30
+                    )
+                    if check.returncode:
+                        raise ValueError(check.stderr.strip() or "B4-H0 실행 자산을 확인하세요.")
+                    worker = [*launcher, *args[2:]]
                 command = [
                     sys.executable,
                     script,
@@ -382,18 +454,16 @@ class Library:
                     "operational",
                     "--skip-temperature-admission",
                     "--",
-                    *worker_prefix,
-                    sys.executable,
-                    script,
-                    "tools",
-                    "replay-qwen3",
-                    *args,
+                    *worker,
                 ]
                 write_json(
                     inputs / "launch.json",
                     {
                         "command": command,
                         "profile": profile,
+                        "profile_id": profile_id,
+                        "dataset": dataset,
+                        "collection": self.collection_id,
                         "scope": "청취 도구 동시 실행. 기존 무관측 벤치마크와 구분.",
                     },
                 )
@@ -412,9 +482,11 @@ class Library:
                             "OPENBLAS_NUM_THREADS": "1",
                         },
                     )
-                self.active_id = self.add(output).id
+                self.active_id = self.add_live_record(output, profile_id, dataset).id
                 self.stopping = False
                 self.active = {"id": self.active_id, "profile": profile_id, "selection": selection}
+                if dataset is not None:
+                    self.active["dataset"] = dataset
                 return self.active_id
 
     def finish(self, run_id):

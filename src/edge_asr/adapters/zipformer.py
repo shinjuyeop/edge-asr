@@ -93,14 +93,14 @@ class ZipformerAdapter:
             ),
         )
 
-    def transcribe(self, audio: Audio) -> str:
+    def transcribe(self, audio: Audio, *, on_decode=None) -> str:
         if self.recognizer is None:
             raise RuntimeError("모델을 먼저 로드해야 합니다.")
         if audio.sample_rate_hz != self.sample_rate_hz:
             raise ValueError("어댑터와 오디오의 샘플레이트가 다릅니다.")
         stream = self.start_stream()
         self.feed(stream, audio.samples)
-        return self.finish_stream(stream)
+        return self.finish_stream(stream, on_decode)
 
     def close(self) -> None:
         self.recognizer = None

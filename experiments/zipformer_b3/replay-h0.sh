@@ -26,5 +26,5 @@ for arg in "$@"; do
 done
 exec env -u EDGE_ASR_B3_SPLIT_CPU -u EDGE_ASR_B3_MULTIPLE \
     LD_PRELOAD="$assets/libb3-full.so" EDGE_ASR_ORT_LIBRARY="$ort" \
-    EDGE_ASR_B3_ASSETS="$assets/fullcal" \
+    EDGE_ASR_B3_ASSETS="$assets/fullcal" EDGE_ASR_B4_H0_HEF="$assets/fullcal/a3n.hef" \
     .venv/bin/python scripts/edge_asr.py tools replay-asr --config "$config" "$@"

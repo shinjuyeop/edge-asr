@@ -446,6 +446,52 @@ class ListenerTests(unittest.TestCase):
         with patch("edge_asr.qwen.viewer.runs.subprocess.Popen", side_effect=waiting_child):
             other.stop(other.launch("test", "all"))
 
+    def test_collection_shares_wav_selection_and_uses_pinned_hailo_launcher(self):
+        profile = self.root / "h0.toml"
+        profile.write_text(
+            'config = "configs/zipformer/b4-h0.toml"\n'
+            'manifest = "manifest.jsonl"\n'
+            'vad_model = "vad.onnx"\n'
+            "zipformer_hailo = true\n"
+            "[replay]\ngap_s = 0\n"
+        )
+        collection = self.root / "comparison.toml"
+        collection.write_text(
+            'allow_microphone = false\nprofiles = ["h0.toml"]\n'
+            '[datasets.pilot]\ntitle = "pilot"\nmanifest = "manifest.jsonl"\ngap_s = 2\n'
+            '[datasets.pilot.recordings]\n"CPU B0" = "run"\n'
+        )
+        library = Library(self.root, [], [], [], collection=collection)
+        catalog = library.catalog()
+        self.assertEqual(catalog["datasets"][0]["sources"][0]["id"], "a")
+        self.assertEqual(catalog["runs"][0]["title"], "CPU B0")
+        self.assertFalse(catalog["allow_microphone"])
+        with self.assertRaisesRegex(ValueError, "WAV"):
+            library.launch("h0", "a", microphone={})
+        with self.assertRaisesRegex(ValueError, "WAV"):
+            library.launch("h0", "a", dataset="unknown")
+        with (
+            patch("edge_asr.qwen.viewer.runs.subprocess.run") as check,
+            patch("edge_asr.qwen.viewer.runs.subprocess.Popen") as popen,
+        ):
+            check.return_value.returncode = 0
+            popen.return_value.poll.return_value = None
+            run_id = library.launch("h0", "a", dataset="pilot")
+        self.assertEqual(check.call_args.args[0][-1], "--check")
+        worker = popen.call_args.args[0]
+        child = worker[worker.index("--") + 1 :]
+        self.assertEqual(
+            child[:2], ["bash", str(self.root / "experiments/zipformer_b3/replay-h0.sh")]
+        )
+        self.assertNotIn("--config", child)
+        self.assertEqual(child[child.index("--gap-s") + 1], "2")
+        self.assertEqual(library.catalog()["active"]["dataset"], "pilot")
+        output = library.runs[run_id].path
+        output.mkdir(parents=True)
+        write_json(output / "worker.json", self.worker)
+        again = Library(self.root, [], [], [], collection=collection)
+        self.assertEqual(again.catalog()["runs"][-1]["id"], run_id)
+
     def test_http_no_arbitrary_path_and_cross_origin_launch(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler(self.library))
         thread = threading.Thread(target=server.serve_forever, daemon=True)

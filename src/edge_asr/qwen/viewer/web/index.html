@@ -20,6 +20,8 @@
         <button id="micTab" role="tab" aria-selected="false" aria-controls="liveSetup" tabindex="-1">마이크</button>
       </div>
       <div id="replaySetup" role="tabpanel" aria-labelledby="replayTab">
+        <label id="recordDatasetLabel" for="recordDataset" hidden>자료</label>
+        <select id="recordDataset" hidden></select>
         <label for="runSelect">저장된 실행</label>
         <select id="runSelect"></select>
         <p id="selectedRun" class="field-detail"></p>
@@ -34,7 +36,9 @@
       <div id="liveSetup" role="tabpanel" aria-labelledby="liveTab" hidden>
         <label for="profileSelect">실행 구성</label>
         <select id="profileSelect"></select>
-        <label id="sourceLabel" for="sourceSelect">음원 목록</label>
+        <label id="liveDatasetLabel" for="liveDataset" hidden>자료</label>
+        <select id="liveDataset" hidden></select>
+        <label id="sourceLabel" for="sourceSelect">원음</label>
         <select id="sourceSelect"></select>
         <div id="micFields" hidden>
           <label for="deviceSelect">RP5 입력 장치</label>
