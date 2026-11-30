@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# RP5의 기존 격리 HailoRT와 B2 헤더를 이용한다.
+set -euo pipefail
+out=${1:?output shared object}
+sdk=$PWD/runtimes/qwen3-opt/hailo8l-q8-20261120-01/device/unpack/usr
+inc=$PWD/runtimes/qwen3-opt/ort-trace-20261109-01/include
+g++ -std=c++17 -Wall -Wextra -Werror -O3 -fPIC -shared \
+    -I"$sdk/include" -I"$inc" experiments/zipformer_b3/hybrid.cc \
+    -L"$sdk/lib" -l:libhailort.so.4.23.0 -Wl,-rpath,"$sdk/lib" \
+    -Wl,--version-script=native/ort_trace/ort_trace.map -ldl -pthread -o "$out"
