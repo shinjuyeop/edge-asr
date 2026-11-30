@@ -6,13 +6,13 @@ export function sourceReview(sources, events, index) {
   if (!source) return null;
   const relevant = events.filter(e =>
     !e.stale_revision && e.start_frame < source.end && e.end_frame > source.start &&
-    (e.type === 'token' || e.type === 'result'));
+    (e.type === 'token' || e.type === 'result' || e.type === 'segment_end'));
   const finals = finalRecords(relevant);
   return {
     index, source, events: relevant, finals,
     start: source.start / 16000,
     audioEnd: source.end / 16000,
-    end: Math.max(source.end / 16000, ...relevant.map(e => e.published_s)),
+    end: relevant.reduce((end, e) => Math.max(end, e.published_s), source.end / 16000),
     crossesBoundary: finals.some(e => e.start_frame < source.start || e.end_frame > source.end),
   };
 }

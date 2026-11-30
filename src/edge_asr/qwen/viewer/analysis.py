@@ -13,6 +13,7 @@ def compact_event(row):
         "failure_kind",
         "cancellation_reason",
         "kind",
+        "reason",
         "segment_id",
         "start_frame",
         "end_frame",

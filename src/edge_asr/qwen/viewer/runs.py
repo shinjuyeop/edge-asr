@@ -51,7 +51,7 @@ class Run:
                         if not line.endswith(b"\n"):
                             break
                         row = json.loads(line)
-                        if row["type"] in ("token", "result"):
+                        if row["type"] in ("token", "result", "segment_end"):
                             self.events.append(compact_event(row))
                         self.offset = stream.tell()
             key = (self.stamp, len(self.events))
@@ -90,6 +90,7 @@ class Run:
                 "capture": w.get("telemetry", {}) if w.get("input") else None,
                 "device_status": self.device_status() if w.get("input") else None,
                 "audio": w.get("audio"),
+                "kind": w.get("kind"),
                 "config": w.get("config", {}),
                 "settings": w.get("settings", {}),
                 "audio_accelerator": w.get("audio_accelerator"),

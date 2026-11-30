@@ -1,5 +1,5 @@
 import {sourceReview, reviewTranscript} from './review.mjs';
-import {continuousCaption, finalRecords} from './captions.mjs';
+import {continuousCaption, finalRecords, isCaptionEvent} from './captions.mjs';
 const schedulerNames={
   latest:'최신 입력 우선', paced:'처리량에 따라 간격 조절', headroom:'예상 완료 시간과 남은 여유',
   headroom_followup:'후속 요청의 접두부 시간과 여유', first_text:'첫 유용한 본문까지의 예상 시간',
@@ -234,7 +234,7 @@ export function createListener(browser=globalThis) {
     }));
     highlightSource();updateControls();
   }
-  function displayEvents(at){return (reviewing()&&review?review.events:events).filter(e=>e.displayed&&e.published_s<=at&&(e.type==='token'||e.type==='result'));}
+  function captionEvents(at){return (reviewing()&&review?review.events:events).filter(e=>e.published_s<=at&&isCaptionEvent(e));}
   function renderCaption(at){
     const sources=run?.sources||[];
     let sourceIndex=reviewing()&&review?review.index:sources.findIndex(s=>s.start/16000<=at&&at<s.end/16000);
@@ -245,9 +245,11 @@ export function createListener(browser=globalThis) {
     }
     if(isMic()){$('referenceText').textContent=run.input.reference||'자유 발화 · 정답 미입력';$('sourceName').textContent=`RP5 · ${run.input.device}`;$('sourceTag').textContent='마이크';}
     const horizon=isLive()&&follow?Infinity:at;
-    const shown=displayEvents(horizon);
-    const continuous=run?.settings?.partial_mode==='continuous'?continuousCaption(shown,run.settings.defer_provisional_punctuation):null,e=continuous?.last||shown.at(-1);
-    const eventKey=e?`${e.job_id}:${e.type}:${e.published_s}:${continuous?.text||''}`:'';
+    const candidates=captionEvents(horizon),shown=candidates.filter(e=>e.displayed);
+    const runningContext=run?.settings?.partial_mode==='continuous';
+    const continuous=runningContext||run?.kind==='transducer_paced_replay'?continuousCaption(candidates,run.settings.defer_provisional_punctuation,!runningContext):null,e=continuous?continuous.last:shown.at(-1);
+    const changed=continuous?.change||e;
+    const eventKey=changed?`${changed.job_id}:${changed.type}:${changed.published_s}:${continuous?.text||''}`:'';
     if(eventKey!==lastEventKey||!e){
       lastEventKey=eventKey;$('hypothesis').textContent=(continuous&&e?continuous.text||'[빈 확정 전사]':null)||(e?.status==='failed'?'이 구간의 전사에 실패했습니다.':e?.hypothesis||(isLive()?'입력이 시작되면 자막이 표시됩니다.':'재생하면 자막이 표시됩니다.'));$('hypothesis').classList.toggle('muted',!e?.hypothesis);
       $('captionState').textContent=e?e.status==='failed'?'실패':e.type==='token'?'생성 중':e.kind==='final'?'확정':'부분 결과':'대기';
@@ -268,10 +270,10 @@ export function createListener(browser=globalThis) {
       $('captionTarget').textContent=`원음 ${review.index+1}의 확정 결과${review.crossesBoundary?' · 원음 경계를 걸친 구간 포함':''}`;
     }
     const domText=$('hypothesis').textContent;
-    if(run&&e&&domText!==lastDomText){
+    if(run&&changed&&domText!==lastDomText){
       observations.push({type:'dom_caption',mode,review_source:reviewing()?review?.index:null,
-        job_id:e.job_id,segment_id:e.segment_id,revision:e.revision??null,token_index:e.token_index??null,
-        published_s:e.published_s,browser_applied_s:performance.now()/1000,track_s:at,text:domText});
+        job_id:changed.job_id,segment_id:changed.segment_id,revision:changed.revision??null,token_index:changed.token_index??null,
+        published_s:changed.published_s,browser_applied_s:performance.now()/1000,track_s:at,text:domText});
     }
     lastDomText=domText;
     if(!resultsShown&&((buffer&&at>=buffer.duration)||(isLive()&&follow&&run?.terminal))){resultsShown=true;$('finalResult').open=true;}

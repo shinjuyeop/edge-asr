@@ -111,3 +111,21 @@ test('continuous provisional punctuation waits for following text or the authori
  assert.equal(continuousCaption([event,next,final],true).text,final.hypothesis);
  assert.equal(event.hypothesis,'“매일.”');
 });
+
+test('stored Seoul withdrawal and explicit empty closure preserve other rows',()=>{
+ const final=event(179,0,1145600,71,'이전 확정',{segment_id:1});
+ const before=event(180,1145600,1160000,72.575,'그분이',{segment_id:2,kind:'partial'});
+ const blank=event(181,1145600,1164800,72.876,'',{segment_id:2,kind:'partial',displayed:false});
+ const end=event(182,1145600,1171200,73.2,'',{segment_id:2,type:'segment_end',displayed:false,reason:'native_endpoint'});
+ const next=event(183,1171200,1190400,74.477,'되게',{segment_id:3,kind:'partial'});
+ assert.equal(continuousCaption([final,before],false,true).text,'그분이');
+ const after=continuousCaption([final,before,blank],false,true);
+ assert.equal(after.text,'이전 확정');assert.equal(after.change,blank);
+ assert.equal(continuousCaption([before,blank,before]).text,'');
+ assert.equal(continuousCaption([final,before,end,end,{...before,job_id:999},next],true).text,'이전 확정 되게');
+ assert.equal(continuousCaption([final,before,blank,next],false,true).text,'되게');
+ assert.equal(continuousCaption([before,{...end,reason:'eof'}]).text,'');
+ const review=sourceReview([{id:'seoul',start:0,end:2000000}],[final,before,blank,end,next],0);
+ assert.equal(reviewTranscript(review),'이전 확정');
+ assert.ok(review.events.includes(end));
+});

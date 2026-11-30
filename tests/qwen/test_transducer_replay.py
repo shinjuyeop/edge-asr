@@ -52,3 +52,38 @@ class TransducerReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "원음 프레임"):
             session.finish_stream(None)
         self.assertFalse(session.metadata()["complete"])
+
+    def test_blank_partial_endpoint_and_eof_are_ordered_without_empty_finals(self):
+        from types import SimpleNamespace
+
+        replies = iter((("그분이", False), ("", False), ("", True), ("이어", False)))
+        endpoint = False
+
+        def accept(*args):
+            nonlocal endpoint
+            text, endpoint = next(replies)
+            return text
+
+        adapter = SimpleNamespace(
+            start_stream=object,
+            accept_chunk=accept,
+            is_endpoint=lambda _: endpoint,
+            reset_endpoint=lambda _: None,
+            finish_stream=lambda *args: "",
+        )
+        events = []
+        session = TransducerSession(
+            adapter, events.append, {"t0_monotonic_ns": time.perf_counter_ns()}, frames=4
+        )
+        stream = session.start_stream()
+        for start in range(4):
+            session.accept_at(stream, [0], start, start + 1)
+        self.assertEqual(session.finish_stream(stream), "")
+        self.assertEqual([e["job_id"] for e in events], list(range(5)))
+        self.assertEqual(
+            [e["reason"] for e in events if e["type"] == "segment_end"], ["native_endpoint", "eof"]
+        )
+        self.assertEqual([e["segment_id"] for e in events], [0, 0, 0, 1, 1])
+        self.assertEqual(len(session.results), 3)
+        self.assertEqual(session.segments, [])
+        self.assertTrue(session.complete)

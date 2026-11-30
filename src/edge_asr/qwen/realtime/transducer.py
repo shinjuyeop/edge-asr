@@ -17,6 +17,7 @@ class TransducerSession:
         self.text = ""
         self.chunks = []
         self.empty_endpoints = 0
+        self.event_id = 0
 
     def _snapshot(self, stream, reason):
         if self.trace is not None:
@@ -54,8 +55,9 @@ class TransducerSession:
         decode(stream)
         self.chunks.append(time.perf_counter() - start)
 
-    def _publish(self, kind, text, begin, elapsed):
-        identifier = len(self.results)
+    def _publish(self, kind, text, begin, elapsed, *, empty_end=None):
+        identifier = self.event_id
+        self.event_id += 1
         row = {
             "type": "result",
             "kind": kind,
@@ -74,7 +76,10 @@ class TransducerSession:
             "queue_wait_s": None,
             "inference_s": elapsed,
         }
-        self.results.append(row)
+        if empty_end is None:
+            self.results.append(row)
+        else:
+            row.update(type="segment_end", reason=empty_end)
         self.emit(row)
 
     def _commit(self, text, begin, elapsed, reason):
@@ -92,6 +97,7 @@ class TransducerSession:
             )
         else:
             self.empty_endpoints += 1
+            self._publish("final", "", begin, elapsed, empty_end=reason)
         self.segment_start = self.position
         self.segment_id += 1
         self.text = ""
@@ -119,6 +125,8 @@ class TransducerSession:
         return text
 
     def finish_stream(self, stream):
+        if self.complete:
+            raise RuntimeError("이미 종료한 Transducer 세션입니다.")
         if self.frames is not None and self.position != self.frames:
             raise RuntimeError("EOF까지 도착하지 못한 원음 프레임이 있습니다.")
         begin = time.perf_counter()
