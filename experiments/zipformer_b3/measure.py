@@ -26,7 +26,7 @@ def cpu_function(stack, directory, name, mode):
     options.add_session_config_entry("session.intra_op.allow_spinning", "0")
     model = name
     if mode == "cpu-b0" and (name.startswith("b") or name.startswith("a3")):
-        model = "a3-b0" if name.startswith("a3") else name + "-b0"
+        model = "a3-b0" if name == "a3n" else name + "-b0"
     if mode == "cpu-b0" and name == "a2":
         model = "a2-b0"
     session = ort.InferenceSession(
@@ -37,7 +37,7 @@ def cpu_function(stack, directory, name, mode):
     def infer(x, cache, audit=False):
         if name.startswith("b"):
             data = x if mode == "cpu-b0" else x.transpose(1, 2, 0)[:, :, :, None]
-        elif name.startswith("a3") and mode == "cpu-b0" or model == "a2-b0":
+        elif (name.startswith("a3") and mode == "cpu-b0") or model == "a2-b0":
             data = x
         else:
             data = x.reshape(1, 1, 45, 80)

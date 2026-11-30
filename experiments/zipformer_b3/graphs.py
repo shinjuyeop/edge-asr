@@ -106,10 +106,14 @@ def build(directory):
         g.save(directory / (name + ".onnx"), [1, dim, time, 1], [1, dim, time, 1])
     # B0 원본 양자화/그래프 결합을 유지하는 단독 CPU 경계.
     selection = {"bs": "B-ffn-stack0-first", "bc": "B-ffn-stack3-first", "a3": "A-full-subsampling"}
+    selection["a3p"] = "A-full-subsampling"
     for name, key in selection.items():
         spec = partitions[key]
         stops = set(spec["inputs"])
-        required = set(spec["outputs"])
+        output_shapes = {k: v[1] for k, v in spec["outputs"].items()}
+        if name == "a3p":
+            output_shapes = {"/out/Add_output_0": [1, 16, 192], "new_embed_states": [1, 128, 3, 19]}
+        required = set(output_shapes)
         nodes = []
         for node in reversed(model.graph.node):
             if required.intersection(node.output) - stops:
@@ -117,7 +121,7 @@ def build(directory):
                 required.update(node.input)
         tensors = [w for w in model.graph.initializer if w.name in required]
         inputs = [value(k, v[1]) for k, v in spec["inputs"].items()]
-        outputs = [value(k, v[1]) for k, v in spec["outputs"].items()]
+        outputs = [value(k, shape) for k, shape in output_shapes.items()]
         graph = h.make_graph(list(reversed(nodes)), name, inputs, outputs, tensors)
         extracted = h.make_model(
             graph, ir_version=model.ir_version, opset_imports=model.opset_import

@@ -8,7 +8,7 @@ import numpy as np
 from hailo_sdk_client import ClientRunner
 
 
-def compile_partition(directory, name, reuse_har):
+def compile_partition(directory, name, reuse_har, calibration_limit=None):
     calibration = np.load(
         directory / ("cal-" + {"bs": "bs", "bc": "bc"}.get(name[:2], "x") + ".npy")
     )
@@ -22,7 +22,13 @@ def compile_partition(directory, name, reuse_har):
         runner = ClientRunner(hw_arch="hailo8l")
         runner.translate_onnx_model(str(directory / (name + ".onnx")), name)
         runner.save_har("parsed.har")
-    runner.load_model_script("model_optimization_flavor(optimization_level=0, compression_level=0)")
+    count = len(calibration) if calibration_limit is None else calibration_limit
+    if not 1 <= count <= len(calibration):
+        raise ValueError("보정 개수는 수집한 표본 범위여야 합니다.")
+    runner.load_model_script(
+        "model_optimization_flavor(optimization_level=0, compression_level=0)\n"
+        f"model_optimization_config(calibration, calibset_size={count})"
+    )
     dataset = np.ascontiguousarray(calibration)
     if name in ("a3p", "a3n"):
         inputs = {
@@ -46,5 +52,6 @@ if __name__ == "__main__":
     cli.add_argument("directory", type=Path)
     cli.add_argument("name")
     cli.add_argument("--reuse-har", type=Path)
+    cli.add_argument("--calibration-limit", type=int)
     args = cli.parse_args()
-    compile_partition(args.directory.resolve(), args.name, args.reuse_har)
+    compile_partition(args.directory.resolve(), args.name, args.reuse_har, args.calibration_limit)
