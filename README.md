@@ -33,7 +33,7 @@ edge-asr/
 │   ├── reference/               구조·환경·측정 계약
 │   ├── research/                평가 설계·최적화 과정
 │   └── status.md                현재 판정·다음 작업
-├── experiments/                 초기 실험 재현 자료
+├── experiments/                 초기 실험과 Zipformer B3 파티션 재현 도구
 ├── models/                      로컬 가중치
 ├── native/
 │   └── gguf/                    C++ bridge·Hailo 연결
