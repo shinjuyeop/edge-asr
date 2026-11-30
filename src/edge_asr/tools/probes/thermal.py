@@ -222,9 +222,11 @@ def run(
                         terminate(process)
                         break
                     if not record["limit_verified"]:
-                        candidates = list(output.glob("evaluations/eval-*/manifest.json")) + list(
-                            output.glob("worker.json")
-                        )
+                        candidates = [
+                            *output.glob("evaluations/eval-*/manifest.json"),
+                            *output.glob("worker.json"),
+                            *output.glob("profile.json"),
+                        ]
                         for path in candidates:
                             try:
                                 info = json.loads(path.read_text())

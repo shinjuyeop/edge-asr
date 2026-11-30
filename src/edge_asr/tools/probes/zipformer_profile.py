@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import resource
 import subprocess
 import time
 from collections import defaultdict
@@ -117,6 +118,11 @@ def profile(args):
     hook = NativeTrace(args.ort_hook) if args.ort_hook else None
     adapter = create_adapter(config["model"], audio.sample_rate_hz, root)
     args.output.mkdir(parents=True, exist_ok=True)
+    receipt = {
+        "process_id": os.getpid(),
+        "address_space_limit_bytes": resource.getrlimit(resource.RLIMIT_AS),
+    }
+    write_json(args.output / "profile.json", {**receipt, "status": "preparing"})
     telemetry, resources = {}, {}
     try:
         adapter.load()
@@ -164,6 +170,7 @@ def profile(args):
         write_json(
             args.output / "profile.json",
             {
+                **receipt,
                 "status": "completed",
                 "source_commit": subprocess.check_output(
                     ["git", "rev-parse", "HEAD"], text=True
