@@ -25,6 +25,7 @@ COMMANDS = {
     "review-annotations": "edge_asr.legacy.tools.data.review_annotations",
     "compare": "edge_asr.legacy.tools.probes.comparison",
     "thermal-run": "probes.thermal",
+    "profile-zipformer": "probes.zipformer_profile",
     "probe-load": "probes.load",
     "profile-qwen3": "edge_asr.qwen.profiling",
     "benchmark-qwen3": "edge_asr.qwen.benchmark",
