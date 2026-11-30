@@ -52,7 +52,10 @@ class ProfileSession(TransducerSession):
         self.step["decode_calls"] += 1
         if self.hook:
             previous = began
-            for event in self.hook.end():
+            events = self.hook.end()
+            if not events or events[0]["kind"] != 2:
+                raise RuntimeError("native decode의 첫 ORT 호출이 Encoder가 아닙니다.")
+            for event in events:
                 role = ROLES.get(event["kind"])
                 a, b = event["begin_ns"], event["end_ns"]
                 if role is None or event["failed"] or not previous <= a <= b <= end:
@@ -60,6 +63,8 @@ class ProfileSession(TransducerSession):
                 previous = b
                 self.step[role + "_ns"] += b - a
                 self.step[role + "_calls"] += 1
+            self.step["before_encoder_ns"] += events[0]["begin_ns"] - began
+            self.step["after_last_ort_ns"] += end - previous
 
     def _publish(self, kind, text, begin, elapsed, *, empty_end=None):
         start = time.perf_counter_ns()
