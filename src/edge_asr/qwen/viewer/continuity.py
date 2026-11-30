@@ -44,6 +44,8 @@ def event_record(row):
 
 def continuity(worker, records, *, word_starts=None):
     """원음은 겹치지 않는 연속 트랙 좌표다. 겹친 요청은 원음별 첫 표시에 배분하지 않는다."""
+    if worker.get("input_pacing") == "unpaced":
+        raise ValueError("자막 지연 계측에는 실제 1배속 실행이 필요합니다.")
     sources = worker["sources"]
     ends = [s["end"] for s in sources]
     if any(

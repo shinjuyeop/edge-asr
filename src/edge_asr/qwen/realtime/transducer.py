@@ -6,9 +6,10 @@ from edge_asr.metrics import distribution
 
 
 class TransducerSession:
-    def __init__(self, adapter, emit, telemetry, *, frames=None):
+    def __init__(self, adapter, emit, telemetry, *, frames=None, trace=None):
         self.adapter, self.emit, self.telemetry = adapter, emit, telemetry
         self.frames = frames
+        self.trace = trace
         self.complete = False
         self.results, self.segments, self.skipped = [], [], []
         self.token_timings = {}
@@ -16,6 +17,18 @@ class TransducerSession:
         self.text = ""
         self.chunks = []
         self.empty_endpoints = 0
+
+    def _snapshot(self, stream, reason):
+        if self.trace is not None:
+            self.trace(
+                {
+                    "reason": reason,
+                    "segment_id": self.segment_id,
+                    "start_frame": self.segment_start,
+                    "end_frame": self.position,
+                    **self.adapter.token_snapshot(stream),
+                }
+            )
 
     def metadata(self):
         return {
@@ -96,9 +109,11 @@ class TransducerSession:
         text = self.adapter.accept_chunk(stream, samples, self._decode)
         elapsed = time.perf_counter() - begin
         if self.adapter.is_endpoint(stream):
+            self._snapshot(stream, "native_endpoint")
             self._commit(text, begin, elapsed, "native_endpoint")
             self.adapter.reset_endpoint(stream)
         elif text != self.text:
+            self._snapshot(stream, "partial")
             self._publish("partial", text, begin, elapsed)
             self.text = text
         return text
@@ -108,6 +123,7 @@ class TransducerSession:
             raise RuntimeError("EOF까지 도착하지 못한 원음 프레임이 있습니다.")
         begin = time.perf_counter()
         text = self.adapter.finish_stream(stream, self._decode)
+        self._snapshot(stream, "eof")
         self._commit(text, begin, time.perf_counter() - begin, "eof")
         self.complete = True
         return " ".join(row["hypothesis"] for row in self.results if row["kind"] == "final")

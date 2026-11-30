@@ -25,7 +25,7 @@ from edge_asr.qwen.realtime.transducer import TransducerSession
 from edge_asr.resources import measure_process
 from edge_asr.runtime import environment, limits_verified
 from edge_asr.segmentation import SEGMENT_LIMITS_S
-from edge_asr.streaming import read_events, run_paced
+from edge_asr.streaming import read_events, run_paced, run_unpaced
 from edge_asr.vad_probability import BoundedProbabilityVad, K2SileroProbability
 
 REPLAY_KINDS = {
@@ -129,6 +129,12 @@ def run(
     config = load_evaluation_config(config_path)
     family = config["model"]["family"]
     native = family in ONLINE_TRANSDUCERS
+    fast = settings.get("fast", False)
+    trace_native = settings.get("trace_native", False)
+    if fast and (not native or microphone_device or start_signal):
+        raise ValueError("--fast는 예약 시작 없는 Transducer WAV 입력을 지원합니다.")
+    if trace_native and not native:
+        raise ValueError("--trace-native는 Transducer 전용입니다.")
     if microphone_device and (
         not math.isfinite(microphone_seconds) or not 0 < microphone_seconds <= 600
     ):
@@ -141,7 +147,7 @@ def run(
     if not limits_verified(limits):
         raise RuntimeError("thermal-run의 4GiB 주소 공간 제한이 필요합니다.")
     output.mkdir(parents=True, exist_ok=True)
-    for name in ("worker.json", "jobs.jsonl", "stream"):
+    for name in ("worker.json", "jobs.jsonl", "stream", "native-tokens.jsonl"):
         if (output / name).exists():
             raise FileExistsError(f"기존 실행을 덮어쓰지 않습니다: {output / name}")
     info = {
@@ -158,6 +164,8 @@ def run(
         "config": config,
         "config_sha256": digest(config_path),
         "settings": settings,
+        "input_pacing": "unpaced" if fast else "realtime",
+        "input_chunk_ms": 100,
         "limits": limits,
         "environment": environment(),
         "telemetry": {},
@@ -174,9 +182,11 @@ def run(
         info["scope"] = (
             "Silero VAD와 제한된 접두 PCM 창을 사용해 부분·확정 전사를 요청. 이벤트 시각은 서버 발행 기준."
         )
+    if fast:
+        info["scope"] = "대기 없는 100ms 순차 공급. 발행 시각·큐·발열은 1배속 성능이 아니다."
     receipt = output / "worker.json"
     write_json(receipt, info)
-    adapter = session = log = None
+    adapter = session = log = token_log = None
     try:
         if microphone_device:
             info["input"] = {
@@ -279,6 +289,9 @@ def run(
         lock = Lock()
         log = (output / "jobs.jsonl").open("x", encoding="utf-8")
 
+        if trace_native:
+            token_log = (output / "native-tokens.jsonl").open("x", encoding="utf-8")
+
         def emit(event):
             with lock:
                 write_event(log, event)
@@ -301,11 +314,17 @@ def run(
                 "vad_short_span_s",
                 "defer_provisional_punctuation",
                 "warmup_max_s",
+                "fast",
+                "trace_native",
             )
         }
         session = (
             TransducerSession(
-                adapter, emit, info["telemetry"], frames=len(audio.samples) if audio else None
+                adapter,
+                emit,
+                info["telemetry"],
+                frames=len(audio.samples) if audio else None,
+                trace=(lambda row: write_event(token_log, row)) if token_log else None,
             )
             if native
             else CaptionSession(
@@ -372,6 +391,8 @@ def run(
                 info.update(sources=sources, audio=audio.metadata(), status="draining")
                 write_json(receipt, info)
                 hypothesis = session.finish_stream(session)
+            elif fast:
+                hypothesis = run_unpaced(session, audio, paced["chunk_ms"], info["telemetry"])
             else:
                 hypothesis = run_paced(
                     session,
@@ -412,6 +433,8 @@ def run(
             adapter.close()
         if log is not None and worker_done:
             log.close()
+        if token_log is not None:
+            token_log.close()
         write_json(receipt, info)
     return info
 
@@ -420,6 +443,10 @@ def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("configs/gguf.toml"))
     parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--fast", action="store_true", help="Transducer WAV를 대기 없이 순차 공급")
+    parser.add_argument(
+        "--trace-native", action="store_true", help="변경·endpoint·EOF의 native 토큰 기록"
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--start-signal", type=Path, help="선택 청취 도구의 예약 시작 JSON")
     parser.add_argument(

@@ -38,6 +38,8 @@ class Run:
             stamp = (stat.st_ino, stat.st_mtime_ns, stat.st_size) if stat else None
             if stamp is not None and stamp != self.stamp:
                 self.worker = read(worker)
+                if self.worker.get("input_pacing") == "unpaced":
+                    raise ValueError("청취에는 실제 1배속 자막 기록이 필요합니다.")
                 if self.worker.get("kind") not in {QWEN_REPLAY_KIND, *REPLAY_KINDS.values()}:
                     raise ValueError("연속 입력 worker.json이 필요합니다.")
                 self.stamp = stamp

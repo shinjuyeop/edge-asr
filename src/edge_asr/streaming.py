@@ -14,6 +14,31 @@ from edge_asr.artifacts import write_event
 from edge_asr.metrics import distribution
 
 
+def chunk_ranges(frames, chunk_frames):
+    for index, start in enumerate(range(0, frames, chunk_frames)):
+        yield index, start, min(start + chunk_frames, frames)
+
+
+def run_unpaced(session, audio, chunk_ms, telemetry):
+    """공통 증분 세션에 같은 프레임 범위를 직렬 공급한다."""
+    frames = len(audio.samples)
+    chunk_frames = audio.sample_rate_hz * chunk_ms // 1000
+    stream = session.start_stream()
+    telemetry.update(
+        t0_monotonic_ns=time.perf_counter_ns(),
+        planned_chunks=math.ceil(frames / chunk_frames),
+        processed_chunks=0,
+        complete=False,
+    )
+    began = time.perf_counter()
+    for index, start, end in chunk_ranges(frames, chunk_frames):
+        session.accept_at(stream, audio.samples[start:end], start, end)
+        telemetry["processed_chunks"] = index + 1
+    text = session.finish_stream(stream)
+    telemetry.update(complete=True, replay_elapsed_s=time.perf_counter() - began)
+    return text
+
+
 def _produce(
     frames, rate, chunk_frames, audio_queue, gate, stop, connection, log_path, drain_timeout
 ):
@@ -25,8 +50,7 @@ def _produce(
             t0 = connection.recv()
             cpu_start = time.process_time()
             complete = True
-            for index, start in enumerate(range(0, frames, chunk_frames)):
-                end = min(start + chunk_frames, frames)
+            for index, start, end in chunk_ranges(frames, chunk_frames):
                 due = end / rate
                 while True:
                     remaining = due - (time.perf_counter_ns() - t0) / 1e9

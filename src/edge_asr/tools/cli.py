@@ -28,6 +28,7 @@ COMMANDS = {
     "profile-qwen3": "edge_asr.qwen.profiling",
     "benchmark-qwen3": "edge_asr.qwen.benchmark",
     "replay-asr": "edge_asr.qwen.realtime.replay",
+    "stream-parity": "edge_asr.tools.reports.stream_parity",
     "replay-qwen3": "edge_asr.qwen.realtime.replay",
     "subtitle-metrics": "edge_asr.qwen.viewer.continuity",
     "listen-qwen3": "edge_asr.qwen.viewer.server",
