@@ -6,15 +6,11 @@
 
 ## Zipformer와 Qwen 파일 청취 비교
 
-개발 PC 저장소 루트에서 다음 명령으로 RP5 청취 서버와 SSH 전달을 엽니다. 보드에 Hailo 장치를 여는 기존 세션이 필요한 경우 아래 분기가 보존한 드라이버 실행기를 사용합니다.
+개발 PC 저장소 루트에서 다음 명령으로 RP5 청취 서버와 SSH 전달을 엽니다. CPU 라이브 실행과 전체 저장 기록 재생에 사용할 수 있습니다.
 
 ```bash
-device=()
-if ! ssh rp5 'test -c /dev/hailo0 && test -w /dev/hailo0'; then
-  device=(--ssh-device-session results/maintenance/batch-litert-20261125-01/use-device.sh)
-fi
 .venv/bin/python scripts/edge_asr.py tools listen-qwen3 --ssh rp5 --port 8765 \
-  --collection configs/zipformer/comparison_collection.toml "${device[@]}"
+  --collection configs/zipformer/comparison_collection.toml
 ```
 
 [청취 화면](http://127.0.0.1:8765)의 **기록 재생**에서 자료와 실행을 고르고 **기록 불러오기 → 재생**을 누릅니다. 원음별 표의 번호로 해당 파일을 다시 들을 수 있습니다. **라이브**에서는 CPU Efficient Greedy 0·0.25, B0 CPU Greedy, B1-C CPU Beam 8, B4-H0 A3n, Qwen T, Qwen P8을 선택할 수 있습니다. CPU Efficient는 표시한 CPU 상한을 추론 실행 동안 적용하며 Hailo 없이 작동합니다. 자료와 원음 범위를 선택한 뒤 **RP5 실행 준비 → 시작**으로 WAV를 1배속 공급합니다. 새 실행은 기록 재생 목록에 추가되며 서버 재시작 후에도 다시 열 수 있습니다.
@@ -23,7 +19,7 @@ fi
 
 **B7 표기·저음량 대조 5개**의 B7 후처리 기록에서 **확정 자막** 메뉴를 **원본 전사**와 **후처리 표시** 사이에서 바꿀 수 있습니다. 처음엔 즉시 발행한 원본을 표시하고, 별도 발행 시각이 지나면 띄어쓰기와 일부 문말 부호를 적용한 확정 자막을 표시합니다. 512자를 넘는 확정 또는 후처리 이벤트가 없는 기존 기록은 원본이 표시됩니다. 표의 CER와 기본 지연은 원전사 기준이고, 실행 조건에서 후처리 지연을 따로 봅니다. [B7 표시 실측](../../results/summaries/zipformer-b7-20261201.md)
 
-B4-H0는 기록으로 비교할 수 있는 연구 프로필입니다. 실행 준비에서 HailoRT·HEF·custom operator와 모델·런타임 SHA-256을 확인합니다. 실행 조건의 **오디오 가속**에는 장치 그룹 로딩 뒤 완료된 워밍업 A3n 호출 수가 나오며, 본 입력이 끝나면 성공한 native decode 호출 수도 표시됩니다. 고정 Encoder의 각 decode는 A3n을 동기 호출합니다. [프로필과 실패 복구](zipformer-b4.md) · [자료 및 기록 목록](../../configs/zipformer/comparison_collection.toml)
+B4-H0는 기록으로 비교할 수 있는 연구 프로필입니다. Hailo를 사용하는 라이브 구성에는 보드의 정상 동작 중인 `/dev/hailo0`가 필요합니다. 기존 임시 장치 세션을 여는 경우 위 명령에 `--ssh-device-session results/maintenance/batch-litert-20261125-01/use-device.sh`를 추가합니다. B4-H0 실행 준비는 HailoRT·HEF·custom operator와 모델·런타임 SHA-256을 확인합니다. 실행 조건의 **오디오 가속**에는 장치 그룹 로딩 뒤 완료된 워밍업 A3n 호출 수가 나오며, 본 입력이 끝나면 성공한 native decode 호출 수도 표시됩니다. 고정 Encoder의 각 decode는 A3n을 동기 호출합니다. [프로필과 실패 복구](zipformer-b4.md) · [자료 및 기록 목록](../../configs/zipformer/comparison_collection.toml)
 
 ## 음성 경계 전후 비교
 
