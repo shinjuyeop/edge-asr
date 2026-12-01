@@ -47,7 +47,7 @@ class TransducerSession:
             "mode": "native_streaming",
             "decode_steps": len(self.chunks),
             "decode_wall_s": sum(self.chunks),
-            "decode_step_s": distribution(self.chunks),
+            "decode_step_s": distribution(self.chunks, include_p99=True),
             "empty_endpoints": self.empty_endpoints,
         }
 

@@ -47,14 +47,18 @@ def character_errors(reference: str, hypothesis: str, policy: str = "ko_cer_v1")
     }
 
 
-def distribution(values: list[float]) -> dict:
+def distribution(values: list[float], *, include_p99=False) -> dict:
     ordered = sorted(values)
     if not ordered:
-        return {"n": 0, "mean": None, "p50": None, "p95": None, "max": None}
-    return {
-        "n": len(ordered),
-        "mean": sum(ordered) / len(ordered),
-        "p50": ordered[math.ceil(0.50 * len(ordered)) - 1] if len(ordered) > 1 else None,
-        "p95": ordered[math.ceil(0.95 * len(ordered)) - 1] if len(ordered) > 1 else None,
-        "max": ordered[-1],
-    }
+        result = {"n": 0, "mean": None, "p50": None, "p95": None, "max": None}
+    else:
+        result = {
+            "n": len(ordered),
+            "mean": sum(ordered) / len(ordered),
+            "p50": ordered[math.ceil(0.50 * len(ordered)) - 1] if len(ordered) > 1 else None,
+            "p95": ordered[math.ceil(0.95 * len(ordered)) - 1] if len(ordered) > 1 else None,
+            "max": ordered[-1],
+        }
+    if include_p99:
+        result["p99"] = ordered[math.ceil(0.99 * len(ordered)) - 1] if ordered else None
+    return result
