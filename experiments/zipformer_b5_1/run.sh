@@ -46,7 +46,7 @@ fi
 
 run() {
   local dataset=$1 backend=$2 gain=$3 pacing=$4 manifest config
-  local path="$out/$dataset-$backend-$gain-$pacing"
+  local path="$out/$dataset-$backend-$gain-$pacing${B5_RUN_SUFFIX:-}"
   local -a environment=() flags=()
   local ort
   case "$dataset" in
@@ -69,7 +69,8 @@ PYTHON
       fi
       ;;
     solo) manifest=$out/solo.jsonl ;;
-    smoke|low-volume|silence|pilot|seoul8|natural-extra|endpoint|fixed100) manifest=$e0/$dataset.jsonl ;;
+    custom) manifest=${B5_MANIFEST:?custom에는 입력 manifest 필요} ;;
+    smoke|low-volume|silence|pilot|seoul8|natural-extra|endpoint|fixed100|reading4|cv24|cv36|long1|long5) manifest=$e0/$dataset.jsonl ;;
     *) return 2 ;;
   esac
   case "$backend" in
@@ -93,6 +94,7 @@ PYTHON
       ;;
     *) return 2 ;;
   esac
+  config=${B5_CONFIG:-$config}
   case "$pacing" in
     fast) flags+=(--fast --trace-native) ;;
     paced) flags+=(--trace-native) ;;
@@ -106,7 +108,7 @@ PYTHON
   "$py" -B scripts/edge_asr.py tools thermal-run --output "$path" --timeout-s 1200 \
     --temperature-policy operational --skip-temperature-admission -- \
     env "${environment[@]}" "$py" -B scripts/edge_asr.py tools replay-asr \
-      --config "$config" --manifest "$manifest" --output "$path" --gap-s 2 \
+      --config "$config" --manifest "$manifest" --output "$path" --gap-s "${B5_GAP:-2}" \
       --warmup-manifest "$e0/pilot.jsonl" --warmup-max-s 2.5 "${flags[@]}" \
       >"$path.launcher.log" 2>&1
 }
