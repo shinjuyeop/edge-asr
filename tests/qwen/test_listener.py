@@ -81,6 +81,8 @@ class ListenerTests(unittest.TestCase):
                     self.assertFalse(args.manifest.exists())
                     self.assertFalse(args.vad_model.exists())
                     for key, value in profile.get("replay", {}).items():
+                        if key == "caption_runtime":
+                            value = Path(value)
                         self.assertEqual(getattr(args, key), value)
 
     def test_hailo_live_worker_pins_assets_and_requires_the_device(self):

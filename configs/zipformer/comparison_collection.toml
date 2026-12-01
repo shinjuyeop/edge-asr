@@ -2,6 +2,8 @@
 allow_microphone = false
 warmup_manifest = "data/evaluation/zipformer-e0-20261130-01/pilot.jsonl"
 profiles = [
+  "configs/listener_zipformer_cpu_efficient_blank025.toml",
+  "configs/listener_zipformer_cpu_efficient.toml",
   "configs/listener_zipformer_b0.toml",
   "configs/listener_zipformer_b1_c.toml",
   "configs/listener_zipformer_b4_h0.toml",
@@ -71,6 +73,8 @@ gap_s = 2
 "CPU Efficient · Greedy 0.25 · B7 원본 · 1.5GHz" = "results/optimization/zipformer-b7-20261201-01/paired-1500000-p0.25-raw-paced-control"
 "CPU Efficient · Greedy 0.25 · B7 후처리 · 1.5GHz" = "results/optimization/zipformer-b7-20261201-01/paired-1500000-p0.25-kiwi-paced-candidate"
 
+"CPU Efficient · Greedy 0.25 · B8 클럭 대조 · 1.5GHz" = "results/optimization/zipformer-b8-20261201-01/paired-1500000-p0.25-kiwi-paced-clock"
+
 [datasets.onset]
 title = "문두 누락 대표 연속 입력 3개"
 manifest = "results/optimization/zipformer-b5-1-20261201-01/onset-prefix.jsonl"
@@ -79,3 +83,32 @@ gap_s = 2
 [datasets.onset.recordings]
 "B4-H0 · B5-1 입력 이득 없음" = "results/optimization/zipformer-b5-1-20261201-01/onset-prefix-h0-off-paced"
 "B4-H0 · B5-1 fixed12 연구" = "results/optimization/zipformer-b5-1-20261201-01/onset-prefix-h0-fixed12-paced"
+
+[datasets.holdout_seoul]
+title = "B8 독립 · 서울 자연발화 13개"
+manifest = "results/optimization/zipformer-b8-20261201-01/inputs/holdout-seoul.jsonl"
+gap_s = 2
+live = false
+
+[datasets.holdout_seoul.recordings]
+"CPU Efficient · Greedy 0.25 · 1.5GHz · 운영" = "results/optimization/zipformer-b8-20261201-01/holdout-seoul-1500000-p0.25-kiwi-paced-validation"
+"CPU Efficient · Greedy 0 · 1.5GHz · 비교" = "results/optimization/zipformer-b8-20261201-01/holdout-seoul-1500000-p0-kiwi-paced-validation"
+
+[datasets.holdout_cv]
+title = "B8 독립 · Common Voice 36개"
+manifest = "results/optimization/zipformer-b8-20261201-01/inputs/holdout-cv.jsonl"
+gap_s = 2
+live = false
+
+[datasets.holdout_cv.recordings]
+"CPU Efficient · Greedy 0.25 · 1.5GHz · 운영" = "results/optimization/zipformer-b8-20261201-01/holdout-cv-1500000-p0.25-kiwi-paced-validation"
+"CPU Efficient · Greedy 0 · 1.5GHz · 비교" = "results/optimization/zipformer-b8-20261201-01/holdout-cv-1500000-p0-kiwi-paced-validation"
+
+[datasets.stress]
+title = "B8 지속 30분 · 12초 무음 뒤 재개"
+manifest = "data/evaluation/zipformer-e0-20261130-01/stress.jsonl"
+gap_s = 0
+live = false
+
+[datasets.stress.recordings]
+"CPU Efficient · Greedy 0.25 · 1.5GHz · 운영" = "results/optimization/zipformer-b8-20261201-01/stress-1500000-p0.25-kiwi-paced-sustained"

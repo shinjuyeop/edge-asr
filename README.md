@@ -6,7 +6,7 @@ Raspberry Pi 5(RP5)에서 한국어 음성을 받아 부분 자막을 갱신하�
 
 B0는 Greedy Search, 모델 2스레드, 1.2초 trailing blank, RP5 1.5GHz CPU 상한입니다. 고정 100개에서 CER 9.80%, 원음 끝→확정 p95 1.34초를 기록했습니다. 30분 28초 입력의 CPU 점유는 18.6%, 최고 온도는 79.3°C였고 드롭·실패·확정 유실이 없었습니다. [B0 실행과 원시 기록](docs/guides/zipformer.md)
 
-WAV 직접 재생은 `tools replay-asr`에 B0 설정을 지정합니다. 웹 청취는 B0 프로필로 RP5 서버를 준비한 뒤 포트 8765에서 원음을 선택합니다. 설치·음원·모델 준비와 SSH 터널은 실행 안내를 따릅니다. [B0 실행 명령](docs/guides/zipformer.md#대표-실행) · [환경 준비](docs/guides/setup.md) · [청취 화면](http://127.0.0.1:8765)
+권장 배포는 **CPU Efficient Greedy 0.25 · 1.5GHz 상한 · Kiwi 확정 자막**입니다. 독립 49개에서 CPU Efficient Greedy 0의 CER 8.08%를 7.74%로 낮췄고, 서울 공통 단어 표시 p95는 0.869초였습니다. 부분 자막은 원전사를 즉시 표시합니다. 포트 8765의 웹 청취에서 두 CPU Efficient와 기존 CPU·Hailo·Qwen 기록을 비교할 수 있습니다. [배포 명령](docs/guides/zipformer.md#b8-운영-실행) · [B8 실측](results/summaries/zipformer-b8-20261201.md) · [청취 화면](http://127.0.0.1:8765)
 
 Zipformer 후보 검증은 저장 이벤트, 고속 스트리밍, 실제 1배속 중 목적에 맞는 실행을 선택합니다. [E0 평가 절차](docs/guides/zipformer-e0.md)
 
@@ -26,7 +26,9 @@ edge-asr/
 │   ├── gguf_realtime.toml       Qwen CPU 회귀 기준
 │   ├── listener_hailo_boundary.toml
 │   ├── listener_hailo_continuity.toml
-│   └── listener_zipformer_b0.toml
+│   ├── listener_zipformer_b0.toml
+│   ├── listener_zipformer_cpu_efficient.toml
+│   └── listener_zipformer_cpu_efficient_blank025.toml
 ├── data/                        로컬 평가 음원·정답
 ├── docs/
 │   ├── guides/                  설치·청취·동기화
@@ -62,4 +64,4 @@ edge-asr/
 
 ## 현재 한계와 다음 방향
 
-배포 방향은 RP5에서 CPU 단독으로 실행하는 Zipformer입니다. B0 Greedy는 회귀 기준이며, B6-B의 CPU Efficient는 같은 Greedy에서 ORT 워커의 스핀 대기를 꺼 CPU 사용량을 줄였습니다. Greedy 0.25는 정확도 검증 후보, B1-C Beam 8은 정확도 대조입니다. Hailo H0·A16 Body·H4는 연구 프로필로 보존합니다. 다음은 B7 자막 품질과 B8 최종 배포 검증입니다. [B6-B 실측](results/summaries/zipformer-b6b-20261201.md) · [B5-2 실측](results/summaries/zipformer-b5-2-20261201.md) · [B6-A 실측](results/summaries/zipformer-b6a-20261130.md) · [B4 통합 검증](results/summaries/zipformer-b4-20261130.md) · [B1 실측](results/summaries/zipformer-b1-20261127.md) · [로드맵](docs/research/zipformer-hailo.md) · [현재 상태](docs/status.md) · [개발 절차](CONTRIBUTING.md)
+RP5 CPU 단독 배포를 위한 B7 표기와 B8 독립·지속 검증을 완료했습니다. CPU Efficient는 ORT 워커의 스핀 대기를 꺼 CPU 사용량을 줄입니다. B0는 회귀 기준, CPU Efficient Greedy 0과 B1-C Beam 8은 탐색 대조입니다. Hailo H0·A16 Body·H4는 연구 프로필로 보존합니다. [B7 표기 실측](results/summaries/zipformer-b7-20261201.md) · [B8 배포 실측](results/summaries/zipformer-b8-20261201.md) · [로드맵](docs/research/zipformer-hailo.md) · [현재 상태](docs/status.md) · [개발 절차](CONTRIBUTING.md)

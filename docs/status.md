@@ -1,6 +1,12 @@
 # 현재 상태와 다음 작업
 
-2026-12-01 기준. 기본 배포 방향은 RP5 CPU 단독 Zipformer 174M INT8 320ms다. B0 Greedy는 회귀 기준이다. Qwen 최적화는 보류하고 T·P8과 기존 실측은 비교에 사용한다. [장비·런타임 기록](reference/environment.md)
+2026-12-01 기준. 기본 배포는 RP5 CPU 단독 Zipformer 174M INT8 320ms다. B0 Greedy는 회귀 기준이다. Qwen T·P8과 Hailo 실측은 비교에 사용한다. [장비·런타임 기록](reference/environment.md)
+
+## Zipformer B7·B8 최종 배포
+
+운영 프로필은 **CPU Efficient Greedy 0.25, 1.5GHz 상한, CPU 2스레드, ORT 스핀 대기 비활성화**다. E0 독립 49개에서 같은 CPU 옵션의 Greedy 0 대비 CER가 8.08→7.74%, 서울 자연발화 13개에서 7.43→7.03%였다. 서울 공통 단어 표시 p95는 0.869초, 주석 발화 중 갱신 p95는 0.701초였다. 1.5GHz는 같은 개발 PCM의 클럭 대조에서 온도·전력과 지연을 함께 고려해 선택했다. [B8 실측](../results/summaries/zipformer-b8-20261201.md)
+
+Kiwi 0.25.1은 즉시 발행한 원전사를 보존하면서 확정 자막의 띄어쓰기와 일부 문말 부호를 개선한다. B7 1배속 대조에서 추가 발행 p95는 39.8ms였고 최대 RSS가 448MiB 늘었다. 512자를 넘는 확정과 활성 부분은 원문을 표시한다. [B7 실측](../results/summaries/zipformer-b7-20261201.md) · [배포](guides/zipformer.md#b8-운영-실행) · [청취](guides/listener.md)
 
 ## Zipformer B6-B CPU 추론 최적화
 
@@ -83,9 +89,7 @@ A는 음향으로 확인한 쉼에서 가변 분할했다. 고정 100개에서 T
 
 ## 다음 작업
 
-1. B7은 CPU 배포 후보에서 확정 자막 가독성과 후처리 지연을 검증한다. B8은 같은 CPU 경로의 L4 독립 평가, 장시간 1배속·열 제한·RSS, 배포 재현을 확인한다. [단계별 로드맵](research/zipformer-hailo.md) · [B6-B 실측](../results/summaries/zipformer-b6b-20261201.md)
-2. Qwen 회귀에서는 쉼 직후의 짧은 꼬리 누락과 Prefill·Decode의 계산 비용을 추적한다. 후보는 짧은 발화의 빈 전사·토큰 동등성·실제 단어 표시로 대조한다.
-3. LiteRT-LM은 공식 Linux ARM64 Omni 실행 파일이나 재사용 가능한 빌드로 한국어 단일 창을 재현할 때 재개한다. 그 결과로 추가 1배속 비교나 부분 기술 도입의 가치를 판단한다.
+B8의 배포 구성을 기준으로 입력 드롭·확정 유실·발열을 회귀 검증한다. 정확도나 탐색 정책을 변경할 경우 B8 L4는 보존된 회귀 기록으로 사용하고 새 독립 자료를 확보한다. [단계별 로드맵](research/zipformer-hailo.md) · [E0 평가 절차](guides/zipformer-e0.md)
 
 배치 수치는 모델 호출 비용 진단에 사용한다. 사용자 체감 개선 여부는 연속 입력 대조에서 판단한다. [배치 평가 기준](research/fixed100_baseline.md) · [연속 평가 조건](research/qwen_realtime.md)
 

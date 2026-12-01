@@ -103,7 +103,11 @@ def load(run, annotation=None):
     if worker["input_pacing"] == "realtime":
         t0 = stats["t0_monotonic_ns"] / 1e9
         rss = worker["replay_resources"]["resources"].get("rss_samples", [])
-        thermal = read_jsonl(run / "thermal.jsonl")
+        thermal = [
+            row
+            for row in read_jsonl(run / "thermal.jsonl")
+            if 0 <= row["monotonic_s"] - t0 <= summary["elapsed_s"]
+        ]
         windows = {}
         for start in map(int, summary["decode_5min_s"] or {}):
             observed = [

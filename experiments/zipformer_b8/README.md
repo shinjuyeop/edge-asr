@@ -16,7 +16,7 @@ CPU Efficient Greedy 0과 0.25의 공통 설정은 174M INT8, 320ms, PCM 공급 
 
 `stress`의 첫 1,808.803초는 `long30`의 동일한 PCM·순서이고, 12초 무음과 재개가 뒤에 이어진다. 승인 후보에서 한 번의 지속 입력으로 두 조건을 확인한다. 같은 PCM의 raw 고속 실행을 따로 기록해 native 전사·토큰·구간 종료의 동등성을 검증한다. 후처리는 실제 1배속 실행에서 자체 발행 시각과 원문 보존을 검사한다.
 
-RP5 저장소 루트에서 고정한 상한과 표시를 읽어 실행한다. `penalty`는 L4에서 결정한 0 또는 0.25다. 새 실행은 기존 결과와 다른 `B8_OUT`에서 수행한다.
+RP5 저장소 루트에서 고정한 상한과 표시를 읽어 실행한다. 지속 시험의 `penalty`는 L4 판정에 따른 운영값 0.25다. 새 재현 실행은 기존 결과와 다른 `B8_OUT`에 저장한다.
 
 ```bash
 plan=configs/zipformer/b8-validation.toml
@@ -30,8 +30,8 @@ for suite in holdout-cv holdout-seoul; do
   done
 done
 
-# L4 요약과 검수 후 합격 프로필의 값으로 지정
-penalty=0
+# B8에서 선정한 운영 프로필
+penalty=0.25
 bash experiments/zipformer_b8/run.sh "$cap" "$penalty" "$display" paced stress sustained
 bash experiments/zipformer_b8/run.sh "$cap" "$penalty" raw fast stress parity
 ```

@@ -42,7 +42,7 @@ RP5의 주력 경로는 한국어 Zipformer 174M, INT8 ONNX, sherpa-onnx의 상�
 | 30분 28초 CPU / 최고 온도 / decode step p95 | 18.6% / 79.3°C / 68.14ms |
 | 30분 28초 드롭·실패·확정 유실 | 0·0·0 |
 
-B1은 같은 가중치에서 Modified Beam Search의 최대 활성 경로 2·4·8을 비교했습니다. 경로 8은 고정 100개와 새 독립 표본의 CER를 낮췄고 30분의 탐색 비용과 부분 철회가 늘었습니다. 기본은 B0입니다. B2에서 빈 가설 철회와 장문·320ms CPU 계측을 마쳤습니다. B3의 A3n은 전체 subsampling과 상태 처리를 Hailo-8L에서 실행합니다. [B3 예비 평가](../../results/summaries/zipformer-b3-20261130.md) · [B1 실측](../../results/summaries/zipformer-b1-20261127.md) · [B2~B8 로드맵](../research/zipformer-hailo.md)
+B1은 같은 가중치에서 Modified Beam Search의 최대 활성 경로 2·4·8을 비교했습니다. 경로 8은 고정 100개와 새 독립 표본의 CER를 낮췄고 30분의 탐색 비용과 부분 철회가 늘었습니다. 당시 B0를 운영 기준으로 유지했습니다. B2에서 빈 가설 철회와 장문·320ms CPU 계측을 마쳤습니다. B3의 A3n은 전체 subsampling과 상태 처리를 Hailo-8L에서 실행합니다. [B3 예비 평가](../../results/summaries/zipformer-b3-20261130.md) · [B1 실측](../../results/summaries/zipformer-b1-20261127.md) · [B2~B8 로드맵](../research/zipformer-hailo.md)
 
 B5-1의 `--input-gain fixed12`와 `--input-gain rms24`는 Zipformer WAV 재생에서만 쓰는 선택형 실험이다. 설정을 생략하면 B0의 원본 PCM을 공급한다. B5-1의 `b0-blank025.toml`은 이득과 별개인 탐색 대조다. [B5-1 재현](../../experiments/zipformer_b5_1/README.md) · [실측과 운영 판정](../../results/summaries/zipformer-b5-1-20261201.md)
 
@@ -50,4 +50,21 @@ B5-2의 CPU Greedy `blank_penalty=0.25`는 [원래 ORT 설정](../../experiments
 
 ## B6-B CPU Efficient
 
-위 재생 명령의 `--config`에 [CPU Efficient](../../configs/zipformer/cpu-efficient.toml)를 지정하면 2스레드·Greedy 0에서 ORT intra-op 워커 스핀을 끕니다. [Greedy 0.25판](../../configs/zipformer/cpu-efficient-blank025.toml)은 같은 CPU 옵션에 B5-2 탐색을 적용한 검증 후보입니다. 상대 CPU 옵션 경로는 저장소 루트에 기준을 둡니다. 두 설정은 2.4GHz 배포 상한과 1.5GHz 통제 환경 각각에서 사용할 수 있습니다. [B6-B 실측](../../results/summaries/zipformer-b6b-20261201.md) · [재현 명령](../../experiments/zipformer_b6b/README.md)
+위 재생 명령의 `--config`에 [CPU Efficient](../../configs/zipformer/cpu-efficient.toml)를 지정하면 2스레드·Greedy 0에서 ORT intra-op 워커 스핀을 끕니다. [Greedy 0.25판](../../configs/zipformer/cpu-efficient-blank025.toml)은 같은 CPU 옵션에 B5-2 탐색을 적용합니다. 상대 CPU 옵션 경로는 저장소 루트에 기준을 둡니다. B6-B는 1.5GHz와 2.4GHz에 걸쳐 이 설정을 검증했습니다. [B6-B 실측](../../results/summaries/zipformer-b6b-20261201.md) · [재현 명령](../../experiments/zipformer_b6b/README.md)
+
+## B8 운영 실행
+
+CPU Efficient Greedy 0.25와 1.5GHz 상한으로 WAV를 실제 1배속 처리합니다. `manifest`에는 음원과 순서가 있는 JSONL을, `run`에는 새 결과 경로를 지정합니다. 후처리 런타임은 별도 경로에 준비합니다. 클럭 가드는 종료 시 실행 전 상한과 governor를 복원합니다. [Kiwi 런타임 준비](../../experiments/zipformer_b7/README.md) · [B8 CPU 설정·상한](../../configs/zipformer/b8-validation.toml) · [청취 메뉴](listener.md)
+
+```bash
+B5_CPU_MAX_KHZ=1500000 bash experiments/zipformer_b5_1/run.sh guarded \
+  .venv/bin/python scripts/edge_asr.py tools thermal-run \
+  --output "$run" --timeout-s 2100 --temperature-policy operational -- \
+  .venv/bin/python scripts/edge_asr.py tools replay-asr \
+  --config configs/zipformer/cpu-efficient-blank025.toml --manifest "$manifest" --output "$run" \
+  --gap-s 2 --warmup-max-s 2.5 \
+  --warmup-manifest data/evaluation/zipformer-e0-20261130-01/pilot.jsonl \
+  --caption-runtime runtimes/zipformer-caption-kiwi-0.25/python
+```
+
+장시간 검증의 `stress` 명세는 내장 무음을 포함하므로 `--gap-s 0`으로 실행합니다. B0와 두 탐색 정책의 재현 대조는 각각의 모델 설정과 [B8 평가 절차](../../experiments/zipformer_b8/README.md)를 사용합니다.
