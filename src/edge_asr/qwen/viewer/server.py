@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from edge_asr.qwen.viewer.indexer import compare
 from edge_asr.qwen.viewer.runs import Library
 
 ASSETS = Path(__file__).parent / "web"
@@ -59,6 +60,17 @@ def handler(library):
                     return self.json({"received_s": received, "sent_s": time.perf_counter()})
                 if url.path == "/api/catalog":
                     return self.json(library.catalog())
+                if url.path == "/api/studio":
+                    return self.json(library.studio()["items"])
+                if url.path == "/api/inspect":
+                    return self.json(library.studio()["details"].get(query["id"][0], {}))
+                if url.path == "/api/compare":
+                    keys = query.get("id", [])
+                    if not 2 <= len(keys) <= 4 or len(set(keys)) != len(keys):
+                        raise ValueError("기준과 후보를 포함한 서로 다른 실행 2~4개를 선택하세요.")
+                    items = {row["id"]: row for row in library.studio()["items"]}
+                    baseline, *candidates = [items[key] for key in keys]
+                    return self.json(compare(baseline, candidates))
                 if url.path == "/api/devices":
                     if not library.allow_microphone:
                         return self.json({"devices": []})
@@ -79,6 +91,7 @@ def handler(library):
                     "/listener.mjs": "listener.mjs",
                     "/review.mjs": "review.mjs",
                     "/captions.mjs": "captions.mjs",
+                    "/studio.mjs": "studio.mjs",
                     "/style.css": "style.css",
                 }
                 if url.path in static:

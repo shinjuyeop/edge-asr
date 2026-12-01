@@ -3,16 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ASR 측정</title>
+  <title>Edge ASR · Benchmark Studio</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <a class="skip-link" href="#workspace">자막과 측정값으로 이동</a>
+  <a class="skip-link" href="#studio-main">본문으로 이동</a>
   <header class="app-header">
-    <h1>ASR 측정</h1>
+    <h1>Edge ASR <span>Benchmark Studio</span></h1>
+    <nav class="studio-nav" aria-label="작업 선택">
+      <button data-panel="overview" aria-current="page">개요</button>
+      <button data-panel="compare">성능 비교</button>
+      <button data-panel="listener">청취·라이브</button>
+      <button data-panel="runs">실험 기록</button>
+    </nav>
     <span id="connection" role="status" data-state="connecting">연결 중</span>
   </header>
-  <main class="layout">
+  <main id="studio-main">
+    <section id="overviewPanel" class="studio-panel" aria-labelledby="overviewTitle">
+      <header class="studio-heading">
+        <div><h2 id="overviewTitle">운영 기준 V1</h2><p>Raspberry Pi 5 · Zipformer 174M INT8</p></div>
+        <button data-open-panel="listener" class="primary">기록 청취</button>
+      </header>
+      <p class="baseline-config">CPU Efficient Greedy 0.25 · 2스레드 · ORT spin off · 1.5GHz · Kiwi 확정 자막</p>
+      <dl class="overview-metrics">
+        <div><dt>독립 CER</dt><dd>7.74<span>%</span></dd><small>E0 L4 · 서울 13 · Common Voice 36</small></div>
+        <div><dt>Decode p95</dt><dd>69.79<span>ms</span></dd><small>30분 28초 실제 1배속</small></div>
+        <div><dt>CPU 점유율</dt><dd>9.43<span>%</span></dd><small>30분 28초 · 4코어 기준</small></div>
+        <div><dt>최고 온도</dt><dd>68.3<span>°C</span></dd><small>지속 시험 음성 공급 구간</small></div>
+      </dl>
+      <h3>최근 실험</h3>
+      <ul id="recentRuns" class="recent-runs"></ul>
+    </section>
+    <section id="comparePanel" class="studio-panel" aria-labelledby="compareTitle" hidden>
+      <header class="studio-heading"><div><h2 id="compareTitle">성능 비교</h2><p>기준 실행과 후보를 선택해 측정 범위와 변화량을 확인합니다.</p></div></header>
+      <form id="compareForm" class="compare-form">
+        <label>기준 실행 <select id="compareBase" required></select></label>
+        <label>후보 1 <select id="compareFirst" required></select></label>
+        <label>후보 2 <select id="compareSecond"></select></label>
+        <button class="primary">비교</button>
+      </form>
+      <p id="compareWarnings" class="studio-message" role="status"></p>
+      <div id="compareResults" hidden>
+        <div class="studio-actions"><button id="compareListen">동일 음원 청취</button><button id="exportComparison">JSON 다운로드</button></div>
+        <div class="table-wrap studio-table"><table><thead id="compareColumns"></thead><tbody id="compareMetrics"></tbody></table></div>
+        <div id="compareCharts" class="studio-charts"></div>
+      </div>
+    </section>
+    <section id="runsPanel" class="studio-panel" aria-labelledby="runsTitle" hidden>
+      <header class="studio-heading"><div><h2 id="runsTitle">실험 기록</h2><p id="runsCount"></p></div></header>
+      <form class="run-filters" aria-label="실험 필터">
+        <label>실험 검색 <input id="runSearch" type="search"></label>
+        <label>단계 <select id="stageFilter"></select></label>
+        <label>자료 <select id="datasetFilter"></select></label>
+        <label>상태 <select id="statusFilter"></select></label>
+      </form>
+      <div class="table-wrap studio-table"><table><thead><tr><th scope="col">실행</th><th scope="col">설정</th><th scope="col"><button id="cerSort" class="sort-link">CER</button></th><th scope="col">상태</th><th scope="col">동작</th></tr></thead><tbody id="studioRunRows"></tbody></table></div>
+      <section id="runDetail" class="studio-detail" aria-label="선택 실행 상세" hidden></section>
+    </section>
+    <section id="listenerPanel" class="layout" aria-label="청취·라이브" hidden>
     <aside aria-label="실행 설정">
       <div class="tabs" role="tablist" aria-label="청취 모드">
         <button id="replayTab" role="tab" aria-selected="true" aria-controls="replaySetup">기록 재생</button>
@@ -25,6 +73,8 @@
         <label for="runSelect">저장된 실행</label>
         <select id="runSelect"></select>
         <p id="selectedRun" class="field-detail"></p>
+        <label for="peerSelect">동시에 볼 기록 <span class="optional">선택</span></label>
+        <select id="peerSelect"></select>
         <button id="loadRun" class="primary full" disabled>기록 불러오기</button>
         <label for="replayStyle">재생 방식</label>
         <select id="replayStyle">
@@ -36,6 +86,7 @@
       <div id="liveSetup" role="tabpanel" aria-labelledby="liveTab" hidden>
         <label for="profileSelect">실행 구성</label>
         <select id="profileSelect"></select>
+        <p id="hailoStatus" class="field-detail" role="status"></p>
         <label id="liveDatasetLabel" for="liveDataset" hidden>자료</label>
         <select id="liveDataset" hidden></select>
         <label id="sourceLabel" for="sourceSelect">원음</label>
@@ -95,19 +146,26 @@
       <p id="micTelemetry" class="help telemetry" hidden></p>
       <section class="caption-grid" aria-label="정답과 인식 자막">
         <article class="caption reference">
-          <div class="caption-head"><h2>정답 문장</h2><span id="sourceTag" class="badge">—</span></div>
+          <div class="caption-head"><h2>정답 문장</h2>
+            <label id="captionViewLabel" class="caption-switch" hidden>확정 자막
+              <select id="captionView"><option value="formatted">후처리 표시</option><option value="raw">원본 전사</option></select>
+            </label>
+            <span id="sourceTag" class="badge">—</span>
+          </div>
           <p id="referenceText" class="caption-text muted">음원을 불러오면 정답이 표시됩니다.</p>
           <p id="sourceName" class="caption-foot"></p>
           <p id="sourceTiming" class="caption-foot"></p>
         </article>
         <article class="caption recognized">
-          <div class="caption-head"><h2>인식 자막</h2><span id="captionState" class="badge">대기</span></div>
-          <label id="captionViewLabel" class="help" hidden>확정 자막
-            <select id="captionView"><option value="formatted">후처리 표시</option><option value="raw">원본 전사</option></select>
-          </label>
+          <div class="caption-head"><h2 id="primaryCaptionTitle">인식 자막</h2><span id="captionState" class="badge">대기</span></div>
           <p id="hypothesis" class="caption-text muted">재생하면 자막이 표시됩니다.</p>
           <p id="captionTarget" class="caption-foot"></p>
           <div id="lateReference" hidden><span>이 자막의 정답</span><p id="targetReference"></p></div>
+        </article>
+        <article id="peerCaption" class="caption recognized comparison-caption" hidden>
+          <div class="caption-head"><h2 id="peerTitle">비교 자막</h2><span id="peerStage" class="badge">대기</span></div>
+          <p id="peerText" class="caption-text">재생하면 자막이 표시됩니다.</p>
+          <p id="peerTiming" class="caption-foot"></p>
         </article>
       </section>
 
@@ -159,6 +217,7 @@
         <button id="download">관측 JSON 저장</button>
       </details>
     </div>
+    </section>
   </main>
   <script type="module" src="/app.js"></script>
 </body>

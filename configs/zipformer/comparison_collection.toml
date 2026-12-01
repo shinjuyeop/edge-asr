@@ -112,3 +112,76 @@ live = false
 
 [datasets.stress.recordings]
 "CPU Efficient · Greedy 0.25 · 1.5GHz · 운영" = "results/optimization/zipformer-b8-20261201-01/stress-1500000-p0.25-kiwi-paced-sustained"
+
+[studio]
+index = "results/listener/studio-index.json"
+hailo_evidence = "results/summaries/zipformer-b8-20261201.json"
+
+[studio.annotations]
+seoul8 = "data/evaluation/zipformer-e0-20261130-01/seoul8.jsonl"
+paired = "data/evaluation/zipformer-e0-20261130-01/natural-extra.jsonl"
+holdout_seoul = "data/evaluation/zipformer-e0-20261130-01/holdout-fixed.jsonl"
+
+[studio.summaries.qwen-tp8]
+stage = "Qwen"
+title = "Qwen T·P8 경계와 비용"
+report = "results/summaries/optimization/boundary-20261124.md"
+
+[studio.summaries.zipformer-b0]
+stage = "B0"
+title = "RP5 한국어 모델 비교와 Zipformer B0"
+report = "results/summaries/asr-rp5-model-comparison-20261127.md"
+
+[studio.summaries.zipformer-b1]
+stage = "B1"
+title = "Greedy·Beam 2/4/8 탐색 비교"
+report = "results/summaries/zipformer-b1-20261127.md"
+
+[studio.summaries.zipformer-b2]
+stage = "B2"
+title = "320ms Encoder 프로파일과 장문 상태"
+report = "results/summaries/zipformer-b2-20261130.md"
+
+[studio.summaries.zipformer-b3]
+stage = "B3"
+title = "Hailo 포팅 경계와 1배속 예비 평가"
+report = "results/summaries/zipformer-b3-20261130.md"
+
+[studio.summaries.zipformer-b4]
+stage = "B4"
+title = "Hailo A3n 통합 검증"
+report = "results/summaries/zipformer-b4-20261130.md"
+
+[studio.summaries.zipformer-b5-1]
+stage = "B5-1"
+title = "저음량과 문두 누락"
+report = "results/summaries/zipformer-b5-1-20261201.md"
+
+[studio.summaries.zipformer-b5-2]
+stage = "B5-2"
+title = "Blank penalty와 탐색"
+report = "results/summaries/zipformer-b5-2-20261201.md"
+
+[studio.summaries.zipformer-b6a]
+stage = "B6A"
+title = "Hailo 연속 파티션·H4"
+report = "results/summaries/zipformer-b6a-20261130.md"
+
+[studio.summaries.zipformer-b6b]
+stage = "B6B"
+title = "CPU Efficient와 Encoder 병목"
+report = "results/summaries/zipformer-b6b-20261201.md"
+
+[studio.summaries.zipformer-b7]
+stage = "B7"
+title = "Kiwi 확정 자막 품질"
+report = "results/summaries/zipformer-b7-20261201.md"
+
+[studio.summaries.zipformer-b8]
+stage = "B8"
+title = "V1 독립·지속 검증"
+report = "results/summaries/zipformer-b8-20261201.md"
+
+[studio.runs."results/optimization/zipformer-b8-20261201-01/stress-1500000-p0.25-raw-fast-parity"]
+title = "B8 지속 · Greedy 0.25 · 고속"
+dataset = "stress"

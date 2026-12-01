@@ -16,6 +16,8 @@ from edge_asr.dataset import load_manifest, prepare_track, write_wav
 from edge_asr.qwen.realtime.replay import QWEN_REPLAY_KIND, REPLAY_KINDS, argument_parser
 from edge_asr.qwen.viewer.analysis import compact_event, microphone_sources, source_metrics
 
+HYBRID_REPLAY = "hybrid_paced_replay"
+
 
 def read(path, default=None):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
@@ -41,7 +43,11 @@ class Run:
                 self.worker = read(worker)
                 if self.worker.get("input_pacing") == "unpaced":
                     raise ValueError("청취에는 실제 1배속 자막 기록이 필요합니다.")
-                if self.worker.get("kind") not in {QWEN_REPLAY_KIND, *REPLAY_KINDS.values()}:
+                if self.worker.get("kind") not in {
+                    QWEN_REPLAY_KIND,
+                    HYBRID_REPLAY,
+                    *REPLAY_KINDS.values(),
+                }:
                     raise ValueError("연속 입력 worker.json이 필요합니다.")
                 self.stamp = stamp
             log = self.path / "jobs.jsonl"
@@ -76,7 +82,11 @@ class Run:
                     if mic
                     else self.worker.get("sources", [])
                 )
-                self.summary = source_metrics(sources, self.events)
+                self.summary = (
+                    None
+                    if self.worker.get("kind") == HYBRID_REPLAY
+                    else source_metrics(sources, self.events)
+                )
                 self.summary_key = key
 
     def snapshot(self, cursor=0):
@@ -102,6 +112,8 @@ class Run:
                 "capture": w.get("telemetry", {}) if w.get("input") else None,
                 "device_status": self.device_status() if w.get("input") else None,
                 "audio": w.get("audio"),
+                "input_pacing": w.get("input_pacing"),
+                "caption_scope": w.get("caption_scope"),
                 "kind": w.get("kind"),
                 "config": w.get("config", {}),
                 "settings": w.get("settings", {}),
@@ -201,11 +213,18 @@ def hailo_worker_prefix(root, profile):
 class Library:
     def __init__(self, root, runs, profiles, manifests, *, collection=None):
         self.root = root.resolve()
-        self.runs, self.profiles, self.samples = {}, {}, {}
+        self.runs, self.profiles, self.samples, self.profile_sources = {}, {}, {}, {}
         self.datasets, self.run_labels = {}, {}
         self.collection_id = collection.name if collection else None
         settings = tomllib.loads(collection.read_text()) if collection else {}
         self.allow_microphone = settings.get("allow_microphone", True)
+        studio = settings.get("studio", {})
+        self.studio_path = self.root / studio.get("index", "results/listener/studio-index.json")
+        self.studio_cache, self.studio_stamp = None, None
+        self.hailo_last = None
+        if history := studio.get("hailo_evidence"):
+            saved = read(self.root / history, {})
+            self.hailo_last = saved.get("listener", {}).get("listener-hailo-live")
         self.warmup_manifest = settings.get("warmup_manifest")
         profiles = [*profiles, *(self.root / p for p in settings.get("profiles", []))]
         self.process = None
@@ -221,6 +240,9 @@ class Library:
             args = replay_args(self.root, value, self.cache / "unused", self.cache / "unused.jsonl")
             argument_parser().parse_args(args)
             self.profiles[path.stem] = value
+            self.profile_sources[path.stem] = load_manifest(
+                self.root / value["manifest"], self.root
+            )[0]
             manifests = [*manifests, self.root / value["manifest"]]
         for key, value in settings.get("datasets", {}).items():
             samples, _ = load_manifest(self.root / value["manifest"], self.root)
@@ -270,6 +292,7 @@ class Library:
         return {
             "active": self.active if self.process and self.process.poll() is None else None,
             "allow_microphone": self.allow_microphone,
+            "hailo": self.hailo_status(),
             "runs": [
                 {
                     "id": r.id,
@@ -293,14 +316,44 @@ class Library:
                     "title": p.get("title", key),
                     "config": p["config"],
                     "replay": p.get("replay", {}),
+                    "requires_hailo": bool(p.get("hailo") or p.get("zipformer_hailo")),
                     "sources": [
                         {"id": s.id, "reference": s.reference}
-                        for s in load_manifest(self.root / p["manifest"], self.root)[0]
+                        for s in self.samples_for_profile(key, p)
                     ],
                 }
                 for key, p in self.profiles.items()
             ],
         }
+
+    def samples_for_profile(self, key, profile):
+        if key not in self.profile_sources:
+            self.profile_sources[key] = load_manifest(self.root / profile["manifest"], self.root)[0]
+        return self.profile_sources[key]
+
+    def studio(self):
+        with self.lock:
+            if not self.studio_path.is_file():
+                return {"schema_version": 1, "items": [], "details": {}}
+            stamp = self.studio_path.stat().st_mtime_ns
+            if stamp != self.studio_stamp:
+                self.studio_cache = read(self.studio_path)
+                self.studio_stamp = stamp
+            return self.studio_cache
+
+    def hailo_status(self):
+        if not os.access("/dev/hailo0", os.R_OK | os.W_OK):
+            return {"status": "unavailable", "reason": "Hailo 장치에 접근할 수 없습니다."}
+        if self.active and self.profiles[self.active["profile"]].get("zipformer_hailo"):
+            state = self.runs[self.active["id"]].worker
+            if state.get("status") in {"ready", "replaying", "completed", "failed"}:
+                self.hailo_last = {"status": state["status"], "error": state.get("error")}
+        if self.hailo_last and self.hailo_last.get("status") == "failed":
+            error = self.hailo_last.get("error") or {}
+            return {"status": "last_failed", "reason": error.get("message", "최근 A3n 실행 실패")}
+        if self.hailo_last:
+            return {"status": "ready", "reason": "최근 A3n 초기화 확인"}
+        return {"status": "detected", "reason": "장치 접근 확인 · 추론 상태 미확인"}
 
     def audio(self, run):
         with run.lock:

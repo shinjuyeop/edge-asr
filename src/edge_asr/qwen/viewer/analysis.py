@@ -20,6 +20,7 @@ def compact_event(row):
         "published_s",
         "displayed",
         "hypothesis",
+        "display_phase",
         "status",
         "queue_wait_s",
         "inference_s",
