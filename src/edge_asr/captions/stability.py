@@ -106,7 +106,7 @@ def summarize(events):
                     counts["prefix_replay_retracted_characters"] += removed
                     replayed.add(segment)
         counts["displayed_updates"] += 1
-        history.append({"text": text, "published_s": row["published_s"]})
+        history.append({"text": text[:4], "published_s": row["published_s"]})
         previous[segment] = row
 
     agreements, stable_lags = [], []

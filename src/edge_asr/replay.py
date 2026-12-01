@@ -16,7 +16,7 @@ from edge_asr.adapters import ONLINE_TRANSDUCERS, create_adapter
 from edge_asr.adapters.input_gain import POLICIES as INPUT_GAIN_POLICIES
 from edge_asr.adapters.input_gain import InputGain
 from edge_asr.adapters.transducer_session import TransducerSession
-from edge_asr.artifacts import digest, write_event, write_json
+from edge_asr.artifacts import digest, iter_jsonl, write_event, write_json
 from edge_asr.audio_policy import VAD_POLICIES
 from edge_asr.captions.stability import content_updates
 from edge_asr.captions.stability import summarize as summarize_stability
@@ -42,8 +42,12 @@ QWEN_REPLAY_KIND = "qwen3_paced_partial_replay"
 
 def session_snapshot(session):
     """현재 세션 상태만 읽는다. 정상 배출 직후와 close 뒤의 호출 시점은 실행기가 정한다."""
+    compact = isinstance(session, TransducerSession) and not session.retain_partial_text
     return {
-        "results": session.results,
+        "results": [row for row in session.results if row["kind"] == "final"]
+        if compact
+        else session.results,
+        **({"results_scope": "finals_only; jobs.jsonl preserves all events"} if compact else {}),
         "segments": session.segments,
         "pipeline": session.metadata()
         if isinstance(session, TransducerSession)
@@ -57,11 +61,21 @@ def collect_completed_metrics(info, session, events, sources, hypothesis, *, tok
     successes = [r for r in session.results if r["status"] == "success" and r["displayed"]]
     partials = [r for r in successes if r["kind"] == "partial"]
     finals = [r for r in session.results if r["kind"] == "final"]
+    event_rows = events if callable(events) else lambda: events
+    submitted = coalesced = 0
+
+    def count_requests():
+        nonlocal submitted, coalesced
+        for event in event_rows():
+            submitted += event["type"] == "submitted"
+            coalesced += event["type"] == "coalesced"
+            yield event
+
     info.update(
-        caption_stability=summarize_stability(events),
-        content_updates=content_updates(events, session.segments),
-        submitted_requests=sum(e["type"] == "submitted" for e in events),
-        coalesced_partial_requests=sum(e["type"] == "coalesced" for e in events),
+        caption_stability=summarize_stability(count_requests()),
+        content_updates=content_updates(event_rows(), session.segments),
+        submitted_requests=submitted,
+        coalesced_partial_requests=coalesced,
         first_caption_from_track_start_s=min((r["published_s"] for r in successes), default=None),
         first_partial_from_track_start_s=min((r["published_s"] for r in partials), default=None),
         final_from_owned_end_s=distribution(
@@ -400,6 +414,7 @@ def run(
                 frames=len(audio.samples) if audio else None,
                 trace=(lambda row: write_event(token_log, row)) if token_log else None,
                 input_gain=gain,
+                retain_partial_text=False,
             )
             if native
             else CaptionSession(
@@ -491,9 +506,9 @@ def run(
             else None,
             inference_queue_peak=None if native else session.worker.queue_peak,
         )
-        # Transducer는 같은 결과 행을 메모리와 jobs에 이미 보존한다.
-        # segment_end 제어 이벤트는 본문·호출 통계에 포함하지 않는다.
-        events = session.results if native else read_events(output / "jobs.jsonl")
+        # 원시 부분 가설은 jobs에서 한 줄씩 읽는다. segment_end는 본문 집계에서 제외된다.
+        jobs = output / "jobs.jsonl"
+        events = (lambda: iter_jsonl(jobs)) if native else read_events(jobs)
         collect_completed_metrics(
             info, session, events, sources, hypothesis, token_stream=settings.get("token_stream")
         )

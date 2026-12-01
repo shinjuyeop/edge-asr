@@ -7,11 +7,22 @@ from edge_asr.metrics import distribution
 
 
 class TransducerSession:
-    def __init__(self, adapter, emit, telemetry, *, frames=None, trace=None, input_gain=None):
+    def __init__(
+        self,
+        adapter,
+        emit,
+        telemetry,
+        *,
+        frames=None,
+        trace=None,
+        input_gain=None,
+        retain_partial_text=True,
+    ):
         self.adapter, self.emit, self.telemetry = adapter, emit, telemetry
         self.frames = frames
         self.trace = trace
         self.input_gain = input_gain
+        self.retain_partial_text = retain_partial_text
         self.complete = False
         self.results, self.segments, self.skipped = [], [], []
         self.token_timings = {}
@@ -87,7 +98,15 @@ class TransducerSession:
             "inference_s": elapsed,
         }
         if empty_end is None:
-            self.results.append(row)
+            if kind == "partial" and not self.retain_partial_text:
+                self.results.append(
+                    {
+                        k: row[k]
+                        for k in ("status", "displayed", "kind", "published_s", "queue_wait_s")
+                    }
+                )
+            else:
+                self.results.append(row)
         else:
             row.update(type="segment_end", reason=empty_end)
         self.emit(row)

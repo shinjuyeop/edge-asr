@@ -32,10 +32,15 @@ def write_json(path: Path, value) -> None:
             temporary.unlink(missing_ok=True)
 
 
+def iter_jsonl(path: Path):
+    with path.open(encoding="utf-8") as stream:
+        for line in stream:
+            if line.strip():
+                yield json.loads(line)
+
+
 def read_jsonl(path: Path) -> list[dict]:
-    return [
-        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
-    ]
+    return list(iter_jsonl(path))
 
 
 def write_jsonl(path: Path, rows) -> None:

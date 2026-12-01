@@ -1,7 +1,11 @@
+import tempfile
 import time
 import unittest
+from pathlib import Path
 
 from edge_asr.adapters.transducer_session import TransducerSession
+from edge_asr.artifacts import iter_jsonl, write_jsonl
+from edge_asr.replay import collect_completed_metrics, session_snapshot
 
 
 class TransducerReplayTests(unittest.TestCase):
@@ -34,7 +38,11 @@ class TransducerReplayTests(unittest.TestCase):
         adapter = Adapter()
         events = []
         session = TransducerSession(
-            adapter, events.append, {"t0_monotonic_ns": time.perf_counter_ns()}, frames=3
+            adapter,
+            events.append,
+            {"t0_monotonic_ns": time.perf_counter_ns()},
+            frames=3,
+            retain_partial_text=False,
         )
         stream = session.start_stream()
         for start in range(3):
@@ -46,6 +54,19 @@ class TransducerReplayTests(unittest.TestCase):
         self.assertEqual([row["reason"] for row in session.segments], ["native_endpoint", "eof"])
         self.assertEqual(events[-1]["owned_start_frame"], 2)
         self.assertTrue(session.metadata()["complete"])
+        self.assertEqual([row["hypothesis"] for row in events], ["안녕", "안녕", "또", "또 봐"])
+        self.assertEqual(session_snapshot(session)["results"], [events[1], events[3]])
+        compact_metrics, original_metrics = {}, {}
+        with tempfile.TemporaryDirectory() as folder:
+            jobs = Path(folder) / "jobs.jsonl"
+            write_jsonl(jobs, events)
+            inputs = [{"reference": "안녕 또 봐"}]
+            collect_completed_metrics(
+                compact_metrics, session, lambda: iter_jsonl(jobs), inputs, "안녕 또 봐"
+            )
+            session.results = events
+            collect_completed_metrics(original_metrics, session, events, inputs, "안녕 또 봐")
+        self.assertEqual(compact_metrics, original_metrics)
 
     def test_missing_last_input_is_different_from_a_normal_eof(self):
         session = TransducerSession(None, None, {}, frames=1600)
