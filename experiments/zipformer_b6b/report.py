@@ -40,6 +40,7 @@ def thermal(path, start, duration):
         "clock_mhz": latency(clocks),
         "minimum_clock_mhz": min(clocks) if clocks else None,
         "whole_guard_max_c": max(r["temperature_mc"] for r in rows) / 1000 if rows else None,
+        "stream_current_limit_samples": sum(bool(r["current_limits"]) for r in live),
         "guard_current_limit_samples": sum(bool(r["current_limits"]) for r in rows),
         "governors": sorted({r["governor"] for r in live}),
     }
@@ -103,6 +104,11 @@ def replay(path, worker, gains, annotation):
     stats = {key: raw[key] for key in retained}
     times = worker["replay_resources"]["resources"].get("rss_samples", [])
     stats.update(
+        cpu_policy={
+            "num_threads": raw["config"]["num_threads"],
+            "blank_penalty": raw["config"].get("blank_penalty", 0),
+            "provider_config": raw["config"].get("cpu_provider_config"),
+        },
         audio_s=worker["audio"]["duration_s"],
         elapsed_s=elapsed,
         rtf=elapsed / worker["audio"]["duration_s"] if pace == "unpaced" else None,
@@ -159,7 +165,7 @@ def comparison(paths, workers, evidence, *, clock_change, penalty_change):
     if penalty_change != blank_changed:
         raise ValueError(f"탐색 설정과 비교 의도가 다릅니다. {first.name} / {second.name}")
     proof = stream_parity.compare(paths)
-    omit = {"config", "model_files"}
+    omit = {"config", "model_files", "source_commit"}
     if old["input_pacing"] == new["input_pacing"]:
         omit.add("pacing_modes")
     identities = (
@@ -185,6 +191,7 @@ def comparison(paths, workers, evidence, *, clock_change, penalty_change):
         "clock_change": clock_change,
         "penalty_change": penalty_change,
         "output_checks": proof["checks"],
+        "strict_stream_parity": proof["equivalent"],
         "identical_output": all(v for k, v in proof["checks"].items() if k not in omit)
         and proof["native_tokens"] is True,
         "native_tokens_equal": proof["native_tokens"],
@@ -198,6 +205,7 @@ def comparison(paths, workers, evidence, *, clock_change, penalty_change):
         result["caption_comparison"] = {
             "common_word_delay": paired_word_display(*word_values) if all(word_values) else None,
             "boundary": paired_windows(old, new, *boundaries),
+            "inserted_boundary_copies": [b["inserted_copies"] for b in boundaries],
         }
     return result
 

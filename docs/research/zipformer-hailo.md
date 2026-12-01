@@ -36,8 +36,10 @@ B4는 1.5GHz B0 대조로 통합 청크 p95, 첫 본문·단어 갱신·끝→�
 
 ## B6-A 실측 결론과 B5·B6-B 이관
 
-B6-A에서 원본 FP32 체크포인트 기반 연속 Encoder Layer(`s1_l0`·`s3_l0`·`s4_l0`), Single-Context 서브블록(`s3_l0_tail2`·`s4_l0_tail2`), Subsampling+Encoder 확장(`h4_a3n_ffn1`) 및 16-bit 혼합 정밀도(`a3n-a16body`)를 모두 RP5 1.5GHz에서 실측했다. 전체 Layer 1개는 Control Utilization 초과로 4 Context가 되어 PCIe Gen2 ×1 스트리밍에 의해 CPU 대비 3.2~10.0배 느렸고, 복수 HEF `ROUND_ROBIN` 교대 호출도 +11.6~+17.5ms가 추가되었다. 반면 단일 Single-Context 확장 `h4_a3n_ffn1`은 실제 1배속 L1 Pilot에서 B0 대비 CPU 시간 −5.5%, 청크 p95 −5.4%를 달성했다. 초저음량 warm-state 문두 누락이 CPU Subsampling 기반 `s4_l0_tail2`에서도 재현되어 추가 Encoder NPU 분할은 중단하고 B5(저음량·첫 토큰 개선)와 B6-B(UINT8 네이티브 경계 및 CPU 잔여 Stack 3~5 최적화)로 우선순위를 전환한다. [B6-A 전체 보고서](../../results/summaries/zipformer-b6a-20261130.md) · [B6-A 도구](../../experiments/zipformer_b6a/README.md)
+B6-A에서 원본 FP32 체크포인트 기반 연속 Encoder Layer(`s1_l0`·`s3_l0`·`s4_l0`), Single-Context 서브블록(`s3_l0_tail2`·`s4_l0_tail2`), Subsampling+Encoder 확장(`h4_a3n_ffn1`) 및 16-bit 혼합 정밀도(`a3n-a16body`)를 모두 RP5 1.5GHz에서 실측했다. 전체 Layer 1개는 Control Utilization 초과로 4 Context가 되어 PCIe Gen2 ×1 스트리밍에 의해 CPU 대비 3.2~10.0배 느렸고, 복수 HEF `ROUND_ROBIN` 교대 호출도 +11.6~+17.5ms가 추가되었다. 반면 단일 Single-Context 확장 `h4_a3n_ffn1`은 실제 1배속 L1 Pilot에서 B0 대비 CPU 시간 −5.5%, 청크 p95 −5.4%를 달성했다. 초저음량 warm-state 문두 누락이 CPU Subsampling 기반 `s4_l0_tail2`에서도 재현되어 추가 Encoder NPU 분할은 중단하고 B5(저음량·첫 토큰 개선)와 B6-B(CPU 런타임 및 Encoder 병목 검증)로 우선순위를 전환한다. [B6-A 전체 보고서](../../results/summaries/zipformer-b6a-20261130.md) · [B6-A 도구](../../experiments/zipformer_b6a/README.md)
 
 B5-1의 제한 이득은 A3n 계열의 핵심 문두 누락을 복구했으나 다른 입력에서 회귀가 남았다. [B5-1 실측](../../results/summaries/zipformer-b5-1-20261201.md)
 
-B5-2는 H0에서 선행 음성과 간격에 따라 문두 오류가 달라짐을 확인했다. 0.25가 일부 문맥에서 회복했지만 원래 2초 간격의 누락은 남았다. B6-B는 기존 HEF의 전송과 레이아웃, 세션 초기화 및 CPU 잔여 Encoder를 먼저 다룬다. 탐색 파라미터와 입력 PCM을 고정하고 기존 문두·환경 잡음 회귀를 재검사한다. [B5-2 실측](../../results/summaries/zipformer-b5-2-20261201.md)
+B5-2는 H0에서 선행 음성과 간격에 따라 문두 오류가 달라짐을 확인했다. 0.25가 일부 문맥에서 회복했지만 원래 2초 간격의 누락은 남았다. B6-B의 CPU 대조에서도 탐색 파라미터와 입력 PCM을 각각 고정한다. [B5-2 실측](../../results/summaries/zipformer-b5-2-20261201.md)
+
+B6-B에서는 CPU 워커의 스핀 대기를 조정하고 Encoder 병목과 가중치 사전 패킹의 효과를 재확인했다. 다음 B7은 확정 자막의 가독성과 후처리 지연을 검증한다. B8은 선택한 CPU 설정으로 L4 독립 평가와 30분 1배속 지속 운용, 열·표시·메모리·배포 재현을 확인한다. [B6-B 실측](../../results/summaries/zipformer-b6b-20261201.md)

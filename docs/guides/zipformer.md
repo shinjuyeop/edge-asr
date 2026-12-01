@@ -1,4 +1,4 @@
-# 한국어 Zipformer B0 실행 기준
+# 한국어 Zipformer CPU 실행 기준
 
 RP5의 주력 경로는 한국어 Zipformer 174M, INT8 ONNX, sherpa-onnx의 상태 유지형 CPU 전사입니다. 게시명은 174M이며 모델 카드의 실제 규모는 약 155.7M입니다. B0는 Greedy Search, 320ms 모델 전진, 100ms PCM 공급, 모델 2스레드, 1.2초 trailing-blank endpoint입니다. 인식기 스트림이 encoder cache를 유지하며 긴 입력을 동일 상태로 처리합니다. WAV 끝에 0.64초의 모델용 padding을 공급한 뒤 EOF를 배출합니다. RP5 비교의 CPU 상한은 1.5GHz입니다. [B0 모델 설정](../../configs/zipformer/b0.toml) · [시스템 구조](../reference/architecture.md)
 
@@ -46,4 +46,8 @@ B1은 같은 가중치에서 Modified Beam Search의 최대 활성 경로 2·4·
 
 B5-1의 `--input-gain fixed12`와 `--input-gain rms24`는 Zipformer WAV 재생에서만 쓰는 선택형 실험이다. 설정을 생략하면 B0의 원본 PCM을 공급한다. B5-1의 `b0-blank025.toml`은 이득과 별개인 탐색 대조다. [B5-1 재현](../../experiments/zipformer_b5_1/README.md) · [실측과 운영 판정](../../results/summaries/zipformer-b5-1-20261201.md)
 
-B5-2는 CPU B0 기본 설정과 B1-C Beam 8 대조를 유지합니다. 운영 검증 후보인 CPU Greedy `blank_penalty=0.25`는 [별도 설정](../../experiments/zipformer_b5_1/b0-blank025.toml)으로 실행합니다. B5-2 실행기는 CPU와 기존 Hailo 모델의 탐색 설정을 파생해 실행 기록에 보존합니다. [B5-2 재현](../../experiments/zipformer_b5_2/README.md) · [실측](../../results/summaries/zipformer-b5-2-20261201.md)
+B5-2의 CPU Greedy `blank_penalty=0.25`는 [원래 ORT 설정](../../experiments/zipformer_b5_1/b0-blank025.toml)으로 재현합니다. B1-C Beam 8은 정확도 대조로 보존합니다. [B5-2 재현](../../experiments/zipformer_b5_2/README.md) · [실측](../../results/summaries/zipformer-b5-2-20261201.md)
+
+## B6-B CPU Efficient
+
+위 재생 명령의 `--config`에 [CPU Efficient](../../configs/zipformer/cpu-efficient.toml)를 지정하면 2스레드·Greedy 0에서 ORT intra-op 워커 스핀을 끕니다. [Greedy 0.25판](../../configs/zipformer/cpu-efficient-blank025.toml)은 같은 CPU 옵션에 B5-2 탐색을 적용한 검증 후보입니다. 상대 CPU 옵션 경로는 저장소 루트에 기준을 둡니다. 두 설정은 2.4GHz 배포 상한과 1.5GHz 통제 환경 각각에서 사용할 수 있습니다. [B6-B 실측](../../results/summaries/zipformer-b6b-20261201.md) · [재현 명령](../../experiments/zipformer_b6b/README.md)

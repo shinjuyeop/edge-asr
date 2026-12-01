@@ -1,6 +1,10 @@
 # 현재 상태와 다음 작업
 
-2026-12-01 기준. 한국어 실시간 자막의 주력은 Zipformer 174M INT8 320ms·2스레드 B0 Greedy다. Qwen 최적화는 보류하고 T·P8과 기존 실측은 비교에 사용한다. [장비·런타임 기록](reference/environment.md)
+2026-12-01 기준. 기본 배포 방향은 RP5 CPU 단독 Zipformer 174M INT8 320ms다. B0 Greedy는 회귀 기준이다. Qwen 최적화는 보류하고 T·P8과 기존 실측은 비교에 사용한다. [장비·런타임 기록](reference/environment.md)
+
+## Zipformer B6-B CPU 추론 최적화
+
+2스레드 CPU Efficient는 ORT 워커의 스핀 대기를 끈다. 같은 Greedy 0.25의 1.5GHz 실제 1배속에서 4코어 점유율은 17.97→8.43%, 공통 단어 표시 p95는 0.819→0.820초였다. Greedy 0과 Greedy 0.25는 별도 설정으로 보존한다. 기존 Hailo 자산은 연구 대조용이다. [CPU 설정](guides/zipformer.md#b6-b-cpu-efficient) · [B6-B 실측](../results/summaries/zipformer-b6b-20261201.md)
 
 ## Zipformer B5-2 탐색 대조
 
@@ -14,7 +18,7 @@ CPU Greedy 0.25는 저음량 오류를 193→176자로 줄였고, 1배속 공통
 
 A3n 문두 누락(`fleurs-14278025439467391857`, −65.53dBFS)은 입력 클리핑이 아니라 연속 스트림(warm state)에서 CPU B0조차 `+0.57`에 불과한 첫 `'▁'` 토큰 마진이 8-bit 정적 양자화 섭동으로 반전되는 현상임을 확인했다. 혼합 정밀도 `a3n-a16body`는 98표본 MAE를 41% 줄이고 L2 `low-volume`을 H0 `196→194/1048`(B0 `193`)로 개선했으나, 초저음량 문두 누락은 CPU Subsampling 기반 `s4_l0_tail2`에서도 재현되었다.
 
-원본 FP32 체크포인트로 연속 Encoder Layer(`s1_l0`·`s3_l0`·`s4_l0`)를 재구성·컴파일했으나 4-Context PCIe Gen2 ×1 가중치 스트리밍으로 CPU B0 대비 3.2~10.0배 느렸고, 복수 HEF `ROUND_ROBIN` 전환도 +11.6~+17.5ms가 추가되었다. 반면 단일 Single-Context 확장 `h4_a3n_ffn1`(Subsampling + Stack 1 L0 FFN1)은 당일 1.5GHz L1 Pilot 17개 실제 1배속에서 B0 대비 청크 p95 `65.76→62.19ms`(−5.4%), CPU 시간 `179.91→170.05초`(−5.5%), 최고 온도 `78.2→74.9°C`로 B4-H0를 상회했다. 초저음량 문두 누락이 남아 **운영 기본은 CPU B0를 유지**하고 `h4_a3n_ffn1`·`a3n-a16body`는 연구 프로필로 보존하며 다음 단계는 B5(저음량·첫 토큰 개선)와 B6-B(CPU·인터페이스 최적화)로 진행한다. [B6-A 진단·실측 보고서](../results/summaries/zipformer-b6a-20261130.md) · [B6-A 도구](../experiments/zipformer_b6a/README.md)
+원본 FP32 체크포인트로 연속 Encoder Layer(`s1_l0`·`s3_l0`·`s4_l0`)를 재구성·컴파일했으나 4-Context PCIe Gen2 ×1 가중치 스트리밍으로 CPU B0 대비 3.2~10.0배 느렸고, 복수 HEF `ROUND_ROBIN` 전환도 +11.6~+17.5ms가 추가되었다. 반면 단일 Single-Context 확장 `h4_a3n_ffn1`(Subsampling + Stack 1 L0 FFN1)은 당일 1.5GHz L1 Pilot 17개 실제 1배속에서 B0 대비 청크 p95 `65.76→62.19ms`(−5.4%), CPU 시간 `179.91→170.05초`(−5.5%), 최고 온도 `78.2→74.9°C`로 B4-H0를 상회했다. 초저음량 문두 누락이 남아 **운영 기본은 CPU B0를 유지**하고 `h4_a3n_ffn1`·`a3n-a16body`는 연구 프로필로 보존하며 다음 단계는 B5(저음량·첫 토큰 개선)와 B6-B(CPU 런타임과 Encoder 병목 검증)로 이어졌다. [B6-A 진단·실측 보고서](../results/summaries/zipformer-b6a-20261130.md) · [B6-A 도구](../experiments/zipformer_b6a/README.md)
 
 ## Zipformer B4 통합 검증
 
@@ -79,7 +83,7 @@ A는 음향으로 확인한 쉼에서 가변 분할했다. 고정 100개에서 T
 
 ## 다음 작업
 
-1. B6-A에서 Hailo-8L PCIe Gen2 ×1의 단일 Single-Context 한계와 `h4_a3n_ffn1` 최적 경계를 확인했다. B5-1·B5-2의 저음량·탐색 대조 후 B6-B(네이티브 UINT8 경계·CPU 잔여 Stack 3~5 최적화), B7 자막 품질, B8 최종 검증(L4/L5 포함) 순으로 이어진다. [단계별 로드맵](research/zipformer-hailo.md) · [B6-A 실측](../results/summaries/zipformer-b6a-20261130.md)
+1. B7은 CPU 배포 후보에서 확정 자막 가독성과 후처리 지연을 검증한다. B8은 같은 CPU 경로의 L4 독립 평가, 장시간 1배속·열 제한·RSS, 배포 재현을 확인한다. [단계별 로드맵](research/zipformer-hailo.md) · [B6-B 실측](../results/summaries/zipformer-b6b-20261201.md)
 2. Qwen 회귀에서는 쉼 직후의 짧은 꼬리 누락과 Prefill·Decode의 계산 비용을 추적한다. 후보는 짧은 발화의 빈 전사·토큰 동등성·실제 단어 표시로 대조한다.
 3. LiteRT-LM은 공식 Linux ARM64 Omni 실행 파일이나 재사용 가능한 빌드로 한국어 단일 창을 재현할 때 재개한다. 그 결과로 추가 1배속 비교나 부분 기술 도입의 가치를 판단한다.
 
