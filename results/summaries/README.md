@@ -6,6 +6,7 @@ Qwen OPT 연구는 [optimization/](optimization/README.md)에서 확인할 수 �
 
 | 기록 | 내용 |
 | --- | --- |
+| [B9 Hybrid ASR 비교와 V1 정리](hybrid-b9-20261201.md) | 공통 RP5 입력 대조, Benchmark Studio, 구조 정리와 복구 이력 |
 | [Zipformer B8 V1 검증](zipformer-b8-20261201.md) | 독립 L4, 30분 지속 및 재개, 1.5GHz 운영 설정, RP5 라이브 |
 | [Zipformer B7 표기](zipformer-b7-20261201.md) | Kiwi, 표시 지연, 원전사 보존 |
 | [Zipformer B6-B CPU Efficient](zipformer-b6b-20261201.md) | Encoder·스레드·스핀 대기와 실제 1배속 |

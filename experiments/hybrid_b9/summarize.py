@@ -57,8 +57,10 @@ def accuracy(reference, worker, display):
             exact_spans.append((lo, hi))
         per_source.append(row)
         lo = hi
-    # 표기 점수는 양쪽 어휘가 일치한 발화의 내부 좌표만 포함한다.
+    # 띄어쓰기는 정확한 원음 내부, 구두점은 대응 좌표가 있는 문말도 포함한다.
     allowed = {i for lo, hi in exact_spans for i in range(lo + 1, hi)}
+    observed_positions = set(anchor)
+    mark_positions = allowed | {hi for _, hi in exact_spans if hi in observed_positions}
     ref_space, ref_marks = positions(reference)
     display_space, display_marks = positions(display)
     if normalize(display) != hyp:
@@ -67,17 +69,18 @@ def accuracy(reference, worker, display):
         ref_space & allowed, {anchor[j] for j in display_space if anchor[j] in allowed}
     )
     punctuation = counts(
-        {(i, mark) for i, mark in ref_marks if i in allowed},
-        {(anchor[j], mark) for j, mark in display_marks if anchor[j] in allowed},
+        {(i, mark) for i, mark in ref_marks if i in mark_positions},
+        {(anchor[j], mark) for j, mark in display_marks if anchor[j] in mark_positions},
     )
     return {
         "final": {k: v for k, v in summary.items() if not k.startswith("normalized_")},
         "cases_scope": "전체 연속 전사의 정답 문자 좌표 정렬. 반복 구절의 귀속은 모호할 수 있음.",
         "cases": per_source,
         "typography": {
-            "scope": "개별 실행에서 어휘가 일치한 원음 내부만 채점. 경계 구두점·상이한 어휘 제외.",
+            "scope": "어휘가 일치한 원음. 띄어쓰기는 내부, 구두점은 대응 좌표가 있는 문말까지 포함.",
             "exact_sources": len(exact_spans),
-            "eligible_positions": len(allowed),
+            "eligible_spacing_positions": len(allowed),
+            "eligible_punctuation_positions": len(mark_positions),
             "spaces": score(spacing),
             "punctuation": score(punctuation),
         },
@@ -230,10 +233,11 @@ def summarize_run(run, suite):
         )
     model = worker.get("model_metadata") or {}
     stats = worker["telemetry"]
+    archive = run.resolve()
     return {
         "status": "completed",
         "run": run.name,
-        "archive": str(run.resolve().relative_to(ROOT)),
+        "archive": str(archive.relative_to(ROOT) if archive.is_relative_to(ROOT) else archive),
         "worker_sha256": digest(run / "worker.json"),
         "source_commit": worker["source_commit"],
         "upstream_commit": worker.get("upstream_commit"),

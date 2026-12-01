@@ -1,0 +1,4038 @@
+{
+  "schema": 1,
+  "baseline": "fb50b0d",
+  "sets": {
+    "smoke-paced": {
+      "matched_conditions": true,
+      "runs": {
+        "edge": {
+          "status": "completed",
+          "run": "smoke-edge-paced",
+          "archive": "results/optimization/hybrid-b9-20261201-02/rp5/smoke-edge-paced",
+          "worker_sha256": "1e70416d1aa78d3f6fbd230c769961dd7e8cd60e35a4e298d8e34ec712f2f098",
+          "source_commit": "9c858393a0f44139a4a84fed231b54edc1ff6fd4",
+          "upstream_commit": null,
+          "driver_sha256": null,
+          "software": {
+            "config": "00f0bd19a84b54cc2986568a130b27dbb69032bdf68b2f6fc5dffc7a1890f48b",
+            "config_model": {
+              "num_threads": 2,
+              "tail_padding_s": 0.64,
+              "cpu_provider_config": "configs/zipformer/cpu-efficient.conf",
+              "blank_penalty": 0.25,
+              "family": "zipformer",
+              "path": "models/asr-comparison-20261127-01/zipformer-174m-320ms",
+              "endpoint_silence_s": 1.2,
+              "encoder": "encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+              "decoder": "decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+              "joiner": "joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+              "decoding_method": "greedy_search"
+            },
+            "model_files": {
+              "tokens": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/tokens.txt",
+                "sha256": "435dfb9e0a2b6a79124f1a4d8f0f33a951b25384726e2e0d854f081533e6ec9d"
+              },
+              "encoder": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+                "sha256": "e595e2e37f46078387868ffa656b775de787fa511cf851cf8e1892d7dbdabe54"
+              },
+              "decoder": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+                "sha256": "f5dfa6c8609b29da86c739d4904889475c33b62e28e70c619952a0ee6c31416f"
+              },
+              "joiner": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+                "sha256": "64efd9aeb71fb2278c713b3d5eb5ec45edf6b2ccd8716d3709044f17723c13fd"
+              },
+              "cpu_provider_config": {
+                "path": "/home/deepet/projects/edge-asr/configs/zipformer/cpu-efficient.conf",
+                "sha256": "da2c995031f204602292b6cb1b27400031094c1c536583a69f6143d9ee0de5af"
+              }
+            },
+            "runtime": {
+              "sherpa_package_version": "2.0.1",
+              "sherpa_core_package_version": "2.0.1",
+              "python_onnxruntime_package_version": "1.31.1",
+              "sherpa_native_onnxruntime_version": null,
+              "native_version_source": "sherpa_onnx.onnxruntime_version",
+              "status": "not_imported",
+              "reason": "선택 런타임을 아직 import하지 않았습니다."
+            },
+            "python": "3.11.18 (main, Oct 26 2026, 14:06:29) [Clang 23.1.3 ]",
+            "ort_spin": null,
+            "caption_display": {
+              "policy": "kiwi_conservative_v1",
+              "max_chars": 512,
+              "deadline_s": 0.2,
+              "kiwi": "0.25.1",
+              "model": "0.25.0",
+              "weights_sha256": "5f64105e45f04e5313f41c0ff1db5fe629780c8076c4a6fd3b1b2cf78c2cc934",
+              "runtime": "/home/deepet/projects/edge-asr/runtimes/zipformer-caption-kiwi-0.25/python",
+              "load_s": 7.319703728999997,
+              "counts": {
+                "queued": 4,
+                "formatted": 4,
+                "drain_timeout": 1
+              },
+              "format_s": {
+                "n": 4,
+                "mean": 0.002688392499990755,
+                "p50": 0.0012241689999825667,
+                "p95": 0.0047838019999915105,
+                "max": 0.0047838019999915105,
+                "p99": 0.0047838019999915105
+              },
+              "raw_to_display_s": {
+                "n": 4,
+                "mean": 0.0029224472499862486,
+                "p50": 0.0014442650000034973,
+                "p95": 0.005004508999974178,
+                "max": 0.005004508999974178,
+                "p99": 0.005004508999974178
+              }
+            }
+          },
+          "conditions": {
+            "pcm_sha256": "f152d4eeb2c899486c6cb9e41acf3954ef91f3a56bcbc2298a6edd0d71ce599d",
+            "ordered_sources_sha256": "47fbefbb2a60f4ec159bcd11f2c96d5f45ab18c263f64a03fb6cf648f2901356",
+            "manifest_sha256": "bfe1892e576171b0f658e97515544055feb42faf85fd6b5b012742b1f1b5dbf4",
+            "warmup_sha256": "2258a049e8caef8e6aa484cb05811cb02928e8a4a90bff9e53357628ac2d8f15",
+            "warmup_passes": 2,
+            "audio_s": 33.764375,
+            "source_count": 5,
+            "pacing": "realtime",
+            "gap_s": 2.0,
+            "normalization": "ko_cer_v1"
+          },
+          "accuracy": {
+            "final": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 99,
+              "substitutions": 1,
+              "deletions": 0,
+              "insertions": 0,
+              "errors": 1,
+              "cer": 0.010101010101010102
+            },
+            "cases_scope": "전체 연속 전사의 정답 문자 좌표 정렬. 반복 구절의 귀속은 모호할 수 있음.",
+            "cases": [
+              {
+                "id": "fleurs-1441445080190694850",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01023",
+                "characters": 3,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-quiet24",
+                "characters": 12,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s27f32f2-u0355-0383-repeat",
+                "characters": 49,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "silence-3s",
+                "characters": 0,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": null
+              }
+            ],
+            "typography": {
+              "scope": "어휘가 일치한 원음. 띄어쓰기는 내부, 구두점은 대응 좌표가 있는 문말까지 포함.",
+              "exact_sources": 3,
+              "eligible_spacing_positions": 61,
+              "eligible_punctuation_positions": 64,
+              "spaces": {
+                "tp": 20,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "punctuation": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.6666666666666666
+              }
+            },
+            "native_live": null,
+            "formatted_body_preserved": true
+          },
+          "delays": {
+            "meaningful_first_s": {
+              "n": 4,
+              "mean": 1.2097252420000149,
+              "p50": 1.0208393380000018,
+              "p95": 2.168144128000023,
+              "max": 2.168144128000023
+            },
+            "meaningful_four_s": {
+              "n": 3,
+              "mean": 1.697627656666673,
+              "p50": 1.620640461000022,
+              "p95": 2.4676546110000004,
+              "max": 2.4676546110000004
+            },
+            "missing_first": 1,
+            "meaningful_fresh_gap_s": {
+              "n": 55,
+              "mean": 0.6138977272727273,
+              "p50": 0.30017155600000933,
+              "p95": 2.2997867789999873,
+              "max": 5.998654907999992
+            },
+            "annotated_speech_fresh_gaps": null,
+            "first_track_body_s": 2.168144128000023,
+            "word_delay": null,
+            "per_file_final_s": {
+              "n": 5,
+              "mean": 0.6346320640000126,
+              "p50": 1.7024128789999935,
+              "p95": 2.301691512000019,
+              "max": 2.301691512000019
+            },
+            "final_from_track_end_s": null,
+            "refine_correction": null
+          },
+          "stability": {
+            "normalization": "ko_cer_v1",
+            "displayed_updates": 58,
+            "normalized_revisions": 0,
+            "retracted_suffix_characters": 0,
+            "prefix_replay_revisions": 0,
+            "prefix_replay_retracted_characters": 0,
+            "within_call_revisions": 0,
+            "failed_results": 0,
+            "cancelled_results": 0,
+            "suppressed_prefix_tokens": 0,
+            "segments_with_display": 4,
+            "revised_segments": 0,
+            "prefix_replay_segments": 0,
+            "suppressed_prefix_jobs": 0,
+            "latest_completed_partial_vs_final": {
+              "paired_segments": 4,
+              "whole_partial_is_final_prefix": 4,
+              "partial_characters": 99,
+              "retained_prefix_characters": 99,
+              "retained_prefix_fraction": 1.0
+            },
+            "finals_shorter_than4": 1,
+            "first4_to_final_consistent4_s": {
+              "n": 3,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0
+            },
+            "scope": "같은 구간의 ko_cer_v1 공통 접두부 뒤 철회 문자수이며 편집 거리·부분 CER가 아님. 4자 보존은 자기 최종 전사 기준 후향 평가이며 정답·단어 음향·GUI 지연이 아님. 실패는 별도 집계하고 해당 구간의 성공 일치율에서 제외."
+          },
+          "resources": {
+            "elapsed_s": 33.961729762,
+            "rtf": null,
+            "cpu_s": 11.650733280999999,
+            "cpu_4core_pct": 8.576369168065815,
+            "cpu_scope": "Edge 재생과 PCM producer",
+            "rss_scope": "Edge 재생 프로세스. 별도 PCM producer 제외.",
+            "rss_start_mib": 733.828125,
+            "rss_peak_mib": 734.328125,
+            "rss_last_mib": 733.421875,
+            "temp_c": {
+              "n": 34,
+              "mean": 70.27352941176471,
+              "p50": 70.5,
+              "p95": 71.6,
+              "max": 71.6
+            },
+            "clock_mhz": {
+              "n": 34,
+              "mean": 1500.0168960000005,
+              "p50": 1500.016128,
+              "p95": 1500.022656,
+              "max": 1500.022656
+            },
+            "thermal_limit_samples": 0,
+            "temp_warning_samples": 0,
+            "clock_cap_verified": true,
+            "operational_valid": true,
+            "controlled_temperature_admission": false
+          },
+          "decode": {
+            "n": 107,
+            "mean": 0.0653760979813107,
+            "p50": 0.06544366900001819,
+            "p95": 0.06716025000000059,
+            "max": 0.06974560800000518,
+            "p99": 0.06915211099999397
+          },
+          "decode_total_s": 6.995242484000244,
+          "hybrid_stages": null,
+          "drop_count": 0,
+          "pipeline_complete": true,
+          "planned_feeder_chunks": 338,
+          "processed_feeder_chunks": 338,
+          "failed_calls": 0,
+          "final_count": 4
+        },
+        "live": {
+          "status": "completed",
+          "run": "smoke-live-paced",
+          "archive": "results/optimization/hybrid-b9-20261201-02/rp5/smoke-live-paced",
+          "worker_sha256": "727fe5e0f95004bfcb769a106c7ff76d7fa2c8a363d0762fa27fa45beb10cb78",
+          "source_commit": "9c858393a0f44139a4a84fed231b54edc1ff6fd4",
+          "upstream_commit": "e4f9eaa3c4573c52b87ddccea61baf4f1bec6985",
+          "driver_sha256": "91e2266ad7143422294a1cd62a136cb470810d80aadc8e642b070421e3912531",
+          "software": {
+            "config": {
+              "path": "/home/deepet/projects/hybrid-asr-b9-reference/config/default.yaml",
+              "sha256": "8dd40ed5ffd787229bbbd8b4e9a3683169e21c4392f72912226a259b56c0af16"
+            },
+            "config_model": {
+              "family": "hybrid-live",
+              "num_threads": 2
+            },
+            "model_files": {
+              "tokens": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/tokens.txt",
+                "sha256": "b4d64185f64bcd0ffc6ee2356a89143f2991cc33a9ad80d5415287c2030b4d37"
+              },
+              "encoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/encoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "a337305aee074c11c38374141cc9cbf96305eb7ee8607e1aed2c9ad5021f7a02"
+              },
+              "decoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/decoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "95bcca1480691409a07494d028d9e979aa547f0b7d9c32c63cb77325d3d97515"
+              },
+              "joiner": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/joiner-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "0880fd28c87830de51cb14a22986870a6e11cf66b9abc11fd66c40c6e50e772d"
+              }
+            },
+            "runtime": {
+              "sherpa_package_version": "2.0.1",
+              "sherpa_core_package_version": "2.0.1",
+              "python_onnxruntime_package_version": null,
+              "sherpa_native_onnxruntime_version": null,
+              "native_version_source": "sherpa_onnx.onnxruntime_version",
+              "status": "not_imported",
+              "reason": "선택 런타임을 아직 import하지 않았습니다."
+            },
+            "python": "3.13.5 (main, Jun 25 2025, 18:55:22) [GCC 14.2.0]",
+            "ort_spin": null,
+            "caption_display": null
+          },
+          "conditions": {
+            "pcm_sha256": "f152d4eeb2c899486c6cb9e41acf3954ef91f3a56bcbc2298a6edd0d71ce599d",
+            "ordered_sources_sha256": "47fbefbb2a60f4ec159bcd11f2c96d5f45ab18c263f64a03fb6cf648f2901356",
+            "manifest_sha256": "bfe1892e576171b0f658e97515544055feb42faf85fd6b5b012742b1f1b5dbf4",
+            "warmup_sha256": "2258a049e8caef8e6aa484cb05811cb02928e8a4a90bff9e53357628ac2d8f15",
+            "warmup_passes": 2,
+            "audio_s": 33.764375,
+            "source_count": 5,
+            "pacing": "realtime",
+            "gap_s": 2.0,
+            "normalization": "ko_cer_v1"
+          },
+          "accuracy": {
+            "final": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 99,
+              "substitutions": 3,
+              "deletions": 12,
+              "insertions": 0,
+              "errors": 15,
+              "cer": 0.15151515151515152
+            },
+            "cases_scope": "전체 연속 전사의 정답 문자 좌표 정렬. 반복 구절의 귀속은 모호할 수 있음.",
+            "cases": [
+              {
+                "id": "fleurs-1441445080190694850",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 2,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01023",
+                "characters": 3,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-quiet24",
+                "characters": 12,
+                "leading_deletions": 12,
+                "empty_aligned": true,
+                "deletions": 12,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s27f32f2-u0355-0383-repeat",
+                "characters": 49,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "silence-3s",
+                "characters": 0,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": null
+              }
+            ],
+            "typography": {
+              "scope": "어휘가 일치한 원음. 띄어쓰기는 내부, 구두점은 대응 좌표가 있는 문말까지 포함.",
+              "exact_sources": 1,
+              "eligible_spacing_positions": 2,
+              "eligible_punctuation_positions": 2,
+              "spaces": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "punctuation": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              }
+            },
+            "native_live": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 99,
+              "substitutions": 3,
+              "deletions": 12,
+              "insertions": 0,
+              "errors": 15,
+              "cer": 0.15151515151515152
+            },
+            "formatted_body_preserved": true
+          },
+          "delays": {
+            "meaningful_first_s": {
+              "n": 1,
+              "mean": 2.346515380999989,
+              "p50": null,
+              "p95": null,
+              "max": 2.346515380999989
+            },
+            "meaningful_four_s": {
+              "n": 1,
+              "mean": 2.4101456669999948,
+              "p50": null,
+              "p95": null,
+              "max": 2.4101456669999948
+            },
+            "missing_first": 4,
+            "meaningful_fresh_gap_s": {
+              "n": 39,
+              "mean": 0.8657532051282052,
+              "p50": 0.3210164329999827,
+              "p95": 6.730157611999999,
+              "max": 7.043831718999996
+            },
+            "annotated_speech_fresh_gaps": null,
+            "first_track_body_s": 2.346515380999989,
+            "word_delay": null,
+            "per_file_final_s": null,
+            "final_from_track_end_s": 0.23130107800000133,
+            "refine_correction": {
+              "scope": "REFINE 출력으로 표시 본문의 접두부 밖 문자가 철회된 경우. 해당 REFINE 입력 범위 끝부터 발행까지.",
+              "delay_from_refine_input_end_s": {
+                "n": 0,
+                "mean": null,
+                "p50": null,
+                "p95": null,
+                "max": null,
+                "p99": null
+              },
+              "retracted_suffix_characters": 0
+            }
+          },
+          "stability": {
+            "normalization": "ko_cer_v1",
+            "displayed_updates": 38,
+            "normalized_revisions": 0,
+            "retracted_suffix_characters": 0,
+            "prefix_replay_revisions": 0,
+            "prefix_replay_retracted_characters": 0,
+            "within_call_revisions": 0,
+            "failed_results": 0,
+            "cancelled_results": 0,
+            "suppressed_prefix_tokens": 0,
+            "segments_with_display": 1,
+            "revised_segments": 0,
+            "prefix_replay_segments": 0,
+            "suppressed_prefix_jobs": 0,
+            "latest_completed_partial_vs_final": {
+              "paired_segments": 0,
+              "whole_partial_is_final_prefix": 0,
+              "partial_characters": 0,
+              "retained_prefix_characters": 0,
+              "retained_prefix_fraction": null
+            },
+            "finals_shorter_than4": 0,
+            "first4_to_final_consistent4_s": {
+              "n": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "scope": "같은 구간의 ko_cer_v1 공통 접두부 뒤 철회 문자수이며 편집 거리·부분 CER가 아님. 4자 보존은 자기 최종 전사 기준 후향 평가이며 정답·단어 음향·GUI 지연이 아님. 실패는 별도 집계하고 해당 구간의 성공 일치율에서 제외."
+          },
+          "resources": {
+            "elapsed_s": 33.995376910000005,
+            "rtf": null,
+            "cpu_s": 19.006978109000002,
+            "cpu_4core_pct": 13.977619779977312,
+            "cpu_scope": "Hybrid 부모 및 LIVE/REFINE 워커",
+            "rss_scope": "RSS sum of parent, LIVE and REFINE, shared pages may be counted more than once",
+            "rss_start_mib": 1365.15625,
+            "rss_peak_mib": 1375.265625,
+            "rss_last_mib": 1375.265625,
+            "temp_c": {
+              "n": 33,
+              "mean": 70.74999999999999,
+              "p50": 70.5,
+              "p95": 72.15,
+              "max": 72.15
+            },
+            "clock_mhz": {
+              "n": 33,
+              "mean": 1500.0173071515158,
+              "p50": 1500.016128,
+              "p95": 1500.022656,
+              "max": 1500.022656
+            },
+            "thermal_limit_samples": 0,
+            "temp_warning_samples": 0,
+            "clock_cap_verified": true,
+            "operational_valid": true,
+            "controlled_temperature_admission": false
+          },
+          "decode": {
+            "n": 105,
+            "mean": 0.04268058649523872,
+            "p50": 0.04203756300000805,
+            "p95": 0.047213613000025134,
+            "max": 0.0552546819999975,
+            "p99": 0.055223666999978605
+          },
+          "decode_total_s": 4.481461582000065,
+          "hybrid_stages": {
+            "live": {
+              "decode_s": {
+                "n": 105,
+                "mean": 0.04268058649523872,
+                "p50": 0.04203756300000805,
+                "p95": 0.047213613000025134,
+                "max": 0.0552546819999975,
+                "p99": 0.055223666999978605
+              },
+              "decode_total_s": 4.481461582000065,
+              "cpu_s": 17.453190794,
+              "initialization_plus_warmup_s": 4.724518035000017
+            }
+          },
+          "drop_count": 0,
+          "pipeline_complete": true,
+          "planned_feeder_chunks": 3377,
+          "processed_feeder_chunks": 3377,
+          "failed_calls": 0,
+          "final_count": 1
+        },
+        "full": {
+          "status": "completed",
+          "run": "smoke-full-paced",
+          "archive": "results/optimization/hybrid-b9-20261201-02/rp5/smoke-full-paced",
+          "worker_sha256": "98d5d42422f775ba009a676f14a183a1063a8461f902abda6599349c7b0065dc",
+          "source_commit": "9c858393a0f44139a4a84fed231b54edc1ff6fd4",
+          "upstream_commit": "e4f9eaa3c4573c52b87ddccea61baf4f1bec6985",
+          "driver_sha256": "91e2266ad7143422294a1cd62a136cb470810d80aadc8e642b070421e3912531",
+          "software": {
+            "config": {
+              "path": "/home/deepet/projects/hybrid-asr-b9-reference/config/default.yaml",
+              "sha256": "8dd40ed5ffd787229bbbd8b4e9a3683169e21c4392f72912226a259b56c0af16"
+            },
+            "config_model": {
+              "family": "hybrid-full",
+              "num_threads": 2
+            },
+            "model_files": {
+              "tokens": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/tokens.txt",
+                "sha256": "b4d64185f64bcd0ffc6ee2356a89143f2991cc33a9ad80d5415287c2030b4d37"
+              },
+              "encoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/encoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "a337305aee074c11c38374141cc9cbf96305eb7ee8607e1aed2c9ad5021f7a02"
+              },
+              "decoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/decoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "95bcca1480691409a07494d028d9e979aa547f0b7d9c32c63cb77325d3d97515"
+              },
+              "joiner": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/joiner-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "0880fd28c87830de51cb14a22986870a6e11cf66b9abc11fd66c40c6e50e772d"
+              },
+              "refine/tokens.txt": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/refine_model/tokens.txt",
+                "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+              },
+              "refine/model.int8.onnx": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/refine_model/model.int8.onnx",
+                "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"
+              }
+            },
+            "runtime": {
+              "sherpa_package_version": "2.0.1",
+              "sherpa_core_package_version": "2.0.1",
+              "python_onnxruntime_package_version": null,
+              "sherpa_native_onnxruntime_version": null,
+              "native_version_source": "sherpa_onnx.onnxruntime_version",
+              "status": "not_imported",
+              "reason": "선택 런타임을 아직 import하지 않았습니다."
+            },
+            "python": "3.13.5 (main, Jun 25 2025, 18:55:22) [GCC 14.2.0]",
+            "ort_spin": null,
+            "caption_display": null
+          },
+          "conditions": {
+            "pcm_sha256": "f152d4eeb2c899486c6cb9e41acf3954ef91f3a56bcbc2298a6edd0d71ce599d",
+            "ordered_sources_sha256": "47fbefbb2a60f4ec159bcd11f2c96d5f45ab18c263f64a03fb6cf648f2901356",
+            "manifest_sha256": "bfe1892e576171b0f658e97515544055feb42faf85fd6b5b012742b1f1b5dbf4",
+            "warmup_sha256": "2258a049e8caef8e6aa484cb05811cb02928e8a4a90bff9e53357628ac2d8f15",
+            "warmup_passes": 2,
+            "audio_s": 33.764375,
+            "source_count": 5,
+            "pacing": "realtime",
+            "gap_s": 2.0,
+            "normalization": "ko_cer_v1"
+          },
+          "accuracy": {
+            "final": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 99,
+              "substitutions": 3,
+              "deletions": 14,
+              "insertions": 3,
+              "errors": 20,
+              "cer": 0.20202020202020202
+            },
+            "cases_scope": "전체 연속 전사의 정답 문자 좌표 정렬. 반복 구절의 귀속은 모호할 수 있음.",
+            "cases": [
+              {
+                "id": "fleurs-1441445080190694850",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 1
+              },
+              {
+                "id": "kss-train-01023",
+                "characters": 3,
+                "leading_deletions": 3,
+                "empty_aligned": true,
+                "deletions": 3,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-quiet24",
+                "characters": 12,
+                "leading_deletions": 2,
+                "empty_aligned": false,
+                "deletions": 3,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s27f32f2-u0355-0383-repeat",
+                "characters": 49,
+                "leading_deletions": 8,
+                "empty_aligned": false,
+                "deletions": 8,
+                "substitutions": 3,
+                "insertions": 2
+              },
+              {
+                "id": "silence-3s",
+                "characters": 0,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": null
+              }
+            ],
+            "typography": {
+              "scope": "어휘가 일치한 원음. 띄어쓰기는 내부, 구두점은 대응 좌표가 있는 문말까지 포함.",
+              "exact_sources": 0,
+              "eligible_spacing_positions": 0,
+              "eligible_punctuation_positions": 0,
+              "spaces": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "punctuation": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              }
+            },
+            "native_live": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 99,
+              "substitutions": 3,
+              "deletions": 12,
+              "insertions": 0,
+              "errors": 15,
+              "cer": 0.15151515151515152
+            },
+            "formatted_body_preserved": true
+          },
+          "delays": {
+            "meaningful_first_s": {
+              "n": 1,
+              "mean": 2.195524794999983,
+              "p50": null,
+              "p95": null,
+              "max": 2.195524794999983
+            },
+            "meaningful_four_s": {
+              "n": 1,
+              "mean": 2.3957805419999545,
+              "p50": null,
+              "p95": null,
+              "max": 2.3957805419999545
+            },
+            "missing_first": 4,
+            "meaningful_fresh_gap_s": {
+              "n": 42,
+              "mean": 0.8039136904761905,
+              "p50": 0.3247036750000234,
+              "p95": 2.7303572729999814,
+              "max": 6.692518407000023
+            },
+            "annotated_speech_fresh_gaps": null,
+            "first_track_body_s": 2.195524794999983,
+            "word_delay": null,
+            "per_file_final_s": null,
+            "final_from_track_end_s": 2.530141697999994,
+            "refine_correction": {
+              "scope": "REFINE 출력으로 표시 본문의 접두부 밖 문자가 철회된 경우. 해당 REFINE 입력 범위 끝부터 발행까지.",
+              "delay_from_refine_input_end_s": {
+                "n": 5,
+                "mean": 2.0603151769999726,
+                "p50": 2.1986583969999742,
+                "p95": 2.2775363249999714,
+                "max": 2.2775363249999714,
+                "p99": 2.2775363249999714
+              },
+              "retracted_suffix_characters": 60
+            }
+          },
+          "stability": {
+            "normalization": "ko_cer_v1",
+            "displayed_updates": 46,
+            "normalized_revisions": 6,
+            "retracted_suffix_characters": 68,
+            "prefix_replay_revisions": 1,
+            "prefix_replay_retracted_characters": 8,
+            "within_call_revisions": 0,
+            "failed_results": 0,
+            "cancelled_results": 0,
+            "suppressed_prefix_tokens": 0,
+            "segments_with_display": 1,
+            "revised_segments": 1,
+            "prefix_replay_segments": 1,
+            "suppressed_prefix_jobs": 0,
+            "latest_completed_partial_vs_final": {
+              "paired_segments": 0,
+              "whole_partial_is_final_prefix": 0,
+              "partial_characters": 0,
+              "retained_prefix_characters": 0,
+              "retained_prefix_fraction": null
+            },
+            "finals_shorter_than4": 0,
+            "first4_to_final_consistent4_s": {
+              "n": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "scope": "같은 구간의 ko_cer_v1 공통 접두부 뒤 철회 문자수이며 편집 거리·부분 CER가 아님. 4자 보존은 자기 최종 전사 기준 후향 평가이며 정답·단어 음향·GUI 지연이 아님. 실패는 별도 집계하고 해당 구간의 성공 일치율에서 제외."
+          },
+          "resources": {
+            "elapsed_s": 36.29424291799995,
+            "rtf": null,
+            "cpu_s": 53.726949631,
+            "cpu_4core_pct": 37.007900779461075,
+            "cpu_scope": "Hybrid 부모 및 LIVE/REFINE 워커",
+            "rss_scope": "RSS sum of parent, LIVE and REFINE, shared pages may be counted more than once",
+            "rss_start_mib": 2441.703125,
+            "rss_peak_mib": 2494.828125,
+            "rss_last_mib": 613.921875,
+            "temp_c": {
+              "n": 36,
+              "mean": 74.25833333333333,
+              "p50": 73.8,
+              "p95": 77.1,
+              "max": 77.65
+            },
+            "clock_mhz": {
+              "n": 36,
+              "mean": 1500.0186737777783,
+              "p50": 1500.019456,
+              "p95": 1500.022656,
+              "max": 1500.022656
+            },
+            "thermal_limit_samples": 0,
+            "temp_warning_samples": 0,
+            "clock_cap_verified": true,
+            "operational_valid": true,
+            "controlled_temperature_admission": false
+          },
+          "decode": {
+            "n": 105,
+            "mean": 0.05509848610476226,
+            "p50": 0.04799813099998573,
+            "p95": 0.07568435300004239,
+            "max": 0.08173180699998284,
+            "p99": 0.08135874300000978
+          },
+          "decode_total_s": 5.785341041000038,
+          "hybrid_stages": {
+            "live": {
+              "decode_s": {
+                "n": 105,
+                "mean": 0.05509848610476226,
+                "p50": 0.04799813099998573,
+                "p95": 0.07568435300004239,
+                "max": 0.08173180699998284,
+                "p99": 0.08135874300000978
+              },
+              "decode_total_s": 5.785341041000038,
+              "cpu_s": 19.61873526,
+              "initialization_plus_warmup_s": 4.581592119999982
+            },
+            "refine": {
+              "decode_s": {
+                "n": 12,
+                "mean": 1.3487828802500086,
+                "p50": 1.6246527669999864,
+                "p95": 1.740487096000038,
+                "max": 1.740487096000038,
+                "p99": 1.740487096000038
+              },
+              "decode_total_s": 16.185394563000102,
+              "cpu_s": 31.537399236,
+              "initialization_plus_warmup_s": 3.422928077999984
+            }
+          },
+          "drop_count": 0,
+          "pipeline_complete": true,
+          "planned_feeder_chunks": 3377,
+          "processed_feeder_chunks": 3377,
+          "failed_calls": 0,
+          "final_count": 1
+        }
+      },
+      "word_display_on_three_way_intersection": null
+    },
+    "pilot-paced": {
+      "matched_conditions": true,
+      "runs": {
+        "edge": {
+          "status": "completed",
+          "run": "pilot-edge-paced",
+          "archive": "results/optimization/hybrid-b9-20261201-02/rp5/pilot-edge-paced",
+          "worker_sha256": "1ca6f2221d369a1052fdf09d19e2c71d699c96aa4503165c12e8d629e9de257c",
+          "source_commit": "9c858393a0f44139a4a84fed231b54edc1ff6fd4",
+          "upstream_commit": null,
+          "driver_sha256": null,
+          "software": {
+            "config": "00f0bd19a84b54cc2986568a130b27dbb69032bdf68b2f6fc5dffc7a1890f48b",
+            "config_model": {
+              "num_threads": 2,
+              "tail_padding_s": 0.64,
+              "cpu_provider_config": "configs/zipformer/cpu-efficient.conf",
+              "blank_penalty": 0.25,
+              "family": "zipformer",
+              "path": "models/asr-comparison-20261127-01/zipformer-174m-320ms",
+              "endpoint_silence_s": 1.2,
+              "encoder": "encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+              "decoder": "decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+              "joiner": "joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+              "decoding_method": "greedy_search"
+            },
+            "model_files": {
+              "tokens": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/tokens.txt",
+                "sha256": "435dfb9e0a2b6a79124f1a4d8f0f33a951b25384726e2e0d854f081533e6ec9d"
+              },
+              "encoder": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+                "sha256": "e595e2e37f46078387868ffa656b775de787fa511cf851cf8e1892d7dbdabe54"
+              },
+              "decoder": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+                "sha256": "f5dfa6c8609b29da86c739d4904889475c33b62e28e70c619952a0ee6c31416f"
+              },
+              "joiner": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+                "sha256": "64efd9aeb71fb2278c713b3d5eb5ec45edf6b2ccd8716d3709044f17723c13fd"
+              },
+              "cpu_provider_config": {
+                "path": "/home/deepet/projects/edge-asr/configs/zipformer/cpu-efficient.conf",
+                "sha256": "da2c995031f204602292b6cb1b27400031094c1c536583a69f6143d9ee0de5af"
+              }
+            },
+            "runtime": {
+              "sherpa_package_version": "2.0.1",
+              "sherpa_core_package_version": "2.0.1",
+              "python_onnxruntime_package_version": "1.31.1",
+              "sherpa_native_onnxruntime_version": null,
+              "native_version_source": "sherpa_onnx.onnxruntime_version",
+              "status": "not_imported",
+              "reason": "선택 런타임을 아직 import하지 않았습니다."
+            },
+            "python": "3.11.18 (main, Oct 26 2026, 14:06:29) [Clang 23.1.3 ]",
+            "ort_spin": null,
+            "caption_display": {
+              "policy": "kiwi_conservative_v1",
+              "max_chars": 512,
+              "deadline_s": 0.2,
+              "kiwi": "0.25.1",
+              "model": "0.25.0",
+              "weights_sha256": "5f64105e45f04e5313f41c0ff1db5fe629780c8076c4a6fd3b1b2cf78c2cc934",
+              "runtime": "/home/deepet/projects/edge-asr/runtimes/zipformer-caption-kiwi-0.25/python",
+              "load_s": 4.2759253769999646,
+              "counts": {
+                "queued": 20,
+                "formatted": 20,
+                "drain_timeout": 1
+              },
+              "format_s": {
+                "n": 20,
+                "mean": 0.005579830449994461,
+                "p50": 0.00413191000001234,
+                "p95": 0.009573625999962587,
+                "max": 0.034877861999916604,
+                "p99": 0.034877861999916604
+              },
+              "raw_to_display_s": {
+                "n": 20,
+                "mean": 0.005727906950002648,
+                "p50": 0.004280522000044584,
+                "p95": 0.009715348999975504,
+                "max": 0.035003139999957966,
+                "p99": 0.035003139999957966
+              }
+            }
+          },
+          "conditions": {
+            "pcm_sha256": "a52e88a57f3d824322353bc331532c44c446db7052fcc9f0966244956ef0d03c",
+            "ordered_sources_sha256": "736d6f05cebad3a878c03ab259d60ba432e71469b86980d7fd5ffe833be4b15b",
+            "manifest_sha256": "5ce3bb207fe98dd1f3aed33faea7de1dd0ceeb76a0dd9b7526e38f880c8ac068",
+            "warmup_sha256": "2258a049e8caef8e6aa484cb05811cb02928e8a4a90bff9e53357628ac2d8f15",
+            "warmup_passes": 2,
+            "audio_s": 255.6950625,
+            "source_count": 17,
+            "pacing": "realtime",
+            "gap_s": 2.0,
+            "normalization": "ko_cer_v1"
+          },
+          "accuracy": {
+            "final": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 985,
+              "substitutions": 48,
+              "deletions": 11,
+              "insertions": 6,
+              "errors": 65,
+              "cer": 0.06598984771573604
+            },
+            "cases_scope": "전체 연속 전사의 정답 문자 좌표 정렬. 반복 구절의 귀속은 모호할 수 있음.",
+            "cases": [
+              {
+                "id": "fleurs-1441445080190694850",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-15781159791615063080",
+                "characters": 38,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-9215841188177323168",
+                "characters": 51,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 4,
+                "substitutions": 2,
+                "insertions": 1
+              },
+              {
+                "id": "zeroth-105_003_1490",
+                "characters": 42,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 5,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-121_003_0845",
+                "characters": 36,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-126_003_2938",
+                "characters": 37,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-149_003_0057",
+                "characters": 45,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 5,
+                "insertions": 1
+              },
+              {
+                "id": "fleurs-14865153534100575885",
+                "characters": 34,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 2,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-16212391279578882998",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 3,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-375683238417481119",
+                "characters": 27,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 11,
+                "insertions": 2
+              },
+              {
+                "id": "zeroth-105_003_0725",
+                "characters": 31,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01023",
+                "characters": 3,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01011",
+                "characters": 6,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-clean",
+                "characters": 12,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-quiet24",
+                "characters": 12,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s17f24f6-u0007-0084",
+                "characters": 210,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 4,
+                "substitutions": 4,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s27f32f2-u0355-0383",
+                "characters": 331,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 3,
+                "substitutions": 14,
+                "insertions": 2
+              }
+            ],
+            "typography": {
+              "scope": "어휘가 일치한 원음. 띄어쓰기는 내부, 구두점은 대응 좌표가 있는 문말까지 포함.",
+              "exact_sources": 7,
+              "eligible_spacing_positions": 137,
+              "eligible_punctuation_positions": 144,
+              "spaces": {
+                "tp": 41,
+                "fp": 1,
+                "fn": 1,
+                "precision": 0.9761904761904762,
+                "recall": 0.9761904761904762,
+                "f1": 0.9761904761904762
+              },
+              "punctuation": {
+                "tp": 2,
+                "fp": 3,
+                "fn": 2,
+                "precision": 0.4,
+                "recall": 0.5,
+                "f1": 0.4444444444444444
+              }
+            },
+            "native_live": null,
+            "formatted_body_preserved": true
+          },
+          "delays": {
+            "meaningful_first_s": {
+              "n": 17,
+              "mean": 1.4349432987058772,
+              "p50": 1.5077141959999807,
+              "p95": 2.1887372070000026,
+              "max": 2.1887372070000026
+            },
+            "meaningful_four_s": {
+              "n": 16,
+              "mean": 1.9447727498124987,
+              "p50": 2.088361285000019,
+              "p95": 2.4900158420000196,
+              "max": 2.4900158420000196
+            },
+            "missing_first": 0,
+            "meaningful_fresh_gap_s": {
+              "n": 507,
+              "mean": 0.5043295118343195,
+              "p50": 0.30055259699997805,
+              "p95": 1.300514693000025,
+              "max": 5.799448347000009
+            },
+            "annotated_speech_fresh_gaps": {
+              "regions": 24,
+              "region_duration_s": 93.7705625,
+              "gap_s": {
+                "n": 257,
+                "mean": 0.36486600194552543,
+                "p50": 0.30037018000007265,
+                "p95": 0.7532364399999949,
+                "max": 1.740701443000006
+              }
+            },
+            "first_track_body_s": 2.166789178999977,
+            "word_delay": {
+              "annotated_words": 201,
+              "matched_words": 155,
+              "matched_word_fraction": 0.7711442786069652,
+              "unique_pairs": 190,
+              "first_visible_word_end_delay_s": {
+                "n": 155,
+                "mean": 0.6434014282709704,
+                "p50": 0.6330788919999861,
+                "p95": 0.8814563730000486,
+                "max": 1.0413504330000194,
+                "p99": 0.967453015999979
+              }
+            },
+            "per_file_final_s": {
+              "n": 17,
+              "mean": 0.667426735470583,
+              "p50": 0.6724676030000083,
+              "p95": 1.7373985949999735,
+              "max": 1.7373985949999735
+            },
+            "final_from_track_end_s": null,
+            "refine_correction": null
+          },
+          "stability": {
+            "normalization": "ko_cer_v1",
+            "displayed_updates": 526,
+            "normalized_revisions": 0,
+            "retracted_suffix_characters": 0,
+            "prefix_replay_revisions": 0,
+            "prefix_replay_retracted_characters": 0,
+            "within_call_revisions": 0,
+            "failed_results": 0,
+            "cancelled_results": 0,
+            "suppressed_prefix_tokens": 0,
+            "segments_with_display": 20,
+            "revised_segments": 0,
+            "prefix_replay_segments": 0,
+            "suppressed_prefix_jobs": 0,
+            "latest_completed_partial_vs_final": {
+              "paired_segments": 20,
+              "whole_partial_is_final_prefix": 20,
+              "partial_characters": 980,
+              "retained_prefix_characters": 980,
+              "retained_prefix_fraction": 1.0
+            },
+            "finals_shorter_than4": 1,
+            "first4_to_final_consistent4_s": {
+              "n": 19,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0
+            },
+            "scope": "같은 구간의 ko_cer_v1 공통 접두부 뒤 철회 문자수이며 편집 거리·부분 CER가 아님. 4자 보존은 자기 최종 전사 기준 후향 평가이며 정답·단어 음향·GUI 지연이 아님. 실패는 별도 집계하고 해당 구간의 성공 일치율에서 제외."
+          },
+          "resources": {
+            "elapsed_s": 255.828400827,
+            "rtf": null,
+            "cpu_s": 84.69267103,
+            "cpu_4core_pct": 8.276316346838296,
+            "cpu_scope": "Edge 재생과 PCM producer",
+            "rss_scope": "Edge 재생 프로세스. 별도 PCM producer 제외.",
+            "rss_start_mib": 747.078125,
+            "rss_peak_mib": 749.578125,
+            "rss_last_mib": 749.578125,
+            "temp_c": {
+              "n": 251,
+              "mean": 70.11215139442237,
+              "p50": 69.95,
+              "p95": 72.15,
+              "max": 73.8
+            },
+            "clock_mhz": {
+              "n": 251,
+              "mean": 1500.0178287171273,
+              "p50": 1500.016128,
+              "p95": 1500.022656,
+              "max": 1500.022656
+            },
+            "thermal_limit_samples": 0,
+            "temp_warning_samples": 0,
+            "clock_cap_verified": true,
+            "operational_valid": true,
+            "controlled_temperature_admission": false
+          },
+          "decode": {
+            "n": 800,
+            "mean": 0.06500332935999921,
+            "p50": 0.06482333399998197,
+            "p95": 0.0665012019999267,
+            "max": 0.06919153199999073,
+            "p99": 0.06767197300001726
+          },
+          "decode_total_s": 52.00266348799937,
+          "hybrid_stages": null,
+          "drop_count": 0,
+          "pipeline_complete": true,
+          "planned_feeder_chunks": 2557,
+          "processed_feeder_chunks": 2557,
+          "failed_calls": 0,
+          "final_count": 20
+        },
+        "live": {
+          "status": "completed",
+          "run": "pilot-live-paced",
+          "archive": "results/optimization/hybrid-b9-20261201-02/rp5/pilot-live-paced",
+          "worker_sha256": "92a1a5e666abbb9b9093391d12167ed2e63c33b4466180b41f9a4a309ca9089f",
+          "source_commit": "9c858393a0f44139a4a84fed231b54edc1ff6fd4",
+          "upstream_commit": "e4f9eaa3c4573c52b87ddccea61baf4f1bec6985",
+          "driver_sha256": "91e2266ad7143422294a1cd62a136cb470810d80aadc8e642b070421e3912531",
+          "software": {
+            "config": {
+              "path": "/home/deepet/projects/hybrid-asr-b9-reference/config/default.yaml",
+              "sha256": "8dd40ed5ffd787229bbbd8b4e9a3683169e21c4392f72912226a259b56c0af16"
+            },
+            "config_model": {
+              "family": "hybrid-live",
+              "num_threads": 2
+            },
+            "model_files": {
+              "tokens": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/tokens.txt",
+                "sha256": "b4d64185f64bcd0ffc6ee2356a89143f2991cc33a9ad80d5415287c2030b4d37"
+              },
+              "encoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/encoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "a337305aee074c11c38374141cc9cbf96305eb7ee8607e1aed2c9ad5021f7a02"
+              },
+              "decoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/decoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "95bcca1480691409a07494d028d9e979aa547f0b7d9c32c63cb77325d3d97515"
+              },
+              "joiner": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/joiner-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "0880fd28c87830de51cb14a22986870a6e11cf66b9abc11fd66c40c6e50e772d"
+              }
+            },
+            "runtime": {
+              "sherpa_package_version": "2.0.1",
+              "sherpa_core_package_version": "2.0.1",
+              "python_onnxruntime_package_version": null,
+              "sherpa_native_onnxruntime_version": null,
+              "native_version_source": "sherpa_onnx.onnxruntime_version",
+              "status": "not_imported",
+              "reason": "선택 런타임을 아직 import하지 않았습니다."
+            },
+            "python": "3.13.5 (main, Jun 25 2025, 18:55:22) [GCC 14.2.0]",
+            "ort_spin": null,
+            "caption_display": null
+          },
+          "conditions": {
+            "pcm_sha256": "a52e88a57f3d824322353bc331532c44c446db7052fcc9f0966244956ef0d03c",
+            "ordered_sources_sha256": "736d6f05cebad3a878c03ab259d60ba432e71469b86980d7fd5ffe833be4b15b",
+            "manifest_sha256": "5ce3bb207fe98dd1f3aed33faea7de1dd0ceeb76a0dd9b7526e38f880c8ac068",
+            "warmup_sha256": "2258a049e8caef8e6aa484cb05811cb02928e8a4a90bff9e53357628ac2d8f15",
+            "warmup_passes": 2,
+            "audio_s": 255.6950625,
+            "source_count": 17,
+            "pacing": "realtime",
+            "gap_s": 2.0,
+            "normalization": "ko_cer_v1"
+          },
+          "accuracy": {
+            "final": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 985,
+              "substitutions": 68,
+              "deletions": 141,
+              "insertions": 7,
+              "errors": 216,
+              "cer": 0.21928934010152284
+            },
+            "cases_scope": "전체 연속 전사의 정답 문자 좌표 정렬. 반복 구절의 귀속은 모호할 수 있음.",
+            "cases": [
+              {
+                "id": "fleurs-1441445080190694850",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 2,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-15781159791615063080",
+                "characters": 38,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 1,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-9215841188177323168",
+                "characters": 51,
+                "leading_deletions": 50,
+                "empty_aligned": false,
+                "deletions": 50,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-105_003_1490",
+                "characters": 42,
+                "leading_deletions": 6,
+                "empty_aligned": false,
+                "deletions": 25,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-121_003_0845",
+                "characters": 36,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 6,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-126_003_2938",
+                "characters": 37,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 16,
+                "substitutions": 4,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-149_003_0057",
+                "characters": 45,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 18,
+                "substitutions": 7,
+                "insertions": 1
+              },
+              {
+                "id": "fleurs-14865153534100575885",
+                "characters": 34,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 3,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-16212391279578882998",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 4,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-375683238417481119",
+                "characters": 27,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 14,
+                "insertions": 2
+              },
+              {
+                "id": "zeroth-105_003_0725",
+                "characters": 31,
+                "leading_deletions": 3,
+                "empty_aligned": false,
+                "deletions": 14,
+                "substitutions": 2,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01023",
+                "characters": 3,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01011",
+                "characters": 6,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 1,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-clean",
+                "characters": 12,
+                "leading_deletions": 5,
+                "empty_aligned": false,
+                "deletions": 11,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-quiet24",
+                "characters": 12,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s17f24f6-u0007-0084",
+                "characters": 210,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 2,
+                "substitutions": 4,
+                "insertions": 1
+              },
+              {
+                "id": "seoul-s27f32f2-u0355-0383",
+                "characters": 331,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 3,
+                "substitutions": 19,
+                "insertions": 3
+              }
+            ],
+            "typography": {
+              "scope": "어휘가 일치한 원음. 띄어쓰기는 내부, 구두점은 대응 좌표가 있는 문말까지 포함.",
+              "exact_sources": 1,
+              "eligible_spacing_positions": 2,
+              "eligible_punctuation_positions": 3,
+              "spaces": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "punctuation": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "native_live": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 985,
+              "substitutions": 68,
+              "deletions": 141,
+              "insertions": 7,
+              "errors": 216,
+              "cer": 0.21928934010152284
+            },
+            "formatted_body_preserved": true
+          },
+          "delays": {
+            "meaningful_first_s": {
+              "n": 1,
+              "mean": 2.1951059790000045,
+              "p50": null,
+              "p95": null,
+              "max": 2.1951059790000045
+            },
+            "meaningful_four_s": {
+              "n": 1,
+              "mean": 2.381695581000031,
+              "p50": null,
+              "p95": null,
+              "max": 2.381695581000031
+            },
+            "missing_first": 16,
+            "meaningful_fresh_gap_s": {
+              "n": 404,
+              "mean": 0.6329085705445545,
+              "p50": 0.32160130900001604,
+              "p95": 1.9213715210000828,
+              "max": 18.870697511000003
+            },
+            "annotated_speech_fresh_gaps": {
+              "regions": 24,
+              "region_duration_s": 93.7705625,
+              "gap_s": {
+                "n": 241,
+                "mean": 0.38908947095435703,
+                "p50": 0.32125164000001405,
+                "p95": 0.6502530479999962,
+                "max": 1.2792406190000065
+              }
+            },
+            "first_track_body_s": 2.1951059790000045,
+            "word_delay": {
+              "annotated_words": 201,
+              "matched_words": 150,
+              "matched_word_fraction": 0.746268656716418,
+              "unique_pairs": 190,
+              "first_visible_word_end_delay_s": {
+                "n": 150,
+                "mean": 0.45754247983335744,
+                "p50": 0.4358941879999918,
+                "p95": 0.7161044350000054,
+                "max": 1.1507968390000656,
+                "p99": 1.0608147390000227
+              }
+            },
+            "per_file_final_s": null,
+            "final_from_track_end_s": 0.23681398700006184,
+            "refine_correction": {
+              "scope": "REFINE 출력으로 표시 본문의 접두부 밖 문자가 철회된 경우. 해당 REFINE 입력 범위 끝부터 발행까지.",
+              "delay_from_refine_input_end_s": {
+                "n": 0,
+                "mean": null,
+                "p50": null,
+                "p95": null,
+                "max": null,
+                "p99": null
+              },
+              "retracted_suffix_characters": 0
+            }
+          },
+          "stability": {
+            "normalization": "ko_cer_v1",
+            "displayed_updates": 408,
+            "normalized_revisions": 0,
+            "retracted_suffix_characters": 0,
+            "prefix_replay_revisions": 0,
+            "prefix_replay_retracted_characters": 0,
+            "within_call_revisions": 0,
+            "failed_results": 0,
+            "cancelled_results": 0,
+            "suppressed_prefix_tokens": 0,
+            "segments_with_display": 1,
+            "revised_segments": 0,
+            "prefix_replay_segments": 0,
+            "suppressed_prefix_jobs": 0,
+            "latest_completed_partial_vs_final": {
+              "paired_segments": 0,
+              "whole_partial_is_final_prefix": 0,
+              "partial_characters": 0,
+              "retained_prefix_characters": 0,
+              "retained_prefix_fraction": null
+            },
+            "finals_shorter_than4": 0,
+            "first4_to_final_consistent4_s": {
+              "n": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "scope": "같은 구간의 ko_cer_v1 공통 접두부 뒤 철회 문자수이며 편집 거리·부분 CER가 아님. 4자 보존은 자기 최종 전사 기준 후향 평가이며 정답·단어 음향·GUI 지연이 아님. 실패는 별도 집계하고 해당 구간의 성공 일치율에서 제외."
+          },
+          "resources": {
+            "elapsed_s": 255.93157917100007,
+            "rtf": null,
+            "cpu_s": 185.468514652,
+            "cpu_4core_pct": 18.117001744446675,
+            "cpu_scope": "Hybrid 부모 및 LIVE/REFINE 워커",
+            "rss_scope": "RSS sum of parent, LIVE and REFINE, shared pages may be counted more than once",
+            "rss_start_mib": 1400.359375,
+            "rss_peak_mib": 1446.890625,
+            "rss_last_mib": 1446.890625,
+            "temp_c": {
+              "n": 251,
+              "mean": 71.07848605577679,
+              "p50": 70.5,
+              "p95": 74.35,
+              "max": 74.9
+            },
+            "clock_mhz": {
+              "n": 251,
+              "mean": 1500.0182774820687,
+              "p50": 1500.019456,
+              "p95": 1500.022656,
+              "max": 1500.022656
+            },
+            "thermal_limit_samples": 0,
+            "temp_warning_samples": 0,
+            "clock_cap_verified": true,
+            "operational_valid": true,
+            "controlled_temperature_admission": false
+          },
+          "decode": {
+            "n": 798,
+            "mean": 0.043138519028822146,
+            "p50": 0.042792512000005445,
+            "p95": 0.047060665999993034,
+            "max": 0.05581638600006045,
+            "p99": 0.048559036000028755
+          },
+          "decode_total_s": 34.424538185000074,
+          "hybrid_stages": {
+            "live": {
+              "decode_s": {
+                "n": 798,
+                "mean": 0.043138519028822146,
+                "p50": 0.042792512000005445,
+                "p95": 0.047060665999993034,
+                "max": 0.05581638600006045,
+                "p99": 0.048559036000028755
+              },
+              "decode_total_s": 34.424538185000074,
+              "cpu_s": 139.90913153,
+              "initialization_plus_warmup_s": 3.938517063000063
+            }
+          },
+          "drop_count": 0,
+          "pipeline_complete": true,
+          "planned_feeder_chunks": 25570,
+          "processed_feeder_chunks": 25570,
+          "failed_calls": 0,
+          "final_count": 1
+        },
+        "full": {
+          "status": "completed",
+          "run": "pilot-full-paced",
+          "archive": "results/optimization/hybrid-b9-20261201-02/rp5/pilot-full-paced",
+          "worker_sha256": "fd38bafc380f75d9a39d10bc5ea34e7c47a49a633f48a92753fb0f4ddb355470",
+          "source_commit": "9c858393a0f44139a4a84fed231b54edc1ff6fd4",
+          "upstream_commit": "e4f9eaa3c4573c52b87ddccea61baf4f1bec6985",
+          "driver_sha256": "91e2266ad7143422294a1cd62a136cb470810d80aadc8e642b070421e3912531",
+          "software": {
+            "config": {
+              "path": "/home/deepet/projects/hybrid-asr-b9-reference/config/default.yaml",
+              "sha256": "8dd40ed5ffd787229bbbd8b4e9a3683169e21c4392f72912226a259b56c0af16"
+            },
+            "config_model": {
+              "family": "hybrid-full",
+              "num_threads": 2
+            },
+            "model_files": {
+              "tokens": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/tokens.txt",
+                "sha256": "b4d64185f64bcd0ffc6ee2356a89143f2991cc33a9ad80d5415287c2030b4d37"
+              },
+              "encoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/encoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "a337305aee074c11c38374141cc9cbf96305eb7ee8607e1aed2c9ad5021f7a02"
+              },
+              "decoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/decoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "95bcca1480691409a07494d028d9e979aa547f0b7d9c32c63cb77325d3d97515"
+              },
+              "joiner": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/joiner-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "0880fd28c87830de51cb14a22986870a6e11cf66b9abc11fd66c40c6e50e772d"
+              },
+              "refine/tokens.txt": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/refine_model/tokens.txt",
+                "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+              },
+              "refine/model.int8.onnx": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/refine_model/model.int8.onnx",
+                "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"
+              }
+            },
+            "runtime": {
+              "sherpa_package_version": "2.0.1",
+              "sherpa_core_package_version": "2.0.1",
+              "python_onnxruntime_package_version": null,
+              "sherpa_native_onnxruntime_version": null,
+              "native_version_source": "sherpa_onnx.onnxruntime_version",
+              "status": "not_imported",
+              "reason": "선택 런타임을 아직 import하지 않았습니다."
+            },
+            "python": "3.13.5 (main, Jun 25 2025, 18:55:22) [GCC 14.2.0]",
+            "ort_spin": null,
+            "caption_display": null
+          },
+          "conditions": {
+            "pcm_sha256": "a52e88a57f3d824322353bc331532c44c446db7052fcc9f0966244956ef0d03c",
+            "ordered_sources_sha256": "736d6f05cebad3a878c03ab259d60ba432e71469b86980d7fd5ffe833be4b15b",
+            "manifest_sha256": "5ce3bb207fe98dd1f3aed33faea7de1dd0ceeb76a0dd9b7526e38f880c8ac068",
+            "warmup_sha256": "2258a049e8caef8e6aa484cb05811cb02928e8a4a90bff9e53357628ac2d8f15",
+            "warmup_passes": 2,
+            "audio_s": 255.6950625,
+            "source_count": 17,
+            "pacing": "realtime",
+            "gap_s": 2.0,
+            "normalization": "ko_cer_v1"
+          },
+          "accuracy": {
+            "final": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 985,
+              "substitutions": 21,
+              "deletions": 134,
+              "insertions": 4,
+              "errors": 159,
+              "cer": 0.16142131979695432
+            },
+            "cases_scope": "전체 연속 전사의 정답 문자 좌표 정렬. 반복 구절의 귀속은 모호할 수 있음.",
+            "cases": [
+              {
+                "id": "fleurs-1441445080190694850",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 1
+              },
+              {
+                "id": "fleurs-15781159791615063080",
+                "characters": 38,
+                "leading_deletions": 10,
+                "empty_aligned": false,
+                "deletions": 11,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-9215841188177323168",
+                "characters": 51,
+                "leading_deletions": 11,
+                "empty_aligned": false,
+                "deletions": 18,
+                "substitutions": 1,
+                "insertions": 1
+              },
+              {
+                "id": "zeroth-105_003_1490",
+                "characters": 42,
+                "leading_deletions": 1,
+                "empty_aligned": false,
+                "deletions": 6,
+                "substitutions": 2,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-121_003_0845",
+                "characters": 36,
+                "leading_deletions": 2,
+                "empty_aligned": false,
+                "deletions": 6,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-126_003_2938",
+                "characters": 37,
+                "leading_deletions": 1,
+                "empty_aligned": false,
+                "deletions": 3,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-149_003_0057",
+                "characters": 45,
+                "leading_deletions": 1,
+                "empty_aligned": false,
+                "deletions": 3,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-14865153534100575885",
+                "characters": 34,
+                "leading_deletions": 2,
+                "empty_aligned": false,
+                "deletions": 2,
+                "substitutions": 0,
+                "insertions": 1
+              },
+              {
+                "id": "fleurs-16212391279578882998",
+                "characters": 35,
+                "leading_deletions": 7,
+                "empty_aligned": false,
+                "deletions": 7,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-375683238417481119",
+                "characters": 27,
+                "leading_deletions": 16,
+                "empty_aligned": false,
+                "deletions": 20,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-105_003_0725",
+                "characters": 31,
+                "leading_deletions": 7,
+                "empty_aligned": false,
+                "deletions": 9,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01023",
+                "characters": 3,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 2,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01011",
+                "characters": 6,
+                "leading_deletions": 6,
+                "empty_aligned": true,
+                "deletions": 6,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-clean",
+                "characters": 12,
+                "leading_deletions": 1,
+                "empty_aligned": false,
+                "deletions": 1,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-quiet24",
+                "characters": 12,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s17f24f6-u0007-0084",
+                "characters": 210,
+                "leading_deletions": 9,
+                "empty_aligned": false,
+                "deletions": 26,
+                "substitutions": 4,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s27f32f2-u0355-0383",
+                "characters": 331,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 14,
+                "substitutions": 13,
+                "insertions": 1
+              }
+            ],
+            "typography": {
+              "scope": "어휘가 일치한 원음. 띄어쓰기는 내부, 구두점은 대응 좌표가 있는 문말까지 포함.",
+              "exact_sources": 1,
+              "eligible_spacing_positions": 11,
+              "eligible_punctuation_positions": 11,
+              "spaces": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "punctuation": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              }
+            },
+            "native_live": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 985,
+              "substitutions": 68,
+              "deletions": 141,
+              "insertions": 7,
+              "errors": 216,
+              "cer": 0.21928934010152284
+            },
+            "formatted_body_preserved": true
+          },
+          "delays": {
+            "meaningful_first_s": {
+              "n": 1,
+              "mean": 2.1924135809999825,
+              "p50": null,
+              "p95": null,
+              "max": 2.1924135809999825
+            },
+            "meaningful_four_s": {
+              "n": 1,
+              "mean": 2.3930086999999958,
+              "p50": null,
+              "p95": null,
+              "max": 2.3930086999999958
+            },
+            "missing_first": 16,
+            "meaningful_fresh_gap_s": {
+              "n": 434,
+              "mean": 0.5891591301843319,
+              "p50": 0.32614382600013414,
+              "p95": 2.1924135809999825,
+              "max": 11.95146429099998
+            },
+            "annotated_speech_fresh_gaps": {
+              "regions": 24,
+              "region_duration_s": 93.7705625,
+              "gap_s": {
+                "n": 251,
+                "mean": 0.3735878984063747,
+                "p50": 0.3244446680000692,
+                "p95": 0.7087382519998755,
+                "max": 1.2533966800000371
+              }
+            },
+            "first_track_body_s": 2.1924135809999825,
+            "word_delay": {
+              "annotated_words": 201,
+              "matched_words": 160,
+              "matched_word_fraction": 0.7960199004975125,
+              "unique_pairs": 190,
+              "first_visible_word_end_delay_s": {
+                "n": 160,
+                "mean": 0.7881021268124531,
+                "p50": 0.5142057159998785,
+                "p95": 3.393303530999873,
+                "max": 4.967535369999865,
+                "p99": 4.761233403999967
+              }
+            },
+            "per_file_final_s": null,
+            "final_from_track_end_s": 2.674558859000001,
+            "refine_correction": {
+              "scope": "REFINE 출력으로 표시 본문의 접두부 밖 문자가 철회된 경우. 해당 REFINE 입력 범위 끝부터 발행까지.",
+              "delay_from_refine_input_end_s": {
+                "n": 44,
+                "mean": 2.3284018432954228,
+                "p50": 2.3171780220000073,
+                "p95": 2.509235803000024,
+                "max": 2.607972954000047,
+                "p99": 2.607972954000047
+              },
+              "retracted_suffix_characters": 700
+            }
+          },
+          "stability": {
+            "normalization": "ko_cer_v1",
+            "displayed_updates": 481,
+            "normalized_revisions": 54,
+            "retracted_suffix_characters": 762,
+            "prefix_replay_revisions": 7,
+            "prefix_replay_retracted_characters": 46,
+            "within_call_revisions": 0,
+            "failed_results": 0,
+            "cancelled_results": 0,
+            "suppressed_prefix_tokens": 0,
+            "segments_with_display": 1,
+            "revised_segments": 1,
+            "prefix_replay_segments": 1,
+            "suppressed_prefix_jobs": 0,
+            "latest_completed_partial_vs_final": {
+              "paired_segments": 0,
+              "whole_partial_is_final_prefix": 0,
+              "partial_characters": 0,
+              "retained_prefix_characters": 0,
+              "retained_prefix_fraction": null
+            },
+            "finals_shorter_than4": 0,
+            "first4_to_final_consistent4_s": {
+              "n": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "scope": "같은 구간의 ko_cer_v1 공통 접두부 뒤 철회 문자수이며 편집 거리·부분 CER가 아님. 4자 보존은 자기 최종 전사 기준 후향 평가이며 정답·단어 음향·GUI 지연이 아님. 실패는 별도 집계하고 해당 구간의 성공 일치율에서 제외."
+          },
+          "resources": {
+            "elapsed_s": 258.3693452649999,
+            "rtf": null,
+            "cpu_s": 513.8706771669999,
+            "cpu_4core_pct": 49.72248900502707,
+            "cpu_scope": "Hybrid 부모 및 LIVE/REFINE 워커",
+            "rss_scope": "RSS sum of parent, LIVE and REFINE, shared pages may be counted more than once",
+            "rss_start_mib": 2454.421875,
+            "rss_peak_mib": 2546.03125,
+            "rss_last_mib": 1774.453125,
+            "temp_c": {
+              "n": 253,
+              "mean": 81.71304347826083,
+              "p50": 82.05,
+              "p95": 85.9,
+              "max": 86.45
+            },
+            "clock_mhz": {
+              "n": 253,
+              "mean": 1500.0176139130415,
+              "p50": 1500.019456,
+              "p95": 1500.022656,
+              "max": 1500.022656
+            },
+            "thermal_limit_samples": 139,
+            "temp_warning_samples": 182,
+            "clock_cap_verified": true,
+            "operational_valid": true,
+            "controlled_temperature_admission": false
+          },
+          "decode": {
+            "n": 798,
+            "mean": 0.05946633064411287,
+            "p50": 0.06599153999991358,
+            "p95": 0.07788560500011954,
+            "max": 0.09327205299996422,
+            "p99": 0.08499153799994019
+          },
+          "decode_total_s": 47.45413185400207,
+          "hybrid_stages": {
+            "live": {
+              "decode_s": {
+                "n": 798,
+                "mean": 0.05946633064411287,
+                "p50": 0.06599153999991358,
+                "p95": 0.07788560500011954,
+                "max": 0.09327205299996422,
+                "p99": 0.08499153799994019
+              },
+              "decode_total_s": 47.45413185400207,
+              "cpu_s": 163.529843435,
+              "initialization_plus_warmup_s": 4.602857448000009
+            },
+            "refine": {
+              "decode_s": {
+                "n": 86,
+                "mean": 1.7316135221511706,
+                "p50": 1.7666745970000193,
+                "p95": 1.9580863200001204,
+                "max": 1.9804900940000607,
+                "p99": 1.9804900940000607
+              },
+              "decode_total_s": 148.91876290500068,
+              "cpu_s": 283.27604845099995,
+              "initialization_plus_warmup_s": 3.404523399000027
+            }
+          },
+          "drop_count": 0,
+          "pipeline_complete": true,
+          "planned_feeder_chunks": 25570,
+          "processed_feeder_chunks": 25570,
+          "failed_calls": 0,
+          "final_count": 1
+        }
+      },
+      "word_display_on_three_way_intersection": {
+        "common_count": 135,
+        "delays_s": {
+          "edge": {
+            "n": 135,
+            "mean": 0.6478901712740781,
+            "p50": 0.6698201490000031,
+            "p95": 0.9026738450000096,
+            "max": 1.0413504330000194,
+            "p99": 0.967453015999979
+          },
+          "live": {
+            "n": 135,
+            "mean": 0.44738146422965275,
+            "p50": 0.42719408100003875,
+            "p95": 0.6757659979999744,
+            "max": 1.1507968390000656,
+            "p99": 1.0608147390000227
+          },
+          "full": {
+            "n": 135,
+            "mean": 0.4958903385999564,
+            "p50": 0.48116396800000416,
+            "p95": 0.7440058230000659,
+            "max": 1.2181454979999558,
+            "p99": 0.8344522019998806
+          }
+        }
+      }
+    },
+    "paired-paced": {
+      "matched_conditions": false,
+      "runs": {
+        "edge": {
+          "status": "completed",
+          "run": "paired-edge-paced",
+          "archive": "results/optimization/hybrid-b9-20261201-02/rp5/paired-edge-paced",
+          "worker_sha256": "7c78159059ef018b0a3f8eadbb97e9bbb345327978cc5c5dee6c220900a06a40",
+          "source_commit": "9c858393a0f44139a4a84fed231b54edc1ff6fd4",
+          "upstream_commit": null,
+          "driver_sha256": null,
+          "software": {
+            "config": "00f0bd19a84b54cc2986568a130b27dbb69032bdf68b2f6fc5dffc7a1890f48b",
+            "config_model": {
+              "num_threads": 2,
+              "tail_padding_s": 0.64,
+              "cpu_provider_config": "configs/zipformer/cpu-efficient.conf",
+              "blank_penalty": 0.25,
+              "family": "zipformer",
+              "path": "models/asr-comparison-20261127-01/zipformer-174m-320ms",
+              "endpoint_silence_s": 1.2,
+              "encoder": "encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+              "decoder": "decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+              "joiner": "joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+              "decoding_method": "greedy_search"
+            },
+            "model_files": {
+              "tokens": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/tokens.txt",
+                "sha256": "435dfb9e0a2b6a79124f1a4d8f0f33a951b25384726e2e0d854f081533e6ec9d"
+              },
+              "encoder": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+                "sha256": "e595e2e37f46078387868ffa656b775de787fa511cf851cf8e1892d7dbdabe54"
+              },
+              "decoder": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+                "sha256": "f5dfa6c8609b29da86c739d4904889475c33b62e28e70c619952a0ee6c31416f"
+              },
+              "joiner": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+                "sha256": "64efd9aeb71fb2278c713b3d5eb5ec45edf6b2ccd8716d3709044f17723c13fd"
+              },
+              "cpu_provider_config": {
+                "path": "/home/deepet/projects/edge-asr/configs/zipformer/cpu-efficient.conf",
+                "sha256": "da2c995031f204602292b6cb1b27400031094c1c536583a69f6143d9ee0de5af"
+              }
+            },
+            "runtime": {
+              "sherpa_package_version": "2.0.1",
+              "sherpa_core_package_version": "2.0.1",
+              "python_onnxruntime_package_version": "1.31.1",
+              "sherpa_native_onnxruntime_version": null,
+              "native_version_source": "sherpa_onnx.onnxruntime_version",
+              "status": "not_imported",
+              "reason": "선택 런타임을 아직 import하지 않았습니다."
+            },
+            "python": "3.11.18 (main, Oct 26 2026, 14:06:29) [Clang 23.1.3 ]",
+            "ort_spin": null,
+            "caption_display": {
+              "policy": "kiwi_conservative_v1",
+              "max_chars": 512,
+              "deadline_s": 0.2,
+              "kiwi": "0.25.1",
+              "model": "0.25.0",
+              "weights_sha256": "5f64105e45f04e5313f41c0ff1db5fe629780c8076c4a6fd3b1b2cf78c2cc934",
+              "runtime": "/home/deepet/projects/edge-asr/runtimes/zipformer-caption-kiwi-0.25/python",
+              "load_s": 4.292014505999987,
+              "counts": {
+                "queued": 5,
+                "formatted": 5,
+                "drain_timeout": 1
+              },
+              "format_s": {
+                "n": 5,
+                "mean": 0.009979609599986361,
+                "p50": 0.004097387000001618,
+                "p95": 0.038960004000045956,
+                "max": 0.038960004000045956,
+                "p99": 0.038960004000045956
+              },
+              "raw_to_display_s": {
+                "n": 5,
+                "mean": 0.01021916959994087,
+                "p50": 0.004357016999847474,
+                "p95": 0.039226170999882015,
+                "max": 0.039226170999882015,
+                "p99": 0.039226170999882015
+              }
+            }
+          },
+          "conditions": {
+            "pcm_sha256": "360f1350461919ede0fbfb98eb4b2f14946f27f92e4e5ee2d290b38102b71507",
+            "ordered_sources_sha256": "4669220b865a5bb32ffd85291daa64d4d28ba1c8ca18be3a4dc8a4a7424f6908",
+            "manifest_sha256": "ae3003504b71c66aeb4a41a97f8af667cf940cfe6e76f279f3c44565d868661b",
+            "warmup_sha256": "2258a049e8caef8e6aa484cb05811cb02928e8a4a90bff9e53357628ac2d8f15",
+            "warmup_passes": 2,
+            "audio_s": 92.94275,
+            "source_count": 5,
+            "pacing": "realtime",
+            "gap_s": 2.0,
+            "normalization": "ko_cer_v1"
+          },
+          "accuracy": {
+            "final": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 458,
+              "substitutions": 9,
+              "deletions": 8,
+              "insertions": 2,
+              "errors": 19,
+              "cer": 0.04148471615720524
+            },
+            "cases_scope": "전체 연속 전사의 정답 문자 좌표 정렬. 반복 구절의 귀속은 모호할 수 있음.",
+            "cases": [
+              {
+                "id": "fleurs-1441445080190694850",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01023",
+                "characters": 3,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-quiet24",
+                "characters": 12,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-9215841188177323168",
+                "characters": 51,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 4,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s31m43m6-u0190-0224",
+                "characters": 357,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 4,
+                "substitutions": 8,
+                "insertions": 2
+              }
+            ],
+            "typography": {
+              "scope": "어휘가 일치한 원음. 띄어쓰기는 내부, 구두점은 대응 좌표가 있는 문말까지 포함.",
+              "exact_sources": 2,
+              "eligible_spacing_positions": 13,
+              "eligible_punctuation_positions": 15,
+              "spaces": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "punctuation": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.6666666666666666
+              }
+            },
+            "native_live": null,
+            "formatted_body_preserved": true
+          },
+          "delays": {
+            "meaningful_first_s": {
+              "n": 5,
+              "mean": 1.434118883399933,
+              "p50": 1.047760890999852,
+              "p95": 2.168524015999992,
+              "max": 2.168524015999992
+            },
+            "meaningful_four_s": {
+              "n": 4,
+              "mean": 1.9806682584999793,
+              "p50": 1.625204655999969,
+              "p95": 2.4680009599999266,
+              "max": 2.4680009599999266
+            },
+            "missing_first": 0,
+            "meaningful_fresh_gap_s": {
+              "n": 209,
+              "mean": 0.44470215311004785,
+              "p50": 0.3006293920000189,
+              "p95": 1.0005344679998416,
+              "max": 4.498293548999982
+            },
+            "annotated_speech_fresh_gaps": {
+              "regions": 14,
+              "region_duration_s": 49.1153125,
+              "gap_s": {
+                "n": 142,
+                "mean": 0.3458824823943663,
+                "p50": 0.3002737240001352,
+                "p95": 0.6982219400001668,
+                "max": 1.0254165989999002
+              }
+            },
+            "first_track_body_s": 2.168524015999992,
+            "word_delay": {
+              "annotated_words": 146,
+              "matched_words": 103,
+              "matched_word_fraction": 0.7054794520547946,
+              "unique_pairs": 125,
+              "first_visible_word_end_delay_s": {
+                "n": 103,
+                "mean": 0.6461448586892896,
+                "p50": 0.6372995779999968,
+                "p95": 0.8187771430000197,
+                "max": 0.9000652759999141,
+                "p99": 0.8896280599998505
+              }
+            },
+            "per_file_final_s": {
+              "n": 5,
+              "mean": 1.225101319799973,
+              "p50": 1.7053425660000272,
+              "p95": 2.021771454999879,
+              "max": 2.021771454999879
+            },
+            "final_from_track_end_s": null,
+            "refine_correction": null
+          },
+          "stability": {
+            "normalization": "ko_cer_v1",
+            "displayed_updates": 214,
+            "normalized_revisions": 0,
+            "retracted_suffix_characters": 0,
+            "prefix_replay_revisions": 0,
+            "prefix_replay_retracted_characters": 0,
+            "within_call_revisions": 0,
+            "failed_results": 0,
+            "cancelled_results": 0,
+            "suppressed_prefix_tokens": 0,
+            "segments_with_display": 5,
+            "revised_segments": 0,
+            "prefix_replay_segments": 0,
+            "suppressed_prefix_jobs": 0,
+            "latest_completed_partial_vs_final": {
+              "paired_segments": 5,
+              "whole_partial_is_final_prefix": 5,
+              "partial_characters": 452,
+              "retained_prefix_characters": 452,
+              "retained_prefix_fraction": 1.0
+            },
+            "finals_shorter_than4": 1,
+            "first4_to_final_consistent4_s": {
+              "n": 4,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0
+            },
+            "scope": "같은 구간의 ko_cer_v1 공통 접두부 뒤 철회 문자수이며 편집 거리·부분 CER가 아님. 4자 보존은 자기 최종 전사 기준 후향 평가이며 정답·단어 음향·GUI 지연이 아님. 실패는 별도 집계하고 해당 구간의 성공 일치율에서 제외."
+          },
+          "resources": {
+            "elapsed_s": 93.151756511,
+            "rtf": null,
+            "cpu_s": 31.913037327999998,
+            "cpu_4core_pct": 8.564797520546884,
+            "cpu_scope": "Edge 재생과 PCM producer",
+            "rss_scope": "Edge 재생 프로세스. 별도 PCM producer 제외.",
+            "rss_start_mib": 736.140625,
+            "rss_peak_mib": 737.140625,
+            "rss_last_mib": 736.609375,
+            "temp_c": {
+              "n": 91,
+              "mean": 78.20604395604396,
+              "p50": 77.65,
+              "p95": 81.5,
+              "max": 82.6
+            },
+            "clock_mhz": {
+              "n": 91,
+              "mean": 1500.0177877802184,
+              "p50": 1500.016128,
+              "p95": 1500.022656,
+              "max": 1500.022656
+            },
+            "thermal_limit_samples": 4,
+            "temp_warning_samples": 17,
+            "clock_cap_verified": true,
+            "operational_valid": true,
+            "controlled_temperature_admission": false
+          },
+          "decode": {
+            "n": 292,
+            "mean": 0.06701810304794868,
+            "p50": 0.06680277800001022,
+            "p95": 0.06889836100003777,
+            "max": 0.07135029699998086,
+            "p99": 0.07014451299983193
+          },
+          "decode_total_s": 19.569286090001015,
+          "hybrid_stages": null,
+          "drop_count": 0,
+          "pipeline_complete": true,
+          "planned_feeder_chunks": 930,
+          "processed_feeder_chunks": 930,
+          "failed_calls": 0,
+          "final_count": 5
+        },
+        "live": {
+          "status": "completed",
+          "run": "paired-live-paced",
+          "archive": "results/optimization/hybrid-b9-20261201-02/rp5/paired-live-paced",
+          "worker_sha256": "1d12fd91807272b187cd6f00ad6813c4e79fef4e99cd2744d5a56f0babf7da24",
+          "source_commit": "9c858393a0f44139a4a84fed231b54edc1ff6fd4",
+          "upstream_commit": "e4f9eaa3c4573c52b87ddccea61baf4f1bec6985",
+          "driver_sha256": "91e2266ad7143422294a1cd62a136cb470810d80aadc8e642b070421e3912531",
+          "software": {
+            "config": {
+              "path": "/home/deepet/projects/hybrid-asr-b9-reference/config/default.yaml",
+              "sha256": "8dd40ed5ffd787229bbbd8b4e9a3683169e21c4392f72912226a259b56c0af16"
+            },
+            "config_model": {
+              "family": "hybrid-live",
+              "num_threads": 2
+            },
+            "model_files": {
+              "tokens": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/tokens.txt",
+                "sha256": "b4d64185f64bcd0ffc6ee2356a89143f2991cc33a9ad80d5415287c2030b4d37"
+              },
+              "encoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/encoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "a337305aee074c11c38374141cc9cbf96305eb7ee8607e1aed2c9ad5021f7a02"
+              },
+              "decoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/decoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "95bcca1480691409a07494d028d9e979aa547f0b7d9c32c63cb77325d3d97515"
+              },
+              "joiner": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/joiner-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "0880fd28c87830de51cb14a22986870a6e11cf66b9abc11fd66c40c6e50e772d"
+              }
+            },
+            "runtime": {
+              "sherpa_package_version": "2.0.1",
+              "sherpa_core_package_version": "2.0.1",
+              "python_onnxruntime_package_version": null,
+              "sherpa_native_onnxruntime_version": null,
+              "native_version_source": "sherpa_onnx.onnxruntime_version",
+              "status": "not_imported",
+              "reason": "선택 런타임을 아직 import하지 않았습니다."
+            },
+            "python": "3.13.5 (main, Jun 25 2025, 18:55:22) [GCC 14.2.0]",
+            "ort_spin": null,
+            "caption_display": null
+          },
+          "conditions": {
+            "pcm_sha256": "360f1350461919ede0fbfb98eb4b2f14946f27f92e4e5ee2d290b38102b71507",
+            "ordered_sources_sha256": "4669220b865a5bb32ffd85291daa64d4d28ba1c8ca18be3a4dc8a4a7424f6908",
+            "manifest_sha256": "ae3003504b71c66aeb4a41a97f8af667cf940cfe6e76f279f3c44565d868661b",
+            "warmup_sha256": "2258a049e8caef8e6aa484cb05811cb02928e8a4a90bff9e53357628ac2d8f15",
+            "warmup_passes": 2,
+            "audio_s": 92.94275,
+            "source_count": 5,
+            "pacing": "realtime",
+            "gap_s": 2.0,
+            "normalization": "ko_cer_v1"
+          },
+          "accuracy": {
+            "final": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 458,
+              "substitutions": 13,
+              "deletions": 72,
+              "insertions": 3,
+              "errors": 88,
+              "cer": 0.19213973799126638
+            },
+            "cases_scope": "전체 연속 전사의 정답 문자 좌표 정렬. 반복 구절의 귀속은 모호할 수 있음.",
+            "cases": [
+              {
+                "id": "fleurs-1441445080190694850",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 2,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01023",
+                "characters": 3,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-quiet24",
+                "characters": 12,
+                "leading_deletions": 12,
+                "empty_aligned": true,
+                "deletions": 12,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-9215841188177323168",
+                "characters": 51,
+                "leading_deletions": 51,
+                "empty_aligned": true,
+                "deletions": 51,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s31m43m6-u0190-0224",
+                "characters": 357,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 9,
+                "substitutions": 11,
+                "insertions": 3
+              }
+            ],
+            "typography": {
+              "scope": "어휘가 일치한 원음. 띄어쓰기는 내부, 구두점은 대응 좌표가 있는 문말까지 포함.",
+              "exact_sources": 1,
+              "eligible_spacing_positions": 2,
+              "eligible_punctuation_positions": 2,
+              "spaces": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "punctuation": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              }
+            },
+            "native_live": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 458,
+              "substitutions": 13,
+              "deletions": 72,
+              "insertions": 3,
+              "errors": 88,
+              "cer": 0.19213973799126638
+            },
+            "formatted_body_preserved": true
+          },
+          "delays": {
+            "meaningful_first_s": {
+              "n": 1,
+              "mean": 2.2030409449998842,
+              "p50": null,
+              "p95": null,
+              "max": 2.2030409449998842
+            },
+            "meaningful_four_s": {
+              "n": 1,
+              "mean": 2.3879893129999346,
+              "p50": null,
+              "p95": null,
+              "max": 2.3879893129999346
+            },
+            "missing_first": 4,
+            "meaningful_fresh_gap_s": {
+              "n": 166,
+              "mean": 0.5598960843373494,
+              "p50": 0.3209102299999813,
+              "p95": 1.2758410950000325,
+              "max": 18.56609814699982
+            },
+            "annotated_speech_fresh_gaps": {
+              "regions": 14,
+              "region_duration_s": 49.1153125,
+              "gap_s": {
+                "n": 137,
+                "mean": 0.3585059306569344,
+                "p50": 0.32044698799995786,
+                "p95": 0.699923077999955,
+                "max": 0.9688382709998677
+              }
+            },
+            "first_track_body_s": 2.2030409449998842,
+            "word_delay": {
+              "annotated_words": 146,
+              "matched_words": 97,
+              "matched_word_fraction": 0.6643835616438356,
+              "unique_pairs": 125,
+              "first_visible_word_end_delay_s": {
+                "n": 97,
+                "mean": 0.45992180521644,
+                "p50": 0.44472071799999924,
+                "p95": 0.6704138609998935,
+                "max": 1.910571669999925,
+                "p99": 1.910571669999925
+              }
+            },
+            "per_file_final_s": null,
+            "final_from_track_end_s": 0.2314994669999777,
+            "refine_correction": {
+              "scope": "REFINE 출력으로 표시 본문의 접두부 밖 문자가 철회된 경우. 해당 REFINE 입력 범위 끝부터 발행까지.",
+              "delay_from_refine_input_end_s": {
+                "n": 0,
+                "mean": null,
+                "p50": null,
+                "p95": null,
+                "max": null,
+                "p99": null
+              },
+              "retracted_suffix_characters": 0
+            }
+          },
+          "stability": {
+            "normalization": "ko_cer_v1",
+            "displayed_updates": 166,
+            "normalized_revisions": 0,
+            "retracted_suffix_characters": 0,
+            "prefix_replay_revisions": 0,
+            "prefix_replay_retracted_characters": 0,
+            "within_call_revisions": 0,
+            "failed_results": 0,
+            "cancelled_results": 0,
+            "suppressed_prefix_tokens": 0,
+            "segments_with_display": 1,
+            "revised_segments": 0,
+            "prefix_replay_segments": 0,
+            "suppressed_prefix_jobs": 0,
+            "latest_completed_partial_vs_final": {
+              "paired_segments": 0,
+              "whole_partial_is_final_prefix": 0,
+              "partial_characters": 0,
+              "retained_prefix_characters": 0,
+              "retained_prefix_fraction": null
+            },
+            "finals_shorter_than4": 0,
+            "first4_to_final_consistent4_s": {
+              "n": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "scope": "같은 구간의 ko_cer_v1 공통 접두부 뒤 철회 문자수이며 편집 거리·부분 CER가 아님. 4자 보존은 자기 최종 전사 기준 후향 평가이며 정답·단어 음향·GUI 지연이 아님. 실패는 별도 집계하고 해당 구간의 성공 일치율에서 제외."
+          },
+          "resources": {
+            "elapsed_s": 93.17394935399989,
+            "rtf": null,
+            "cpu_s": 61.569280166999995,
+            "cpu_4core_pct": 16.51998240760331,
+            "cpu_scope": "Hybrid 부모 및 LIVE/REFINE 워커",
+            "rss_scope": "RSS sum of parent, LIVE and REFINE, shared pages may be counted more than once",
+            "rss_start_mib": 1378.015625,
+            "rss_peak_mib": 1402.59375,
+            "rss_last_mib": 1402.59375,
+            "temp_c": {
+              "n": 91,
+              "mean": 75.77637362637367,
+              "p50": 76.0,
+              "p95": 77.1,
+              "max": 77.65
+            },
+            "clock_mhz": {
+              "n": 91,
+              "mean": 1500.0185754725267,
+              "p50": 1500.019456,
+              "p95": 1500.022656,
+              "max": 1500.022656
+            },
+            "thermal_limit_samples": 0,
+            "temp_warning_samples": 0,
+            "clock_cap_verified": true,
+            "operational_valid": true,
+            "controlled_temperature_admission": false
+          },
+          "decode": {
+            "n": 290,
+            "mean": 0.04428353795172307,
+            "p50": 0.04362628100011534,
+            "p95": 0.04905213500001082,
+            "max": 0.05266168699995433,
+            "p99": 0.04964039700007561
+          },
+          "decode_total_s": 12.842226005999692,
+          "hybrid_stages": {
+            "live": {
+              "decode_s": {
+                "n": 290,
+                "mean": 0.04428353795172307,
+                "p50": 0.04362628100011534,
+                "p95": 0.04905213500001082,
+                "max": 0.05266168699995433,
+                "p99": 0.04964039700007561
+              },
+              "decode_total_s": 12.842226005999692,
+              "cpu_s": 51.192904397999996,
+              "initialization_plus_warmup_s": 3.9995816399998603
+            }
+          },
+          "drop_count": 0,
+          "pipeline_complete": true,
+          "planned_feeder_chunks": 9295,
+          "processed_feeder_chunks": 9295,
+          "failed_calls": 0,
+          "final_count": 1
+        },
+        "full": {
+          "status": "missing",
+          "run": "paired-full-paced"
+        }
+      },
+      "word_display_on_three_way_intersection": null
+    },
+    "onset-paced": {
+      "matched_conditions": false,
+      "runs": {
+        "edge": {
+          "status": "missing",
+          "run": "onset-edge-paced"
+        },
+        "live": {
+          "status": "missing",
+          "run": "onset-live-paced"
+        },
+        "full": {
+          "status": "missing",
+          "run": "onset-full-paced"
+        }
+      },
+      "word_display_on_three_way_intersection": null
+    },
+    "fixed100-paced": {
+      "matched_conditions": false,
+      "runs": {
+        "edge": {
+          "status": "missing",
+          "run": "fixed100-edge-paced"
+        },
+        "live": {
+          "status": "missing",
+          "run": "fixed100-live-paced"
+        },
+        "full": {
+          "status": "missing",
+          "run": "fixed100-full-paced"
+        }
+      },
+      "word_display_on_three_way_intersection": null
+    },
+    "seoul8-paced": {
+      "matched_conditions": false,
+      "runs": {
+        "edge": {
+          "status": "missing",
+          "run": "seoul8-edge-paced"
+        },
+        "live": {
+          "status": "missing",
+          "run": "seoul8-live-paced"
+        },
+        "full": {
+          "status": "missing",
+          "run": "seoul8-full-paced"
+        }
+      },
+      "word_display_on_three_way_intersection": null
+    },
+    "reading4-paced": {
+      "matched_conditions": false,
+      "runs": {
+        "edge": {
+          "status": "missing",
+          "run": "reading4-edge-paced"
+        },
+        "live": {
+          "status": "missing",
+          "run": "reading4-live-paced"
+        },
+        "full": {
+          "status": "missing",
+          "run": "reading4-full-paced"
+        }
+      },
+      "word_display_on_three_way_intersection": null
+    },
+    "cv24-paced": {
+      "matched_conditions": false,
+      "runs": {
+        "edge": {
+          "status": "missing",
+          "run": "cv24-edge-paced"
+        },
+        "live": {
+          "status": "missing",
+          "run": "cv24-live-paced"
+        },
+        "full": {
+          "status": "missing",
+          "run": "cv24-full-paced"
+        }
+      },
+      "word_display_on_three_way_intersection": null
+    },
+    "long5-paced": {
+      "matched_conditions": false,
+      "runs": {
+        "edge": {
+          "status": "missing",
+          "run": "long5-edge-paced"
+        },
+        "live": {
+          "status": "missing",
+          "run": "long5-live-paced"
+        },
+        "full": {
+          "status": "missing",
+          "run": "long5-full-paced"
+        }
+      },
+      "word_display_on_three_way_intersection": null
+    },
+    "pilot-fast": {
+      "matched_conditions": true,
+      "runs": {
+        "edge": {
+          "status": "completed",
+          "run": "pilot-edge-fast",
+          "archive": "results/optimization/hybrid-b9-20261201-02/rp5/pilot-edge-fast",
+          "worker_sha256": "23889acd6b6330b127011806714d08540d95d5aed07170fdfcc626544dc3d025",
+          "source_commit": "9c858393a0f44139a4a84fed231b54edc1ff6fd4",
+          "upstream_commit": null,
+          "driver_sha256": null,
+          "software": {
+            "config": "00f0bd19a84b54cc2986568a130b27dbb69032bdf68b2f6fc5dffc7a1890f48b",
+            "config_model": {
+              "num_threads": 2,
+              "tail_padding_s": 0.64,
+              "cpu_provider_config": "configs/zipformer/cpu-efficient.conf",
+              "blank_penalty": 0.25,
+              "family": "zipformer",
+              "path": "models/asr-comparison-20261127-01/zipformer-174m-320ms",
+              "endpoint_silence_s": 1.2,
+              "encoder": "encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+              "decoder": "decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+              "joiner": "joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+              "decoding_method": "greedy_search"
+            },
+            "model_files": {
+              "tokens": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/tokens.txt",
+                "sha256": "435dfb9e0a2b6a79124f1a4d8f0f33a951b25384726e2e0d854f081533e6ec9d"
+              },
+              "encoder": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+                "sha256": "e595e2e37f46078387868ffa656b775de787fa511cf851cf8e1892d7dbdabe54"
+              },
+              "decoder": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+                "sha256": "f5dfa6c8609b29da86c739d4904889475c33b62e28e70c619952a0ee6c31416f"
+              },
+              "joiner": {
+                "path": "/home/deepet/projects/edge-asr/models/asr-comparison-20261127-01/zipformer-174m-320ms/joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+                "sha256": "64efd9aeb71fb2278c713b3d5eb5ec45edf6b2ccd8716d3709044f17723c13fd"
+              },
+              "cpu_provider_config": {
+                "path": "/home/deepet/projects/edge-asr/configs/zipformer/cpu-efficient.conf",
+                "sha256": "da2c995031f204602292b6cb1b27400031094c1c536583a69f6143d9ee0de5af"
+              }
+            },
+            "runtime": {
+              "sherpa_package_version": "2.0.1",
+              "sherpa_core_package_version": "2.0.1",
+              "python_onnxruntime_package_version": "1.31.1",
+              "sherpa_native_onnxruntime_version": null,
+              "native_version_source": "sherpa_onnx.onnxruntime_version",
+              "status": "not_imported",
+              "reason": "선택 런타임을 아직 import하지 않았습니다."
+            },
+            "python": "3.11.18 (main, Oct 26 2026, 14:06:29) [Clang 23.1.3 ]",
+            "ort_spin": null,
+            "caption_display": null
+          },
+          "conditions": {
+            "pcm_sha256": "a52e88a57f3d824322353bc331532c44c446db7052fcc9f0966244956ef0d03c",
+            "ordered_sources_sha256": "736d6f05cebad3a878c03ab259d60ba432e71469b86980d7fd5ffe833be4b15b",
+            "manifest_sha256": "5ce3bb207fe98dd1f3aed33faea7de1dd0ceeb76a0dd9b7526e38f880c8ac068",
+            "warmup_sha256": "2258a049e8caef8e6aa484cb05811cb02928e8a4a90bff9e53357628ac2d8f15",
+            "warmup_passes": 2,
+            "audio_s": 255.6950625,
+            "source_count": 17,
+            "pacing": "unpaced",
+            "gap_s": 2.0,
+            "normalization": "ko_cer_v1"
+          },
+          "accuracy": {
+            "final": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 985,
+              "substitutions": 48,
+              "deletions": 11,
+              "insertions": 6,
+              "errors": 65,
+              "cer": 0.06598984771573604
+            },
+            "cases_scope": "전체 연속 전사의 정답 문자 좌표 정렬. 반복 구절의 귀속은 모호할 수 있음.",
+            "cases": [
+              {
+                "id": "fleurs-1441445080190694850",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-15781159791615063080",
+                "characters": 38,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-9215841188177323168",
+                "characters": 51,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 4,
+                "substitutions": 2,
+                "insertions": 1
+              },
+              {
+                "id": "zeroth-105_003_1490",
+                "characters": 42,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 5,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-121_003_0845",
+                "characters": 36,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-126_003_2938",
+                "characters": 37,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-149_003_0057",
+                "characters": 45,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 5,
+                "insertions": 1
+              },
+              {
+                "id": "fleurs-14865153534100575885",
+                "characters": 34,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 2,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-16212391279578882998",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 3,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-375683238417481119",
+                "characters": 27,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 11,
+                "insertions": 2
+              },
+              {
+                "id": "zeroth-105_003_0725",
+                "characters": 31,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01023",
+                "characters": 3,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01011",
+                "characters": 6,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-clean",
+                "characters": 12,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-quiet24",
+                "characters": 12,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s17f24f6-u0007-0084",
+                "characters": 210,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 4,
+                "substitutions": 4,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s27f32f2-u0355-0383",
+                "characters": 331,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 3,
+                "substitutions": 14,
+                "insertions": 2
+              }
+            ],
+            "typography": {
+              "scope": "어휘가 일치한 원음. 띄어쓰기는 내부, 구두점은 대응 좌표가 있는 문말까지 포함.",
+              "exact_sources": 7,
+              "eligible_spacing_positions": 137,
+              "eligible_punctuation_positions": 144,
+              "spaces": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 42,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "punctuation": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 4,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              }
+            },
+            "native_live": null,
+            "formatted_body_preserved": true
+          },
+          "delays": null,
+          "stability": {
+            "normalization": "ko_cer_v1",
+            "displayed_updates": 526,
+            "normalized_revisions": 0,
+            "retracted_suffix_characters": 0,
+            "prefix_replay_revisions": 0,
+            "prefix_replay_retracted_characters": 0,
+            "within_call_revisions": 0,
+            "failed_results": 0,
+            "cancelled_results": 0,
+            "suppressed_prefix_tokens": 0,
+            "segments_with_display": 20,
+            "revised_segments": 0,
+            "prefix_replay_segments": 0,
+            "suppressed_prefix_jobs": 0,
+            "latest_completed_partial_vs_final": {
+              "paired_segments": 20,
+              "whole_partial_is_final_prefix": 20,
+              "partial_characters": 980,
+              "retained_prefix_characters": 980,
+              "retained_prefix_fraction": 1.0
+            },
+            "finals_shorter_than4": 1,
+            "first4_to_final_consistent4_s": {
+              "n": 19,
+              "mean": 0.0,
+              "p50": 0.0,
+              "p95": 0.0,
+              "max": 0.0
+            },
+            "scope": "같은 구간의 ko_cer_v1 공통 접두부 뒤 철회 문자수이며 편집 거리·부분 CER가 아님. 4자 보존은 자기 최종 전사 기준 후향 평가이며 정답·단어 음향·GUI 지연이 아님. 실패는 별도 집계하고 해당 구간의 성공 일치율에서 제외."
+          },
+          "resources": {
+            "elapsed_s": 54.846861524999895,
+            "rtf": 0.21450105836517627,
+            "cpu_s": 79.490173942,
+            "cpu_4core_pct": 36.232781480927294,
+            "cpu_scope": "Edge 재생과 PCM producer",
+            "rss_scope": "Edge 재생 프로세스. 별도 PCM producer 제외.",
+            "rss_start_mib": 298.890625,
+            "rss_peak_mib": 299.390625,
+            "rss_last_mib": 299.390625,
+            "temp_c": {
+              "n": 54,
+              "mean": 82.274074074074,
+              "p50": 82.6,
+              "p95": 83.15,
+              "max": 83.7
+            },
+            "clock_mhz": {
+              "n": 54,
+              "mean": 1500.017216000001,
+              "p50": 1500.016128,
+              "p95": 1500.022656,
+              "max": 1500.022656
+            },
+            "thermal_limit_samples": 39,
+            "temp_warning_samples": 54,
+            "clock_cap_verified": true,
+            "operational_valid": true,
+            "controlled_temperature_admission": false
+          },
+          "decode": {
+            "n": 800,
+            "mean": 0.06620458177124874,
+            "p50": 0.06616409299999759,
+            "p95": 0.06727989299997716,
+            "max": 0.07020105199990212,
+            "p99": 0.06805178499985232
+          },
+          "decode_total_s": 52.96366541699899,
+          "hybrid_stages": null,
+          "drop_count": null,
+          "pipeline_complete": true,
+          "planned_feeder_chunks": 2557,
+          "processed_feeder_chunks": 2557,
+          "failed_calls": 0,
+          "final_count": 20
+        },
+        "live": {
+          "status": "completed",
+          "run": "pilot-live-fast",
+          "archive": "results/optimization/hybrid-b9-20261201-02/rp5/pilot-live-fast",
+          "worker_sha256": "187db2049644a2fea40dc4ec67efbfefcbc4c45fe6119a46c28a31bb4c9ae25e",
+          "source_commit": "9c858393a0f44139a4a84fed231b54edc1ff6fd4",
+          "upstream_commit": "e4f9eaa3c4573c52b87ddccea61baf4f1bec6985",
+          "driver_sha256": "91e2266ad7143422294a1cd62a136cb470810d80aadc8e642b070421e3912531",
+          "software": {
+            "config": {
+              "path": "/home/deepet/projects/hybrid-asr-b9-reference/config/default.yaml",
+              "sha256": "8dd40ed5ffd787229bbbd8b4e9a3683169e21c4392f72912226a259b56c0af16"
+            },
+            "config_model": {
+              "family": "hybrid-live",
+              "num_threads": 2
+            },
+            "model_files": {
+              "tokens": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/tokens.txt",
+                "sha256": "b4d64185f64bcd0ffc6ee2356a89143f2991cc33a9ad80d5415287c2030b4d37"
+              },
+              "encoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/encoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "a337305aee074c11c38374141cc9cbf96305eb7ee8607e1aed2c9ad5021f7a02"
+              },
+              "decoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/decoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "95bcca1480691409a07494d028d9e979aa547f0b7d9c32c63cb77325d3d97515"
+              },
+              "joiner": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/joiner-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "0880fd28c87830de51cb14a22986870a6e11cf66b9abc11fd66c40c6e50e772d"
+              }
+            },
+            "runtime": {
+              "sherpa_package_version": "2.0.1",
+              "sherpa_core_package_version": "2.0.1",
+              "python_onnxruntime_package_version": null,
+              "sherpa_native_onnxruntime_version": null,
+              "native_version_source": "sherpa_onnx.onnxruntime_version",
+              "status": "not_imported",
+              "reason": "선택 런타임을 아직 import하지 않았습니다."
+            },
+            "python": "3.13.5 (main, Jun 25 2025, 18:55:22) [GCC 14.2.0]",
+            "ort_spin": null,
+            "caption_display": null
+          },
+          "conditions": {
+            "pcm_sha256": "a52e88a57f3d824322353bc331532c44c446db7052fcc9f0966244956ef0d03c",
+            "ordered_sources_sha256": "736d6f05cebad3a878c03ab259d60ba432e71469b86980d7fd5ffe833be4b15b",
+            "manifest_sha256": "5ce3bb207fe98dd1f3aed33faea7de1dd0ceeb76a0dd9b7526e38f880c8ac068",
+            "warmup_sha256": "2258a049e8caef8e6aa484cb05811cb02928e8a4a90bff9e53357628ac2d8f15",
+            "warmup_passes": 2,
+            "audio_s": 255.6950625,
+            "source_count": 17,
+            "pacing": "unpaced",
+            "gap_s": 2.0,
+            "normalization": "ko_cer_v1"
+          },
+          "accuracy": {
+            "final": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 985,
+              "substitutions": 68,
+              "deletions": 141,
+              "insertions": 7,
+              "errors": 216,
+              "cer": 0.21928934010152284
+            },
+            "cases_scope": "전체 연속 전사의 정답 문자 좌표 정렬. 반복 구절의 귀속은 모호할 수 있음.",
+            "cases": [
+              {
+                "id": "fleurs-1441445080190694850",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 2,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-15781159791615063080",
+                "characters": 38,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 1,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-9215841188177323168",
+                "characters": 51,
+                "leading_deletions": 50,
+                "empty_aligned": false,
+                "deletions": 50,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-105_003_1490",
+                "characters": 42,
+                "leading_deletions": 6,
+                "empty_aligned": false,
+                "deletions": 25,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-121_003_0845",
+                "characters": 36,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 6,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-126_003_2938",
+                "characters": 37,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 16,
+                "substitutions": 4,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-149_003_0057",
+                "characters": 45,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 18,
+                "substitutions": 7,
+                "insertions": 1
+              },
+              {
+                "id": "fleurs-14865153534100575885",
+                "characters": 34,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 3,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-16212391279578882998",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 4,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-375683238417481119",
+                "characters": 27,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 14,
+                "insertions": 2
+              },
+              {
+                "id": "zeroth-105_003_0725",
+                "characters": 31,
+                "leading_deletions": 3,
+                "empty_aligned": false,
+                "deletions": 14,
+                "substitutions": 2,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01023",
+                "characters": 3,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01011",
+                "characters": 6,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 1,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-clean",
+                "characters": 12,
+                "leading_deletions": 5,
+                "empty_aligned": false,
+                "deletions": 11,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-quiet24",
+                "characters": 12,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s17f24f6-u0007-0084",
+                "characters": 210,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 2,
+                "substitutions": 4,
+                "insertions": 1
+              },
+              {
+                "id": "seoul-s27f32f2-u0355-0383",
+                "characters": 331,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 3,
+                "substitutions": 19,
+                "insertions": 3
+              }
+            ],
+            "typography": {
+              "scope": "어휘가 일치한 원음. 띄어쓰기는 내부, 구두점은 대응 좌표가 있는 문말까지 포함.",
+              "exact_sources": 1,
+              "eligible_spacing_positions": 2,
+              "eligible_punctuation_positions": 3,
+              "spaces": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "punctuation": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "native_live": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 985,
+              "substitutions": 68,
+              "deletions": 141,
+              "insertions": 7,
+              "errors": 216,
+              "cer": 0.21928934010152284
+            },
+            "formatted_body_preserved": true
+          },
+          "delays": null,
+          "stability": {
+            "normalization": "ko_cer_v1",
+            "displayed_updates": 408,
+            "normalized_revisions": 0,
+            "retracted_suffix_characters": 0,
+            "prefix_replay_revisions": 0,
+            "prefix_replay_retracted_characters": 0,
+            "within_call_revisions": 0,
+            "failed_results": 0,
+            "cancelled_results": 0,
+            "suppressed_prefix_tokens": 0,
+            "segments_with_display": 1,
+            "revised_segments": 0,
+            "prefix_replay_segments": 0,
+            "suppressed_prefix_jobs": 0,
+            "latest_completed_partial_vs_final": {
+              "paired_segments": 0,
+              "whole_partial_is_final_prefix": 0,
+              "partial_characters": 0,
+              "retained_prefix_characters": 0,
+              "retained_prefix_fraction": null
+            },
+            "finals_shorter_than4": 0,
+            "first4_to_final_consistent4_s": {
+              "n": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "scope": "같은 구간의 ko_cer_v1 공통 접두부 뒤 철회 문자수이며 편집 거리·부분 CER가 아님. 4자 보존은 자기 최종 전사 기준 후향 평가이며 정답·단어 음향·GUI 지연이 아님. 실패는 별도 집계하고 해당 구간의 성공 일치율에서 제외."
+          },
+          "resources": {
+            "elapsed_s": 54.57656706700004,
+            "rtf": 0.21344396146484074,
+            "cpu_s": 176.862501021,
+            "cpu_4core_pct": 81.01576854581089,
+            "cpu_scope": "Hybrid 부모 및 LIVE/REFINE 워커",
+            "rss_scope": "RSS sum of parent, LIVE and REFINE, shared pages may be counted more than once",
+            "rss_start_mib": 1391.875,
+            "rss_peak_mib": 1444.96875,
+            "rss_last_mib": 665.96875,
+            "temp_c": {
+              "n": 53,
+              "mean": 86.32547169811319,
+              "p50": 86.45,
+              "p95": 89.75,
+              "max": 89.75
+            },
+            "clock_mhz": {
+              "n": 53,
+              "mean": 1490.582634264152,
+              "p50": 1500.016128,
+              "p95": 1500.022656,
+              "max": 1500.022656
+            },
+            "thermal_limit_samples": 52,
+            "temp_warning_samples": 53,
+            "clock_cap_verified": true,
+            "operational_valid": true,
+            "controlled_temperature_admission": false
+          },
+          "decode": {
+            "n": 798,
+            "mean": 0.05150061165413928,
+            "p50": 0.042768260000002556,
+            "p95": 0.08296060199995736,
+            "max": 0.10170771200000672,
+            "p99": 0.09316034600010425
+          },
+          "decode_total_s": 41.09748810000315,
+          "hybrid_stages": {
+            "live": {
+              "decode_s": {
+                "n": 798,
+                "mean": 0.05150061165413928,
+                "p50": 0.042768260000002556,
+                "p95": 0.08296060199995736,
+                "max": 0.10170771200000672,
+                "p99": 0.09316034600010425
+              },
+              "decode_total_s": 41.09748810000315,
+              "cpu_s": 131.558222683,
+              "initialization_plus_warmup_s": 4.00550625599999
+            }
+          },
+          "drop_count": 0,
+          "pipeline_complete": true,
+          "planned_feeder_chunks": 25570,
+          "processed_feeder_chunks": 25570,
+          "failed_calls": 0,
+          "final_count": 1
+        },
+        "full": {
+          "status": "completed",
+          "run": "pilot-full-fast",
+          "archive": "results/optimization/hybrid-b9-20261201-02/rp5/pilot-full-fast",
+          "worker_sha256": "2bfab3f22dc4a6cb17e9e993ac553a64156d6f595d11a3005460219ac91d0e1c",
+          "source_commit": "9c858393a0f44139a4a84fed231b54edc1ff6fd4",
+          "upstream_commit": "e4f9eaa3c4573c52b87ddccea61baf4f1bec6985",
+          "driver_sha256": "91e2266ad7143422294a1cd62a136cb470810d80aadc8e642b070421e3912531",
+          "software": {
+            "config": {
+              "path": "/home/deepet/projects/hybrid-asr-b9-reference/config/default.yaml",
+              "sha256": "8dd40ed5ffd787229bbbd8b4e9a3683169e21c4392f72912226a259b56c0af16"
+            },
+            "config_model": {
+              "family": "hybrid-full",
+              "num_threads": 2
+            },
+            "model_files": {
+              "tokens": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/tokens.txt",
+                "sha256": "b4d64185f64bcd0ffc6ee2356a89143f2991cc33a9ad80d5415287c2030b4d37"
+              },
+              "encoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/encoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "a337305aee074c11c38374141cc9cbf96305eb7ee8607e1aed2c9ad5021f7a02"
+              },
+              "decoder": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/decoder-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "95bcca1480691409a07494d028d9e979aa547f0b7d9c32c63cb77325d3d97515"
+              },
+              "joiner": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/streaming_model/joiner-epoch-30-avg-9-with-averaged-model.int8.onnx",
+                "sha256": "0880fd28c87830de51cb14a22986870a6e11cf66b9abc11fd66c40c6e50e772d"
+              },
+              "refine/tokens.txt": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/refine_model/tokens.txt",
+                "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+              },
+              "refine/model.int8.onnx": {
+                "path": "/home/deepet/projects/hybrid-asr-b9-reference/models/refine_model/model.int8.onnx",
+                "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"
+              }
+            },
+            "runtime": {
+              "sherpa_package_version": "2.0.1",
+              "sherpa_core_package_version": "2.0.1",
+              "python_onnxruntime_package_version": null,
+              "sherpa_native_onnxruntime_version": null,
+              "native_version_source": "sherpa_onnx.onnxruntime_version",
+              "status": "not_imported",
+              "reason": "선택 런타임을 아직 import하지 않았습니다."
+            },
+            "python": "3.13.5 (main, Jun 25 2025, 18:55:22) [GCC 14.2.0]",
+            "ort_spin": null,
+            "caption_display": null
+          },
+          "conditions": {
+            "pcm_sha256": "a52e88a57f3d824322353bc331532c44c446db7052fcc9f0966244956ef0d03c",
+            "ordered_sources_sha256": "736d6f05cebad3a878c03ab259d60ba432e71469b86980d7fd5ffe833be4b15b",
+            "manifest_sha256": "5ce3bb207fe98dd1f3aed33faea7de1dd0ceeb76a0dd9b7526e38f880c8ac068",
+            "warmup_sha256": "2258a049e8caef8e6aa484cb05811cb02928e8a4a90bff9e53357628ac2d8f15",
+            "warmup_passes": 2,
+            "audio_s": 255.6950625,
+            "source_count": 17,
+            "pacing": "unpaced",
+            "gap_s": 2.0,
+            "normalization": "ko_cer_v1"
+          },
+          "accuracy": {
+            "final": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 985,
+              "substitutions": 21,
+              "deletions": 134,
+              "insertions": 4,
+              "errors": 159,
+              "cer": 0.16142131979695432
+            },
+            "cases_scope": "전체 연속 전사의 정답 문자 좌표 정렬. 반복 구절의 귀속은 모호할 수 있음.",
+            "cases": [
+              {
+                "id": "fleurs-1441445080190694850",
+                "characters": 35,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 1
+              },
+              {
+                "id": "fleurs-15781159791615063080",
+                "characters": 38,
+                "leading_deletions": 10,
+                "empty_aligned": false,
+                "deletions": 11,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-9215841188177323168",
+                "characters": 51,
+                "leading_deletions": 11,
+                "empty_aligned": false,
+                "deletions": 18,
+                "substitutions": 1,
+                "insertions": 1
+              },
+              {
+                "id": "zeroth-105_003_1490",
+                "characters": 42,
+                "leading_deletions": 1,
+                "empty_aligned": false,
+                "deletions": 6,
+                "substitutions": 2,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-121_003_0845",
+                "characters": 36,
+                "leading_deletions": 2,
+                "empty_aligned": false,
+                "deletions": 6,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-126_003_2938",
+                "characters": 37,
+                "leading_deletions": 1,
+                "empty_aligned": false,
+                "deletions": 3,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-149_003_0057",
+                "characters": 45,
+                "leading_deletions": 1,
+                "empty_aligned": false,
+                "deletions": 3,
+                "substitutions": 1,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-14865153534100575885",
+                "characters": 34,
+                "leading_deletions": 2,
+                "empty_aligned": false,
+                "deletions": 2,
+                "substitutions": 0,
+                "insertions": 1
+              },
+              {
+                "id": "fleurs-16212391279578882998",
+                "characters": 35,
+                "leading_deletions": 7,
+                "empty_aligned": false,
+                "deletions": 7,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "fleurs-375683238417481119",
+                "characters": 27,
+                "leading_deletions": 16,
+                "empty_aligned": false,
+                "deletions": 20,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "zeroth-105_003_0725",
+                "characters": 31,
+                "leading_deletions": 7,
+                "empty_aligned": false,
+                "deletions": 9,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01023",
+                "characters": 3,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 2,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01011",
+                "characters": 6,
+                "leading_deletions": 6,
+                "empty_aligned": true,
+                "deletions": 6,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-clean",
+                "characters": 12,
+                "leading_deletions": 1,
+                "empty_aligned": false,
+                "deletions": 1,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "kss-train-01000-quiet24",
+                "characters": 12,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 0,
+                "substitutions": 0,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s17f24f6-u0007-0084",
+                "characters": 210,
+                "leading_deletions": 9,
+                "empty_aligned": false,
+                "deletions": 26,
+                "substitutions": 4,
+                "insertions": 0
+              },
+              {
+                "id": "seoul-s27f32f2-u0355-0383",
+                "characters": 331,
+                "leading_deletions": 0,
+                "empty_aligned": false,
+                "deletions": 14,
+                "substitutions": 13,
+                "insertions": 1
+              }
+            ],
+            "typography": {
+              "scope": "어휘가 일치한 원음. 띄어쓰기는 내부, 구두점은 대응 좌표가 있는 문말까지 포함.",
+              "exact_sources": 1,
+              "eligible_spacing_positions": 11,
+              "eligible_punctuation_positions": 11,
+              "spaces": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "punctuation": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              }
+            },
+            "native_live": {
+              "normalization": "ko_cer_v1",
+              "reference_characters": 985,
+              "substitutions": 68,
+              "deletions": 141,
+              "insertions": 7,
+              "errors": 216,
+              "cer": 0.21928934010152284
+            },
+            "formatted_body_preserved": true
+          },
+          "delays": null,
+          "stability": {
+            "normalization": "ko_cer_v1",
+            "displayed_updates": 481,
+            "normalized_revisions": 55,
+            "retracted_suffix_characters": 1322,
+            "prefix_replay_revisions": 2,
+            "prefix_replay_retracted_characters": 7,
+            "within_call_revisions": 0,
+            "failed_results": 0,
+            "cancelled_results": 0,
+            "suppressed_prefix_tokens": 0,
+            "segments_with_display": 1,
+            "revised_segments": 1,
+            "prefix_replay_segments": 1,
+            "suppressed_prefix_jobs": 0,
+            "latest_completed_partial_vs_final": {
+              "paired_segments": 0,
+              "whole_partial_is_final_prefix": 0,
+              "partial_characters": 0,
+              "retained_prefix_characters": 0,
+              "retained_prefix_fraction": null
+            },
+            "finals_shorter_than4": 0,
+            "first4_to_final_consistent4_s": {
+              "n": 0,
+              "mean": null,
+              "p50": null,
+              "p95": null,
+              "max": null
+            },
+            "scope": "같은 구간의 ko_cer_v1 공통 접두부 뒤 철회 문자수이며 편집 거리·부분 CER가 아님. 4자 보존은 자기 최종 전사 기준 후향 평가이며 정답·단어 음향·GUI 지연이 아님. 실패는 별도 집계하고 해당 구간의 성공 일치율에서 제외."
+          },
+          "resources": {
+            "elapsed_s": 180.34968864200005,
+            "rtf": 0.7053311349803637,
+            "cpu_s": 550.3899232480001,
+            "cpu_4core_pct": 76.2948258176012,
+            "cpu_scope": "Hybrid 부모 및 LIVE/REFINE 워커",
+            "rss_scope": "RSS sum of parent, LIVE and REFINE, shared pages may be counted more than once",
+            "rss_start_mib": 2461.546875,
+            "rss_peak_mib": 2552.6875,
+            "rss_last_mib": 1778.234375,
+            "temp_c": {
+              "n": 176,
+              "mean": 88.28750000000004,
+              "p50": 88.65,
+              "p95": 90.3,
+              "max": 90.85
+            },
+            "clock_mhz": {
+              "n": 176,
+              "mean": 1386.3793090909078,
+              "p50": 1500.016128,
+              "p95": 1500.022656,
+              "max": 1500.022656
+            },
+            "thermal_limit_samples": 176,
+            "temp_warning_samples": 176,
+            "clock_cap_verified": true,
+            "operational_valid": true,
+            "controlled_temperature_admission": false
+          },
+          "decode": {
+            "n": 798,
+            "mean": 0.09066179653884808,
+            "p50": 0.085556982000071,
+            "p95": 0.1627776340001219,
+            "max": 0.20504733500001748,
+            "p99": 0.19079735400009668
+          },
+          "decode_total_s": 72.34811363800077,
+          "hybrid_stages": {
+            "live": {
+              "decode_s": {
+                "n": 798,
+                "mean": 0.09066179653884808,
+                "p50": 0.085556982000071,
+                "p95": 0.1627776340001219,
+                "max": 0.20504733500001748,
+                "p99": 0.19079735400009668
+              },
+              "decode_total_s": 72.34811363800077,
+              "cpu_s": 171.89479596900003,
+              "initialization_plus_warmup_s": 4.4837050309999995
+            },
+            "refine": {
+              "decode_s": {
+                "n": 86,
+                "mean": 2.083344210755809,
+                "p50": 2.0288636450000013,
+                "p95": 2.687361389999978,
+                "max": 2.904517217000148,
+                "p99": 2.904517217000148
+              },
+              "decode_total_s": 179.16760212499958,
+              "cpu_s": 308.633747031,
+              "initialization_plus_warmup_s": 3.4231779849999384
+            }
+          },
+          "drop_count": 0,
+          "pipeline_complete": true,
+          "planned_feeder_chunks": 25570,
+          "processed_feeder_chunks": 25570,
+          "failed_calls": 0,
+          "final_count": 1
+        }
+      },
+      "word_display_on_three_way_intersection": null
+    }
+  }
+}
