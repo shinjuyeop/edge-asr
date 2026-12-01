@@ -41,6 +41,8 @@ class Run:
             stamp = (stat.st_ino, stat.st_mtime_ns, stat.st_size) if stat else None
             if stamp is not None and stamp != self.stamp:
                 self.worker = read(worker)
+                # The viewer uses the timed event log. Old receipts duplicate every partial here.
+                self.worker.pop("results", None)
                 if self.worker.get("input_pacing") == "unpaced":
                     raise ValueError("청취에는 실제 1배속 자막 기록이 필요합니다.")
                 if self.worker.get("kind") not in {
@@ -248,6 +250,8 @@ class Library:
             samples, _ = load_manifest(self.root / value["manifest"], self.root)
             self.datasets[key] = (value, samples)
             for title, path in value.get("recordings", {}).items():
+                if not (self.root / path / "worker.json").is_file():
+                    continue
                 run = self.add(self.root / path)
                 self.run_labels[run.id] = {"title": title, "dataset": key}
             for sample in samples:

@@ -1,12 +1,14 @@
 const METRICS=[
   ['cer','문자 오류율','%',2,100],['substitutions','치환','자',0],['insertions','삽입','자',0],
-  ['deletions','삭제','자',0],['first_body','첫 본문 p95','초',3],['word_delay','단어 끝→표시 p95','초',3],
+  ['deletions','삭제','자',0],['first_body','원음별 첫 본문 p95','초',3],['track_first','트랙 첫 본문','초',3],
+  ['word_delay','단어 끝→표시 p95','초',3],['revision','자막 본문 수정','회',0],
   ['final_delay','원음 끝→확정 p95','초',3],['decode_p50','Decode p50','ms',2],['decode_p95','Decode p95','ms',2],
   ['decode_p99','Decode p99','ms',2],['rtf','고속 RTF','',3],['elapsed','공급·배출 시간','초',2],
   ['cpu','4코어 CPU','%',2],['rss','최대 RSS','MiB',1],['temperature','최고 온도','°C',1],['clock','평균 ARM 클럭','MHz',0],
 ];
 const CONDITION_NAMES={pcm:'연결 PCM',sources:'원음 순서·정답·좌표',pacing:'공급 모드',
-  gap_s:'파일 사이 무음',cpu_max_khz:'CPU 상한',normalization:'CER 정규화'};
+  gap_s:'파일 사이 무음',cpu_max_khz:'CPU 상한',normalization:'CER 정규화',
+  warmup_pcm:'워밍업 PCM',warmup_passes:'워밍업 호출 수'};
 const STATUS={completed:'완료',failed:'실패',interrupted:'중단',summary:'요약 전용',unavailable:'원시 없음',unindexed:'색인 대기',
   preparing:'준비 중',ready:'준비',replaying:'실행 중'};
 const MODE={realtime:'실제 1배속',unpaced:'고속'};
@@ -102,7 +104,7 @@ export function studio(listener, browser=globalThis) {
       const tr=tag('tr');
       const name=tag('td');name.append(tag('strong',title(row)),tag('small',`${row.stage||''} ${datasetName(row.dataset)}`));
       tr.append(name);
-      cell(tr,[row.model,row.quantization,MODE[row.mode],row.conditions.cpu_max_khz?`${row.conditions.cpu_max_khz/1e6}GHz`:''].filter(Boolean).join(' · ')||'—');
+      cell(tr,[row.role,row.model,row.quantization,MODE[row.mode],row.conditions.cpu_max_khz?`${row.conditions.cpu_max_khz/1e6}GHz`:''].filter(Boolean).join(' · ')||'—');
       const cer=row.metrics.cer?.value;
       cell(tr,cer==null?'—':`${number(cer*100)}%`);
       const state=tag('td',status(row),'studio-status');state.dataset.state=row.status;tr.append(state);
@@ -135,8 +137,15 @@ export function studio(listener, browser=globalThis) {
     const detail=await detailFor(row,section);
     if(!detail||detailId!==row.id)return;
     const lines=Object.entries(row.conditions).filter(([,value])=>value!=null);
+    const models=Object.entries(detail.model_files||{}).map(([name,value])=>[
+      name,[value.sha256,value.path].filter(Boolean).join(' · '),
+    ]);
+    const settings=Object.entries(detail.model_settings||{}).map(([key,value])=>[key,
+      typeof value==='object'?JSON.stringify(value):value]);
     const info=tag('details');info.append(tag('summary','측정 조건·해시'));
-    const list=tag('dl');for(const [key,value] of [...lines,['source',row.source_commit],['worker_sha256',detail.worker_sha256]]){
+    const list=tag('dl');for(const [key,value] of [...lines,
+      ['커밋',row.source_commit],['worker SHA-256',detail.worker_sha256],['운영 가드',detail.guard?.status],
+      ['NPU',row.npu],...settings,...models]){
       if(value==null)continue;
       list.append(tag('dt',CONDITION_NAMES[key]||key),tag('dd',String(value)));
     }
@@ -183,7 +192,7 @@ export function studio(listener, browser=globalThis) {
   async function detailFor(row,section){
     try{return await detail(row.id);}catch(error){section.append(tag('p',error.message,'help'));return null;}
   }
-  function chart(host,label,runSeries){
+  function chart(host,label,runSeries,xUnit='초'){
     const available=runSeries.filter(row=>row.values.length);
     if(!available.length)return;
     const figure=tag('figure',null,'studio-chart');
@@ -192,7 +201,7 @@ export function studio(listener, browser=globalThis) {
     canvas.setAttribute('aria-label',label);canvas.setAttribute('role','img');figure.append(canvas);
     const ctx=canvas.getContext('2d'),colors=['#21645b','#405267','#8e653f'];
     const values=available.flatMap(x=>x.values);
-    const maxX=Math.max(...values.map(r=>r[0]),1),rawLo=Math.min(...values.map(r=>r[1])),
+    const maxX=xUnit==='%'?100:Math.max(...values.map(r=>r[0]),1),rawLo=Math.min(...values.map(r=>r[1])),
       rawHi=Math.max(...values.map(r=>r[1])),span=Math.max(rawHi-rawLo,1),lo=rawLo-span*.08,hi=rawHi+span*.08;
     const X=x=>52+x/maxX*694,Y=y=>12+(hi-y)/Math.max(hi-lo,1)*148;
     ctx.font='12px monospace';ctx.strokeStyle='#dce2e4';ctx.fillStyle='#5d6a70';
@@ -201,11 +210,12 @@ export function studio(listener, browser=globalThis) {
       ctx.beginPath();ctx.moveTo(52,Y(v));ctx.lineTo(746,Y(v));ctx.stroke();
       ctx.fillText(number(v,1),3,Y(v)+4);
     }
-    ctx.fillText('0초',52,184);ctx.fillText(`${number(maxX,0)}초`,690,184);
+    ctx.fillText(`0${xUnit}`,52,184);ctx.fillText(`${number(maxX,0)}${xUnit}`,690,184);
     const legend=tag('div',null,'chart-legend');
     available.forEach((series,index)=>{
       ctx.strokeStyle=colors[index];ctx.lineWidth=2;
       ctx.beginPath();series.values.forEach((val,i)=>i?ctx.lineTo(X(val[0]),Y(val[1])):ctx.moveTo(X(val[0]),Y(val[1])));ctx.stroke();
+      if(series.values.length===1){const [x,y]=series.values[0];ctx.fillStyle=colors[index];ctx.fillRect(X(x)-2,Y(y)-2,4,4);}
       const entry=tag('span',series.name);entry.style.setProperty('--series-color',colors[index]);legend.append(entry);
     });
     figure.append(legend);host.append(figure);
@@ -252,6 +262,19 @@ export function studio(listener, browser=globalThis) {
       for(const [name,field,col] of [['CPU 온도 (°C)','thermal',1],['ARM 실클럭 (MHz)','thermal',2],['RSS (MiB)','rss',1]]){
         chart(charts,name,details.map((row,i)=>({name:title(selected[i]),
           values:(row[field]||[]).filter(p=>Number.isFinite(p[col])).map(p=>[p[0],p[col]])})));
+      }
+      chart(charts,'CPU 관측 시계열 (4코어 %)',details.map((row,i)=>({
+        name:[title(selected[i]),row.cpu_scope].filter(Boolean).join(' · '),values:row.cpu||[],
+      })));
+      chart(charts,'구간별 Decode p95 (ms · 5분 구간 시작)',details.map((row,i)=>({
+        name:title(selected[i]),values:Object.entries(row.decode_windows||{})
+          .filter(([,point])=>Number.isFinite(point.p95)).map(([time,point])=>[Number(time),point.p95*1000]),
+      })));
+      for(const [label,key] of [['첫 본문','first'],['단어 끝→표시','word'],['원음 끝→확정','final']]){
+        chart(charts,`${label} 누적 분포 (초 · 실행별 표본)`,details.map((row,i)=>({
+          name:`${title(selected[i])} · n=${row[`${key}_percentiles`]?.n??0}`,
+          values:row[`${key}_distribution`]||[],
+        })),'%');
       }
     }catch(error){showError(error);}
   }

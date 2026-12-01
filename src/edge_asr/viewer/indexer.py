@@ -8,8 +8,9 @@ import tomllib
 from pathlib import Path
 
 from edge_asr.artifacts import digest, read_jsonl, write_json
-from edge_asr.metrics import character_errors, distribution
-from edge_asr.viewer.analysis import source_metrics
+from edge_asr.captions.stability import summarize as caption_stability
+from edge_asr.metrics import character_errors, distribution, normalize
+from edge_asr.viewer.analysis import source_metrics, visible
 from edge_asr.viewer.boundary_errors import aligned_edits, word_display_delays
 from edge_asr.viewer.onsets import annotated_words
 
@@ -19,6 +20,7 @@ SCOPES = {
     "insertions": "ko_cer_v1 · 전체 연결 확정",
     "deletions": "ko_cer_v1 · 전체 연결 확정",
     "first_body": "파일 시작 → 유일 귀속 본문 발행",
+    "track_first": "전체 트랙 시작 → 첫 본문 발행",
     "final_delay": "파일 끝 → 유일 귀속 원본 확정",
     "word_delay": "주석 공통 단어 끝 → 본문 발행",
     "decode_p50": "native decode 호출",
@@ -30,6 +32,7 @@ SCOPES = {
     "rss": "재생 주 프로세스 관측 최대 RSS",
     "temperature": "공급·배출 중 1Hz 최대 온도",
     "clock": "공급·배출 중 실제 ARM 클럭 평균",
+    "revision": "같은 구간의 정규화 부분 자막 수정",
 }
 
 
@@ -57,17 +60,39 @@ def reduce_series(rows, limit=180):
     return [rows[round(i * (len(rows) - 1) / (limit - 1))] for i in range(limit)]
 
 
+def cpu_series(points):
+    """4코어 전체의 사용 비율. 관측 프로세스나 스레드가 종료된 표본의 차분은 생략한다."""
+    return reduce_series(
+        [
+            [round(after, 3), 25 * sum(new[k] - old[k] for k in old) / (after - before)]
+            for (before, old), (after, new) in zip(points, points[1:])
+            if after > before and old.keys() <= new.keys()
+        ]
+    )
+
+
+def cumulative_distribution(values):
+    values = sorted(values)
+    return reduce_series([[100 * i / len(values), v] for i, v in enumerate(values, 1)], limit=101)
+
+
 def evidence(run, entry, annotation=None):
     path = run / "worker.json"
     receipt = read(path)
     if receipt is None:
         return {**entry, "status": "unavailable", "metrics": {}, "conditions": {}}, {}
+    guard = read(run / "execution.json", {}) or {}
     stats = receipt.get("telemetry") or {}
     environment = receipt.get("environment") or {}
     model = receipt.get("config", {}).get("model", {})
     score = receipt.get("final_transcript_score") or {}
     settings = receipt.get("settings", {})
+    warmup = receipt.get("warmup_input") or {}
     audio, sources = receipt.get("audio") or {}, receipt.get("sources") or []
+    if not score and entry.get("stage") == "B9" and receipt.get("status") == "completed":
+        score = character_errors(
+            " ".join(s["reference"] for s in sources), receipt.get("hypothesis") or ""
+        )
     kind = receipt.get("kind")
     mode = receipt.get("input_pacing")
     if mode is None and kind in {"qwen3_paced_partial_replay", "transducer_paced_replay"}:
@@ -98,28 +123,68 @@ def evidence(run, entry, annotation=None):
         ]
         for r in heat
     ]
-    details = {"thermal": reduce_series(therm_series), "sources": [], "rss": []}
+    details = {"thermal": reduce_series(therm_series), "sources": [], "rss": [], "cpu": []}
     for samp in session.get("resources", {}).get("rss_samples", []):
         if elapsed and t0 <= samp["monotonic_s"] <= t0 + elapsed:
             details["rss"].append([round(samp["monotonic_s"] - t0, 3), samp["rss_mib"]])
     if kind == "hybrid_paced_replay" and t0 and (run / "process-resources.jsonl").is_file():
-        details["rss"] = [
-            [
-                round(r["at_ns"] / 1e9 - t0, 3),
-                sum(s["sample"]["rss_mib"] for s in r["roles"].values() if s["sample"]),
-            ]
-            for r in read_jsonl(run / "process-resources.jsonl")
-            if t0 <= r["at_ns"] / 1e9 <= t0 + elapsed
+        observations = [
+            (row["at_ns"] / 1e9 - t0, row["roles"])
+            for row in read_jsonl(run / "process-resources.jsonl")
+            if elapsed and t0 <= row["at_ns"] / 1e9 <= t0 + elapsed
         ]
+        details["rss"] = [
+            [round(at, 3), sum(s["sample"]["rss_mib"] for s in roles.values() if s["sample"])]
+            for at, roles in observations
+        ]
+        details["cpu"] = cpu_series(
+            [
+                (at, {r: s["sample"]["cpu_s"] for r, s in roles.items() if s["sample"]})
+                for at, roles in observations
+            ]
+        )
+    elif elapsed and (run / "threads.jsonl").is_file():
+        details["cpu"] = cpu_series(
+            [
+                (
+                    row["at_monotonic_s"] - t0,
+                    {
+                        (tid, s["start_ticks"]): s["cpu_ticks"] / row["clock_ticks_per_second"]
+                        for tid, s in row["threads"].items()
+                    },
+                )
+                for row in read_jsonl(run / "threads.jsonl")
+                if t0 <= row["at_monotonic_s"] <= t0 + elapsed and row.get("clock_ticks_per_second")
+            ]
+        )
+    details["cpu_scope"] = (
+        "Hybrid 전체 워커" if kind == "hybrid_paced_replay" else "Edge 주 작업자의 관측 스레드"
+    )
     details["rss"] = reduce_series(details["rss"])
     detail_scope = receipt.get("caption_scope", "원음별 유일 귀속 확정")
     word = None
+    track_first = None
+    stability = receipt.get("caption_stability") or {}
     if (
         (run / "jobs.jsonl").is_file()
         and mode == "realtime"
         and receipt.get("status") == "completed"
     ):
         events = read_jsonl(run / "jobs.jsonl")
+        track_first = min(
+            (
+                e["published_s"]
+                for e in events
+                if visible(e)
+                and normalize(e["hypothesis"])
+                and e.get("display_phase") != "terminal"
+            ),
+            default=None,
+        )
+        if not stability and kind == "hybrid_paced_replay":
+            stability = caption_stability(
+                row for row in events if row.get("display_phase") != "terminal"
+            )
         if annotation:
             try:
                 words = annotated_words(annotation, sources, 16000)
@@ -160,6 +225,12 @@ def evidence(run, entry, annotation=None):
     }
     metrics.update(
         first_body=metric("first_body", first["p95"], first["n"]),
+        track_first=metric("track_first", track_first, 1 if track_first is not None else 0),
+        revision=metric(
+            "revision",
+            stability.get("normalized_revisions"),
+            scope="누적 트랙 자막 수정" if kind == "hybrid_paced_replay" else SCOPES["revision"],
+        ),
         final_delay=metric("final_delay", finals["p95"], finals["n"]),
         rtf=metric(
             "rtf",
@@ -183,18 +254,36 @@ def evidence(run, entry, annotation=None):
             decode.get("n"),
         )
     if word:
-        delay = word["first_visible_word_end_delay_s"]
+        values = [r["delay_s"] for r in word["observations"]]
+        delay = distribution(values, include_p99=True)
         keys = sorted(
             (r["source"], r["word_index"], r["audio_end_frame"]) for r in word["observations"]
         )
         metrics["word_delay"] = metric(
             "word_delay", delay["p95"], delay["n"], "단어 주석 · 해당 실행의 일치어 끝 → 표시"
         ) | {"sample_key": hashlib.sha256(repr(keys).encode()).hexdigest()}
+        details["word_distribution"] = cumulative_distribution(values)
+        details["word_percentiles"] = delay
+    first_values = [r["first_s"] for r in detail if r["first_s"] is not None]
+    final_values = [
+        r["file_end_s"] for r in detail if r["file_end_s"] is not None and not r["ambiguous"]
+    ]
     details.update(
         source_scope=detail_scope,
         model_files=receipt.get("model_files", {}),
         worker_sha256=digest(path),
+        config=receipt.get("config_file") or receipt.get("config_sha256"),
+        model_settings=model,
+        guard={
+            key: guard[key]
+            for key in ("status", "limit_verified", "evaluation_scope")
+            if key in guard
+        },
         decode_windows=receipt.get("partial_scheduler", {}).get("decode_5min_s"),
+        first_distribution=cumulative_distribution(first_values),
+        first_percentiles=distribution(first_values, include_p99=True),
+        final_distribution=cumulative_distribution(final_values),
+        final_percentiles=distribution(final_values, include_p99=True),
     )
     return {
         **entry,
@@ -202,6 +291,12 @@ def evidence(run, entry, annotation=None):
         "kind": kind,
         "mode": mode,
         "model": model.get("family"),
+        "role": entry.get("role")
+        or (
+            "운영"
+            if "운영" in entry.get("title", "") or "Edge ASR V1" in entry.get("title", "")
+            else "비교"
+        ),
         "threads": model.get("num_threads"),
         "quantization": model.get("quantization")
         or ("INT8" if model.get("family", "").startswith(("zipformer", "hybrid")) else None),
@@ -218,6 +313,10 @@ def evidence(run, entry, annotation=None):
             "gap_s": settings.get("gap_s"),
             "cpu_max_khz": entry.get("cpu_max_khz") or settings.get("cpu_max_khz"),
             "normalization": score.get("normalization"),
+            "warmup_pcm": warmup.get("pcm_sha256") or warmup.get("payload_float32_sha256"),
+            "warmup_passes": warmup.get("passes")
+            or (len(receipt["warmup"]) if receipt.get("warmup") else None)
+            or (1 if kind == "hybrid_paced_replay" else None),
         },
         "metrics": metrics,
     }, details
@@ -232,6 +331,13 @@ def compare(baseline, candidates):
             if baseline["conditions"].get(key) is None
             or baseline["conditions"].get(key) != candidate["conditions"].get(key)
         ]
+        mismatch.extend(
+            key
+            for key in ("warmup_pcm", "warmup_passes")
+            if baseline["conditions"].get(key) is not None
+            and candidate["conditions"].get(key) is not None
+            and baseline["conditions"][key] != candidate["conditions"][key]
+        )
         deltas, metric_limits = {}, {}
         for key, old in baseline["metrics"].items():
             new = candidate["metrics"].get(key, {})

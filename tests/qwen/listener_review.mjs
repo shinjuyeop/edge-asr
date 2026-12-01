@@ -1,11 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createListener, runConditions} from '../../src/edge_asr/viewer/web/listener.mjs';
+import {createListener, runConditions, synchronizedAudio} from '../../src/edge_asr/viewer/web/listener.mjs';
 import {sourceReview, reviewTranscript} from '../../src/edge_asr/viewer/web/review.mjs';
 import {captionPresentation, continuousCaption} from '../../src/edge_asr/viewer/web/captions.mjs';
 const sources=[{id:'a',start:0,end:32000,reference:'첫 문장'},{id:'b',start:32000,end:64000,reference:'다음 문장'}];
 const event=(job,start,end,at,text,extra={})=>({job_id:job,segment_id:job,start_frame:start,end_frame:end,published_s:at,hypothesis:text,type:'result',kind:'final',status:'success',displayed:true,...extra});
 const events=[event(0,0,16000,1.5,'첫'),event(1,16000,32000,3.2,'문장',{displayed:false}),event(2,32000,64000,4.5,'다음 문장')];
+
+test('synchronized playback requires identical PCM and source coordinates on paced runs',()=>{
+ const state={
+  terminal:true,complete_input:true,audio:{sha256:'wave',frames:64000},
+  input_pacing:'realtime',sources:sources.map(s=>({...s,audio_sha256:s.id})),
+ };
+ assert.equal(synchronizedAudio(state,{...state,kind:'hybrid_paced_replay'}),true);
+ assert.equal(synchronizedAudio(state,{...state,input_pacing:'unpaced'}),false);
+ assert.equal(synchronizedAudio(state,{...state,audio:{...state.audio,sha256:'other'}}),false);
+ assert.equal(synchronizedAudio(state,{...state,sources:[...state.sources].reverse()}),false);
+ assert.equal(synchronizedAudio(state,{...state,complete_input:false}),false);
+});
 
 test('decorated final becomes available only at its own clock and never replaces another revision',()=>{
  const raw=event(8,0,32000,2,'확정문장입니다',{revision:3});

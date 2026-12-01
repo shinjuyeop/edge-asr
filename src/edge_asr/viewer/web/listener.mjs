@@ -343,8 +343,9 @@ export function createListener(browser=globalThis) {
       lastEventKey=eventKey;$('hypothesis').textContent=(continuous&&e?continuous.text||'[빈 확정 전사]':null)||(e?.status==='failed'?'이 구간의 전사에 실패했습니다.':e?.hypothesis||(isLive()?'입력이 시작되면 자막이 표시됩니다.':'재생하면 자막이 표시됩니다.'));$('hypothesis').classList.toggle('muted',!e?.hypothesis);
       $('captionState').textContent=e?e.status==='failed'?'실패':e.type==='token'?'생성 중':phaseTitle(e):'대기';
       $('captionState').dataset.state=e?e.status==='failed'?'failed':e.type==='result'&&e.kind==='final'?'final':'partial':'waiting';
-      const matches=e?sources.filter(s=>e.start_frame<s.end&&e.end_frame>s.start):[];
-      $('captionTarget').textContent=e?`${isMic()?'발화 구간 '+(e.segment_id+1):'원음 '+(matches.map(s=>sources.indexOf(s)+1).join('·')||'—')} · 처리 ${e.start_frame/16000>=0?(e.start_frame/16000).toFixed(2):'—'}–${(e.end_frame/16000).toFixed(2)}초 · ${e.display_published_s!=null?'후처리':'RP5'} 발행 +${(e.display_published_s??e.published_s).toFixed(2)}초`:'';
+      const matches=e&&!isHybrid(run)?sources.filter(s=>e.start_frame<s.end&&e.end_frame>s.start):[];
+      const captionScope=isHybrid(run)?'누적 자막':isMic()?'발화 구간 '+(e?.segment_id+1):'원음 '+(matches.map(s=>sources.indexOf(s)+1).join('·')||'—');
+      $('captionTarget').textContent=e?`${captionScope} · 처리 ${e.start_frame/16000>=0?(e.start_frame/16000).toFixed(2):'—'}–${(e.end_frame/16000).toFixed(2)}초 · ${e.display_published_s!=null?'후처리':'RP5'} 발행 +${(e.display_published_s??e.published_s).toFixed(2)}초`:'';
     }
     const finals=finalRecords(timeline,horizon);
     const finalKey=finals.map(row=>`${row.job_id}:${row.display_published_s??''}`).join(',');
@@ -370,7 +371,7 @@ export function createListener(browser=globalThis) {
     const heard=source?shown.filter(r=>r.hypothesis&&r.status!=='failed'&&r.start_frame<source.end&&r.end_frame>source.start&&sources.filter(s=>r.start_frame<s.end&&r.end_frame>s.start).length===1):[];
     const first=heard.find(r=>r.hypothesis.trim()),four=heard.find(r=>Array.from(r.hypothesis).filter(c=>/[\p{L}\p{N}]/u.test(c)).length>=4);
     $('sourceTiming').textContent=source?`이 ${isMic()?'발화 구간':'원음'} · 첫 표시 ${sec(first?first.published_s-source.start/16000:null)} · 4자 ${sec(four?four.published_s-source.start/16000:null)}${mode==='live'?' · 현재 관측':''}`:'';
-    const targets=e?sources.filter(s=>e.start_frame<s.end&&e.end_frame>s.start):[];
+    const targets=e&&!isHybrid(run)?sources.filter(s=>e.start_frame<s.end&&e.end_frame>s.start):[];
     const late=!(reviewing()&&reviewDone)&&targets.length>0&&!(targets.length===1&&targets[0]===source);
     $('lateReference').hidden=!late||isMic();$('targetReference').textContent=late?targets.map(s=>s.reference).join(' / '):'';
   }
@@ -506,7 +507,7 @@ export function createListener(browser=globalThis) {
   $('replayStyle').onchange=()=>{if(!buffer)return;if(isHybrid(run)||isHybrid(peer))$('replayStyle').value='continuous';const index=Math.max(0,currentSource);stopAudio();if(reviewing())selectReview(index);else{review=null;reviewDone=false;$('play').textContent='재생';$('seek').min=0;$('seek').max=playbackEnd();lastEventKey='';renderCaption(position);updateControls();}};
   $('nextSource').onclick=action(async()=>{if(!review||review.index+1>=run.sources.length)return;await audioContext().resume();selectReview(review.index+1);playAudio(position);});
   $('rewind').onclick=()=>{if(reviewing()&&review){selectReview(review.index);return;}stopAudio();position=0;lastEventKey='';renderCaption(0);$('play').textContent='재생';};
-  $('seek').oninput=()=>{if(mode!=='replay')return;const was=playing;stopAudio();position=Number($('seek').value);reviewDone=false;lastEventKey='';if(was)playAudio(position);else $('play').textContent='재생';renderCaption(position);};
+  $('seek').oninput=()=>{if(mode!=='replay')return;const was=playing;stopAudio();position=Number($('seek').value);reviewDone=false;lastEventKey='';if(was)playAudio(position);else $('play').textContent='재생';$('clockText').textContent=`${clock(Math.min(position,buffer?.duration||0))} / ${clock(buffer?.duration||0)}`;renderCaption(position);drawWave();};
   $('volume').oninput=()=>{if(gain)gain.gain.value=Number($('volume').value);};$('sort').onchange=renderTable;
   $('download').onclick=()=>{const blob=new Blob([JSON.stringify({run:run?.id,mode,userAgent:navigator.userAgent,audioOutputLatency:context?.outputLatency??null,scope:'브라우저 수신, DOM 텍스트 적용 및 재생 추정 시각. 물리 화면·음향 출력 미측정.',observations},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`listener-${run?.id||'session'}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
   window.addEventListener('resize',drawWave);
