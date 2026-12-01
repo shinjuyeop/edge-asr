@@ -30,11 +30,12 @@ gap=2
 case "$suite" in
   paired) manifest=results/optimization/zipformer-b5-2-20261201-01/inputs/paced.jsonl ;;
   onset) manifest=results/optimization/zipformer-b6a-20261130-01/onset-audit.jsonl ;;
-  smoke|text|natural-extra|pilot|seoul8|reading4|holdout-fixed) manifest=$e0/$suite.jsonl ;;
+  smoke|text|natural-extra|pilot|seoul8|reading4) manifest=$e0/$suite.jsonl ;;
+  holdout-seoul|holdout-cv) manifest=$e0/holdout-fixed.jsonl ;;
   long30|stress) manifest=$e0/$suite.jsonl; gap=0 ;;
   *) exit 2 ;;
 esac
-if [[ "$suite" == holdout-fixed || "$suite" == long30 || "$suite" == stress ]]; then
+if [[ "$suite" == holdout-* || "$suite" == long30 || "$suite" == stress ]]; then
   "$py" -B - "$cap" "$format" "$mode" "$config" "$manifest" "$runtime" <<'PY'
 import hashlib
 import sys
@@ -57,6 +58,30 @@ if (
 ):
     raise ValueError("동결한 B8의 클럭·프로필·후처리·PCM 목록과 다릅니다.")
 PY
+fi
+if [[ "$suite" == holdout-* ]]; then
+  [[ $mode == paced ]]
+  mkdir -p "$out/inputs"
+  group="$out/inputs/$suite.jsonl"
+  "$py" -B - "$manifest" "$group" "$suite" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+source, target = map(Path, sys.argv[1:3])
+seoul = sys.argv[3] == "holdout-seoul"
+lines = source.read_text().splitlines(keepends=True)
+rows = [row for row in lines if json.loads(row)["id"].startswith("seoul-") == seoul]
+assert len(lines) == 49 and len(rows) == (13 if seoul else 36)
+text = "".join(rows)
+if target.exists():
+    if target.read_text() != text:
+        raise ValueError("기존 L4 그룹 목록의 내용이 다릅니다.")
+else:
+    with target.open("x") as log:
+        log.write(text)
+PY
+  manifest=$group
 fi
 export B5_OUT=$out B5_CPU_MAX_KHZ=$cap
 mkdir -p "$out"

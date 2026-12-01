@@ -1,6 +1,7 @@
 """공통 자막 이벤트로 상태 유지형 Transducer의 청크·endpoint를 기록한다."""
 
 import time
+from collections import defaultdict
 
 from edge_asr.metrics import distribution
 
@@ -17,6 +18,7 @@ class TransducerSession:
         self.position = self.segment_start = self.segment_id = 0
         self.text = ""
         self.chunks = []
+        self.decode_windows = defaultdict(list)
         self.empty_endpoints = 0
         self.event_id = 0
 
@@ -48,13 +50,20 @@ class TransducerSession:
             "decode_steps": len(self.chunks),
             "decode_wall_s": sum(self.chunks),
             "decode_step_s": distribution(self.chunks, include_p99=True),
+            "decode_5min_s": {
+                window: distribution(values, include_p99=True)
+                for window, values in self.decode_windows.items()
+            },
             "empty_endpoints": self.empty_endpoints,
         }
 
     def _decode(self, decode, stream):
         start = time.perf_counter()
         decode(stream)
-        self.chunks.append(time.perf_counter() - start)
+        elapsed = time.perf_counter() - start
+        self.chunks.append(elapsed)
+        window_start_s = max(0, self.position - 1) // (300 * 16000) * 300
+        self.decode_windows[window_start_s].append(elapsed)
 
     def _publish(self, kind, text, begin, elapsed, *, empty_end=None):
         identifier = self.event_id

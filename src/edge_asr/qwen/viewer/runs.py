@@ -381,6 +381,20 @@ class Library:
                     raise ValueError("다른 청취 서버의 평가가 실행 중입니다.") from None
                 profile = self.profiles[profile_id]
                 worker_prefix = hailo_worker_prefix(self.root, profile)
+                cpu_cap = profile.get("cpu_max_khz")
+                if cpu_cap is not None and (
+                    type(cpu_cap) is not int
+                    or cpu_cap not in {1500000, 1800000, 2100000, 2400000}
+                    or microphone is not None
+                    or profile["config"]
+                    not in {
+                        "configs/zipformer/cpu-efficient.toml",
+                        "configs/zipformer/cpu-efficient-blank025.toml",
+                    }
+                ):
+                    raise ValueError(
+                        "CPU 상한은 지원하는 Zipformer CPU Efficient WAV에만 적용합니다."
+                    )
                 gap_s = None
                 if dataset is None:
                     samples, _ = load_manifest(self.root / profile["manifest"], self.root)
@@ -462,13 +476,23 @@ class Library:
                     "--output",
                     str(output),
                     "--timeout-s",
-                    "1800",
+                    "2100" if cpu_cap is not None else "1800",
                     "--temperature-policy",
                     "operational",
                     "--skip-temperature-admission",
                     "--",
                     *worker,
                 ]
+                if cpu_cap is not None:
+                    command = [
+                        "env",
+                        f"B5_CPU_MAX_KHZ={cpu_cap}",
+                        f"B5_OUT={self.cache}",
+                        "bash",
+                        str(self.root / "experiments/zipformer_b5_1/run.sh"),
+                        "guarded",
+                        *command,
+                    ]
                 write_json(
                     inputs / "launch.json",
                     {
