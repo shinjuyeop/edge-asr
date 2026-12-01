@@ -71,7 +71,9 @@ def load_evaluation_config(path: str | Path) -> dict:
     if family == "nemotron":
         model_keys.add("language")
     if family == "zipformer":
-        model_keys.update(("decoding_method", "max_active_paths", "blank_penalty"))
+        model_keys.update(
+            ("decoding_method", "max_active_paths", "blank_penalty", "cpu_provider_config")
+        )
     if family == "whisper":
         model_keys = {"family", "path", "num_threads", "tokens", "encoder", "decoder", "language"}
     if family in {"qwen3_asr", "qwen3_gguf"}:
@@ -183,6 +185,11 @@ def load_evaluation_config(path: str | Path) -> dict:
         ):
             raise ValueError("model.endpoint_silence_s는 0.2~5초의 유한한 수여야 합니다.")
         if family == "zipformer":
+            provider_config = config["model"].get("cpu_provider_config")
+            if provider_config is not None and (
+                not isinstance(provider_config, str) or not provider_config.strip()
+            ):
+                raise ValueError("model.cpu_provider_config는 ORT CPU 옵션 파일 경로여야 합니다.")
             method = config["model"].get("decoding_method", "greedy_search")
             if method not in ("greedy_search", "modified_beam_search"):
                 raise ValueError(

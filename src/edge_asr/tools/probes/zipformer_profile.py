@@ -11,7 +11,7 @@ from pathlib import Path
 from edge_asr.adapters import create_adapter
 from edge_asr.artifacts import digest, write_event, write_json
 from edge_asr.config import load_evaluation_config
-from edge_asr.dataset import float_digest, prepare_track
+from edge_asr.dataset import Audio, float_digest, prepare_track
 from edge_asr.qwen.profiling import NativeTrace
 from edge_asr.qwen.realtime.transducer import TransducerSession
 from edge_asr.resources import measure_process, process_sample
@@ -113,6 +113,10 @@ def profile(args):
     if config["model"]["family"] != "zipformer":
         raise ValueError("Zipformer 프로필만 지원합니다.")
     audio, _, manifest_sha = prepare_track(root, args.manifest, gap_s=args.gap_s)
+    warmup = None
+    if args.warmup_s:
+        samples = audio.samples[: round(args.warmup_s * audio.sample_rate_hz)]
+        warmup = Audio(samples, audio.sample_rate_hz, float_digest(samples))
     if args.seconds is not None:
         del audio.samples[round(args.seconds * audio.sample_rate_hz) :]
     hook = NativeTrace(args.ort_hook) if args.ort_hook else None
@@ -130,6 +134,8 @@ def profile(args):
             raise RuntimeError("Encoder·Predictor·Joiner ORT 세션 마스크가 다릅니다.")
         runtime = runtime_info()
         adapter_model = {name: digest(path) for name, path in adapter.model_files.items()}
+        if warmup is not None:
+            adapter.transcribe(warmup)
         with (args.output / "steps.jsonl").open("x") as steps:
             events = (args.output / "jobs.jsonl").open("x") if args.retain_events else None
 
@@ -180,6 +186,8 @@ def profile(args):
                 "model_sha256": adapter_model,
                 "pcm_sha256": float_digest(audio.samples),
                 "frames": len(audio.samples),
+                "warmup_frames": len(warmup.samples) if warmup is not None else 0,
+                "warmup_pcm_sha256": warmup.sha256 if warmup is not None else None,
                 "grouped_ort_calls": bool(hook),
                 "op_profile": bool(os.environ.get("EDGE_ASR_ORT_NODE_PROFILE_PREFIX")),
                 "retained_events": args.retain_events,
@@ -203,10 +211,13 @@ def main():
     for name in ("config", "manifest", "output"):
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--seconds", type=float)
+    parser.add_argument("--warmup-s", type=float, default=0)
     parser.add_argument("--gap-s", type=float, default=0)
     parser.add_argument("--retain-events", action="store_true")
     parser.add_argument("--ort-hook", type=Path)
     args = parser.parse_args()
     if args.seconds is not None and not args.seconds >= 0.1:
         parser.error("--seconds는 0.1초 이상이 필요합니다.")
+    if not 0 <= args.warmup_s <= 30:
+        parser.error("--warmup-s는 0~30초 범위입니다.")
     profile(args)

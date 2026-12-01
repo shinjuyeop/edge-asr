@@ -35,7 +35,8 @@ edge-asr/
 │   └── status.md                현재 판정·다음 작업
 ├── experiments/                 초기 실험, Zipformer Hailo 파티션 및 선택 실행
 │   ├── zipformer_b5_1/          저음량·첫 토큰 대조 실행과 채점
-│   └── zipformer_b5_2/          탐색·선행 문맥·환경 잡음 대조
+│   ├── zipformer_b5_2/          탐색·선행 문맥·환경 잡음 대조
+│   └── zipformer_b6b/           CPU 런타임·스레드·Encoder 진단
 ├── models/                      로컬 가중치
 ├── native/
 │   └── gguf/                    C++ bridge·Hailo 연결

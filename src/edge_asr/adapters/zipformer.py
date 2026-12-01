@@ -23,6 +23,8 @@ class ZipformerAdapter:
             key: resolve_path(model.get(key, filename), directory)
             for key, filename in MODEL_FILES.items()
         }
+        if path := model.get("cpu_provider_config"):
+            self.model_files["cpu_provider_config"] = resolve_path(path, root)
         self.recognizer = None
 
     @property
@@ -32,6 +34,11 @@ class ZipformerAdapter:
             "factory": "OnlineRecognizer.from_transducer",
             "supported_modes": ["batch", "paced_stream"],
             "provider": "cpu",
+            **(
+                {"cpu_provider_config": str(self.model_files["cpu_provider_config"])}
+                if "cpu_provider_config" in self.model_files
+                else {}
+            ),
             "feature_dim": 80,
             "language": "ko",
             "language_policy": "per_stream_ko"
@@ -50,7 +57,7 @@ class ZipformerAdapter:
             "quantization": {
                 key: "int8_filename" if ".int8." in path.name else "unspecified_by_filename"
                 for key, path in self.model_files.items()
-                if key != "tokens"
+                if key in ("encoder", "decoder", "joiner")
             },
             "quantization_evidence": "filename_convention_not_graph_dtype_inspection",
             "quantization_method": None,
@@ -74,10 +81,15 @@ class ZipformerAdapter:
         self.padding = np.zeros(
             round(self.model["tail_padding_s"] * self.sample_rate_hz), dtype=np.float32
         )
+        provider = "cpu"
+        if provider_config := self.model_files.get("cpu_provider_config"):
+            if not provider_config.is_file():
+                raise FileNotFoundError(provider_config)
+            provider = f"cpu:{provider_config}"
         self.recognizer = sherpa_onnx.OnlineRecognizer.from_transducer(
-            **{key: str(path) for key, path in self.model_files.items()},
+            **{key: str(self.model_files[key]) for key in MODEL_FILES},
             num_threads=self.model["num_threads"],
-            provider="cpu",
+            provider=provider,
             sample_rate=self.sample_rate_hz,
             feature_dim=80,
             decoding_method=self.decoding_method,

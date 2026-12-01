@@ -1,6 +1,6 @@
 # Zipformer CPU·Hailo 개발 로드맵
 
-목표는 RP5 + Hailo-8L에서 한국어 실시간 자막의 정확도와 표시 품질을 유지하면서 전체 처리 비용을 줄이는 것이다. 운영 기준은 CPU B0 Greedy, 정확도·장문 탐색 대조는 CPU B1-C Beam 8이다. 기존 Qwen T·P8은 모델 간 비교에 사용한다. [기준 설정과 해시](../guides/zipformer.md) · [E0 평가 절차](../guides/zipformer-e0.md)
+기본 배포는 RP5의 CPU 단독 Zipformer로 한다. 한국어 실시간 자막의 정확도와 표시 품질을 유지하면서 전체 처리 비용을 줄이는 것이 목표다. 운영 기준은 CPU B0 Greedy, 정확도·장문 탐색 대조는 CPU B1-C Beam 8이다. Hailo-8L 파티션은 선택형 연구 프로필로 보존하며 Qwen T·P8은 모델 간 비교에 사용한다. [기준 설정과 해시](../guides/zipformer.md) · [E0 평가 절차](../guides/zipformer-e0.md)
 
 | 단계 | 결과물 |
 | --- | --- |
@@ -10,7 +10,7 @@
 | B6-A 더 큰 Encoder 파티션 이식 | Stack 3~5의 연속 Layer·Stack 경계, cache 양자화와 장치 왕복을 검증 |
 | B5-1 저음량과 첫 토큰 | 인과적 입력 이득, warm-state 문두 누락, 독립 blank penalty 대조 |
 | B5-2 탐색 개선 | 첫 토큰 정책의 일반화와 장문 Beam 비용 검증 |
-| B6-B CPU·NPU 통합 최적화 | 전송·레이아웃·동기화와 CPU 잔여 연산 최적화, 긴 세션 자원 검증 |
+| B6-B CPU 중심 추론 최적화 | ARM64 Encoder와 런타임 비용, 통제·배포 클럭의 실제 1배속 대조, 긴 세션 및 0.25 운영 검증 |
 | B7 자막 품질 개선 | 확정 본문 기반 띄어쓰기·문장부호·숫자 표기·줄바꿈, 화면 안정성과 추가 지연 검증 |
 | B8 최종 통합 검증 | E0 회귀와 새로운 독립 검증, 실제 1배속 장시간 가드·해시·배포 재현 |
 

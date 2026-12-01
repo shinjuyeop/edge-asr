@@ -26,7 +26,13 @@ restore() {
 trap restore EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
-echo 1500000 | sudo -n tee "$freq" >/dev/null
+case "${B5_CPU_MAX_KHZ:-1500000}" in 1500000|2400000) ;; *) exit 2 ;; esac
+echo "${B5_CPU_MAX_KHZ:-1500000}" | sudo -n tee "$freq" >/dev/null
+if [[ $mode == guarded ]]; then
+  shift
+  "$@"
+  exit
+fi
 py=.venv/bin/python
 if [[ ! -f "$out/solo.jsonl" ]]; then
   "$py" -B - "$onset" "$out/solo.jsonl" <<'PY'
@@ -47,7 +53,7 @@ fi
 run() {
   local dataset=$1 backend=$2 gain=$3 pacing=$4 manifest config
   local path="$out/$dataset-$backend-$gain-$pacing${B5_RUN_SUFFIX:-}"
-  local -a environment=() flags=()
+  local -a environment=() flags=() affinity=()
   local ort
   case "$dataset" in
     onset) manifest=$onset ;;
@@ -95,6 +101,9 @@ PYTHON
     *) return 2 ;;
   esac
   config=${B5_CONFIG:-$config}
+  if [[ -n ${B5_CPU_LIST:-} ]]; then
+    affinity=(taskset -c "$B5_CPU_LIST")
+  fi
   case "$pacing" in
     fast) flags+=(--fast --trace-native) ;;
     paced) flags+=(--trace-native) ;;
@@ -111,7 +120,7 @@ PYTHON
   printf '%s %s\n' "$(date -Iseconds)" "$path"
   "$py" -B scripts/edge_asr.py tools thermal-run --output "$path" --timeout-s 1200 \
     --temperature-policy operational --skip-temperature-admission -- \
-    env "${environment[@]}" "$py" -B scripts/edge_asr.py tools replay-asr \
+    env "${environment[@]}" "${affinity[@]}" "$py" -B scripts/edge_asr.py tools replay-asr \
       --config "$config" --manifest "$manifest" --output "$path" --gap-s "${B5_GAP:-2}" \
       --warmup-manifest "$e0/pilot.jsonl" --warmup-max-s 2.5 "${flags[@]}" \
       >"$path.launcher.log" 2>&1

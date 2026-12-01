@@ -269,6 +269,7 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual(adapter.transcribe(audio), "가")
             self.assertEqual(adapter.transcribe(audio), "가")
         self.assertEqual(constructor.call_count, 1)
+        self.assertEqual(constructor.call_args.kwargs["provider"], "cpu")
         self.assertEqual(constructor.call_args.kwargs["decoding_method"], "greedy_search")
         self.assertNotIn("max_active_paths", constructor.call_args.kwargs)
         self.assertEqual(len(streams), 2)
@@ -286,6 +287,18 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(constructor.call_args.kwargs["decoding_method"], "modified_beam_search")
         self.assertEqual(constructor.call_args.kwargs["max_active_paths"], 8)
         self.assertEqual(beam.metadata["max_active_paths"], 8)
+        options = self.root / "cpu.conf"
+        tuned = create_adapter(
+            {**config["model"], "cpu_provider_config": options.name}, 16000, self.root
+        )
+        with patch.dict(sys.modules, numpy=numpy, sherpa_onnx=sherpa):
+            with self.assertRaises(FileNotFoundError):
+                tuned.load()
+            options.write_text("SessionConfig.session.intra_op.allow_spinning=0\n")
+            tuned.load()
+        self.assertEqual(constructor.call_args.kwargs["provider"], f"cpu:{options}")
+        self.assertNotIn("cpu_provider_config", constructor.call_args.kwargs)
+        self.assertEqual(tuned.model_files["cpu_provider_config"], options)
 
 
 class CliEvaluationTests(unittest.TestCase):
