@@ -213,10 +213,15 @@ export function createListener(browser=globalThis) {
   function recordingOptions(){
     const select=$('runSelect'),selected=select.value,dataset=$('recordDataset').value;
     const runs=catalog.runs.filter(r=>!dataset||r.dataset===dataset);
-    select.replaceChildren(...(runs.length?runs.map(r=>option(r.id,r.title||r.name.replace('results/optimization/opt3/',''))):[option('','저장된 실행 없음')]));
+    const name=r=>{
+      const title=r.title||r.name.replace('results/optimization/opt3/','');
+      const set=!dataset&&catalog.datasets?.find(row=>row.id===r.dataset);
+      return set?`${title} · ${set.title}`:title;
+    };
+    select.replaceChildren(...(runs.length?runs.map(r=>option(r.id,name(r))):[option('','저장된 실행 없음')]));
     if(runs.some(r=>r.id===selected))select.value=selected;
     const alternate=$('peerSelect'), previous=alternate.value;
-    alternate.replaceChildren(option('','단일 기록'),...runs.filter(r=>r.id!==select.value).map(r=>option(r.id,r.title||r.name)));
+    alternate.replaceChildren(option('','단일 기록'),...runs.filter(r=>r.id!==select.value).map(r=>option(r.id,name(r))));
     alternate.value=runs.some(r=>r.id===previous&&r.id!==select.value)?previous:'';
     selectedRun();
   }
