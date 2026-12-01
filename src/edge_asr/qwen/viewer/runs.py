@@ -282,6 +282,7 @@ class Library:
                 {
                     "id": key,
                     "title": value["title"],
+                    "live": value.get("live", True),
                     "sources": [{"id": s.id, "reference": s.reference} for s in samples],
                 }
                 for key, (value, samples) in self.datasets.items()
@@ -373,6 +374,8 @@ class Library:
                 raise ValueError("이 청취 목록은 WAV 입력을 사용합니다.")
             if dataset is not None and (dataset not in self.datasets or microphone is not None):
                 raise ValueError("등록된 WAV 자료를 선택하세요.")
+            if dataset is not None and not self.datasets[dataset][0].get("live", True):
+                raise ValueError("이 평가 자료는 완료한 기록을 통해 청취할 수 있습니다.")
             # 부모는 생성 직후 닫고 guard만 보유한다. 실패·완료 뒤 잠금이 남지 않는다.
             with (self.cache / "inference.lock").open("a") as lease:
                 try:

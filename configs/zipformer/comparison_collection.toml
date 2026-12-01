@@ -18,6 +18,7 @@ gap_s = 2
 "Zipformer B0 · CPU Greedy" = "results/optimization/zipformer-b3-20261130-01/full-pilot-b0-paced"
 "Zipformer B1-C · CPU Beam 8" = "results/optimization/zipformer-b1-20261127-01/pilot-b1-c"
 "Zipformer B4-H0 · CPU + Hailo A3n" = "results/optimization/zipformer-b3-20261130-01/full-pilot-a3n-v2-paced"
+"Zipformer H4 · CPU + Hailo A3n·FFN1 · 연구" = "results/optimization/zipformer-b6a-20261130-01/e2e-1500/pilot-paced-h4_a3n_ffn1"
 "Qwen T" = "results/optimization/asr-comparison-20261127-01/replay-pilot-T"
 "Qwen P8" = "results/optimization/asr-comparison-20261127-01/replay-pilot-P8"
 
@@ -42,6 +43,8 @@ gap_s = 2
 "Zipformer B0 · CPU Greedy" = "results/optimization/asr-comparison-20261127-01/replay-seoul8-zipformer_174m_320ms"
 "Zipformer B1-C · CPU Beam 8" = "results/optimization/zipformer-b1-20261127-01/seoul8-b1-c"
 "Zipformer B4-H0 · CPU + Hailo A3n" = "results/optimization/zipformer-listener-20261130-01/seoul8-h0"
+"CPU Efficient · Greedy 0 · B6-B 2.4GHz" = "results/optimization/zipformer-b6b-20261201-01/seoul8-b0-off-paced-2400000-p0-t2-sleep-deployment"
+"CPU Efficient · Greedy 0.25 · B6-B 2.4GHz" = "results/optimization/zipformer-b6b-20261201-01/seoul8-b0-off-paced-2400000-p0.25-t2-sleep-deployment"
 "Qwen T · 간격 0초" = "results/optimization/opt3/subtitle-continuity-20261123-01/natural-T"
 "Qwen P8 · 간격 0초" = "results/optimization/opt3/boundary-20261124-01/natural-P8"
 
@@ -54,5 +57,25 @@ gap_s = 2
 "Zipformer B0 · CPU Greedy" = "results/optimization/asr-comparison-20261127-01/replay-reading4-zipformer_174m_320ms"
 "Zipformer B1-C · CPU Beam 8" = "results/optimization/zipformer-b1-20261127-01/reading4-b1-c"
 "Zipformer B4-H0 · CPU + Hailo A3n" = "results/optimization/zipformer-listener-20261130-01/reading4-h0"
+"CPU Efficient · Greedy 0 · B6-B 2.4GHz" = "results/optimization/zipformer-b6b-20261201-01/reading4-b0-off-paced-2400000-p0-t2-sleep-deployment"
+"CPU Efficient · Greedy 0.25 · B6-B 2.4GHz" = "results/optimization/zipformer-b6b-20261201-01/reading4-b0-off-paced-2400000-p0.25-t2-sleep-deployment"
 "Qwen T · 간격 0초" = "results/optimization/opt3/boundary-20261124-01/reading-T"
 "Qwen P8 · 간격 0초" = "results/optimization/opt3/boundary-20261124-01/reading-P8"
+
+[datasets.paired]
+title = "B7 표기·저음량 대조 5개"
+manifest = "results/optimization/zipformer-b5-2-20261201-01/inputs/paced.jsonl"
+gap_s = 2
+
+[datasets.paired.recordings]
+"CPU Efficient · Greedy 0.25 · B7 원본 · 1.5GHz" = "results/optimization/zipformer-b7-20261201-01/paired-1500000-p0.25-raw-paced-control"
+"CPU Efficient · Greedy 0.25 · B7 후처리 · 1.5GHz" = "results/optimization/zipformer-b7-20261201-01/paired-1500000-p0.25-kiwi-paced-candidate"
+
+[datasets.onset]
+title = "문두 누락 대표 연속 입력 3개"
+manifest = "results/optimization/zipformer-b5-1-20261201-01/onset-prefix.jsonl"
+gap_s = 2
+
+[datasets.onset.recordings]
+"B4-H0 · B5-1 입력 이득 없음" = "results/optimization/zipformer-b5-1-20261201-01/onset-prefix-h0-off-paced"
+"B4-H0 · B5-1 fixed12 연구" = "results/optimization/zipformer-b5-1-20261201-01/onset-prefix-h0-fixed12-paced"

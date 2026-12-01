@@ -22,7 +22,7 @@ edge-asr/
 ├── configs/                     모델 설정·청취 프로필
 │   ├── model_comparison/        한국어 ASR 엔진 비교 설정
 │   ├── quantization/            양자화 비교 설정
-│   ├── zipformer/               B0·B1과 선택형 B4-H0 설정
+│   ├── zipformer/               CPU 기준·운영 검증·Hailo 연구 설정
 │   ├── gguf_realtime.toml       Qwen CPU 회귀 기준
 │   ├── listener_hailo_boundary.toml
 │   ├── listener_hailo_continuity.toml
@@ -36,7 +36,9 @@ edge-asr/
 ├── experiments/                 초기 실험, Zipformer Hailo 파티션 및 선택 실행
 │   ├── zipformer_b5_1/          저음량·첫 토큰 대조 실행과 채점
 │   ├── zipformer_b5_2/          탐색·선행 문맥·환경 잡음 대조
-│   └── zipformer_b6b/           CPU 런타임·스레드·Encoder 진단
+│   ├── zipformer_b6b/           CPU 런타임·스레드·Encoder 진단
+│   ├── zipformer_b7/            저장 전사 표기 평가
+│   └── zipformer_b8/            고정 CPU 설정의 독립·지속 검증
 ├── models/                      로컬 가중치
 ├── native/
 │   └── gguf/                    C++ bridge·Hailo 연결

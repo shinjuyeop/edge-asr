@@ -460,12 +460,17 @@ class ListenerTests(unittest.TestCase):
             'allow_microphone = false\nprofiles = ["h0.toml"]\n'
             '[datasets.pilot]\ntitle = "pilot"\nmanifest = "manifest.jsonl"\ngap_s = 2\n'
             '[datasets.pilot.recordings]\n"CPU B0" = "run"\n'
+            '[datasets.audit]\ntitle = "audit"\nmanifest = "manifest.jsonl"\ngap_s = 0\n'
+            "live = false\n"
         )
         library = Library(self.root, [], [], [], collection=collection)
         catalog = library.catalog()
         self.assertEqual(catalog["datasets"][0]["sources"][0]["id"], "a")
         self.assertEqual(catalog["runs"][0]["title"], "CPU B0")
         self.assertFalse(catalog["allow_microphone"])
+        self.assertFalse(catalog["datasets"][1]["live"])
+        with self.assertRaisesRegex(ValueError, "완료한 기록"):
+            library.launch("h0", "a", dataset="audit")
         with self.assertRaisesRegex(ValueError, "WAV"):
             library.launch("h0", "a", microphone={})
         with self.assertRaisesRegex(ValueError, "WAV"):
@@ -491,6 +496,23 @@ class ListenerTests(unittest.TestCase):
         write_json(output / "worker.json", self.worker)
         again = Library(self.root, [], [], [], collection=collection)
         self.assertEqual(again.catalog()["runs"][-1]["id"], run_id)
+
+    def test_cpu_wav_profile_runs_under_clock_guard_without_hailo(self):
+        self.library.profiles["cpu"] = {
+            "config": "configs/zipformer/cpu-efficient.toml",
+            "manifest": "manifest.jsonl",
+            "vad_model": "vad.onnx",
+            "cpu_max_khz": 1800000,
+            "replay": {"caption_runtime": "kiwi"},
+        }
+        with patch("edge_asr.qwen.viewer.runs.subprocess.Popen") as popen:
+            self.library.launch("cpu", "a")
+        command = popen.call_args.args[0]
+        self.assertEqual(command[:2], ["env", "B5_CPU_MAX_KHZ=1800000"])
+        self.assertIn("guarded", command)
+        self.assertIn("2100", command)
+        self.assertIn("--caption-runtime", command)
+        self.assertNotIn("LD_PRELOAD", " ".join(command))
 
     def test_http_no_arbitrary_path_and_cross_origin_launch(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler(self.library))

@@ -53,6 +53,7 @@ if (
     or (mode == "paced" and display != plan["caption"])
     or sha(config_name) != plan["profiles"][Path(config_name).stem]
     or sha("configs/zipformer/cpu-efficient.conf") != plan["cpu_options_sha256"]
+    or any(sha(asset) != expected for asset, expected in plan["assets"].items())
     or sha(manifest_name) != plan["manifests"][Path(manifest_name).stem]
     or (display == "kiwi" and sha(Path(runtime) / "kiwipiepy_model/cong.mdl") != plan["weights_sha256"])
 ):

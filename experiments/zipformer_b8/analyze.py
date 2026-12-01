@@ -2,15 +2,29 @@
 
 import argparse
 import json
+import tomllib
 from pathlib import Path
 
 from edge_asr.artifacts import digest, read_jsonl
 from edge_asr.metrics import distribution, normalize
+from edge_asr.qwen.realtime.caption_format import NOTATION, skeleton, whitespace_positions
 from edge_asr.qwen.viewer.analysis import source_metrics
-from edge_asr.qwen.viewer.boundary_errors import paired_word_display
+from edge_asr.qwen.viewer.boundary_errors import aligned_edits, paired_word_display
 from edge_asr.tools.reports import stream_parity
 from experiments.zipformer_b5_2 import compare as b5
 from experiments.zipformer_b6b.report import replay
+
+
+def preserves_text(raw, displayed):
+    body = skeleton(raw)
+    if skeleton(displayed) not in {body, body + ".", body + "?"}:
+        return False
+    whitespace_changed = whitespace_positions(raw) ^ whitespace_positions(displayed)
+    return not any(
+        NOTATION.fullmatch(body[i - 1]) and NOTATION.fullmatch(body[i])
+        for i in whitespace_changed
+        if 0 < i < len(body)
+    )
 
 
 def load(run, annotation=None):
@@ -24,8 +38,26 @@ def load(run, annotation=None):
         decode_5min_s=scheduler.get("decode_5min_s"),
         thermal_scope="audio supply through drain",
         warmup=worker["warmup_input"],
+        wall_to_audio_ratio=summary["elapsed_s"] / summary["audio_s"],
+        telemetry={
+            k: distribution(v, include_p99=True) if k.endswith("_values") else v
+            for k, v in worker["telemetry"].items()
+        },
+        scored_sources=details["scored_sources"],
+        empty_sources=[
+            row["id"] for row in details["rows"] if row["score"] and row["score"]["empty"]
+        ],
     )
+    if words:
+        summary["word_display"] = {
+            key: value for key, value in words.items() if key != "observations"
+        }
     stats = worker["telemetry"]
+    if "backlog" in stats:
+        summary["telemetry"]["backlog"] = {
+            k: distribution(v, include_p99=True) if k.endswith("_values") else v
+            for k, v in stats["backlog"].items()
+        }
     if (
         not worker["pipeline"]["complete"]
         or stats["planned_chunks"] != stats["processed_chunks"]
@@ -53,6 +85,7 @@ def load(run, annotation=None):
                 for key in ("segment_id", "revision", "start_frame", "end_frame")
             )
             or normalize(raw["hypothesis"]) != normalize(event["hypothesis"])
+            or not preserves_text(raw["hypothesis"], event["hypothesis"])
         ):
             raise ValueError(f"후처리와 원전사 계약 불일치. {run} / {job}")
         applied[job] = event
@@ -68,6 +101,25 @@ def load(run, annotation=None):
             "sha256": digest(captions) if captions.exists() else None,
         }
     if worker["input_pacing"] == "realtime":
+        t0 = stats["t0_monotonic_ns"] / 1e9
+        rss = worker["replay_resources"]["resources"].get("rss_samples", [])
+        thermal = read_jsonl(run / "thermal.jsonl")
+        windows = {}
+        for start in map(int, summary["decode_5min_s"] or {}):
+            observed = [
+                r["rss_mib"]
+                for r in rss
+                if start <= r["monotonic_s"] - t0 < start + 300 and r["rss_mib"] is not None
+            ]
+            heat = [r for r in thermal if start <= r["monotonic_s"] - t0 < start + 300]
+            windows[start] = {
+                "rss_mib": distribution(observed),
+                "temperature_c": distribution(
+                    [r["temperature_mc"] / 1000 for r in heat if r["temperature_mc"] is not None]
+                ),
+                "current_limit_samples": sum(bool(r["current_limits"]) for r in heat),
+            }
+        summary["system_5min"] = windows
         rendered = [
             {**e, "published_s": applied[e["job_id"]]["published_s"]}
             if e["type"] == "result" and e["kind"] == "final" and e["job_id"] in applied
@@ -85,6 +137,9 @@ def load(run, annotation=None):
         )
         summary["first_observed_body_s"] = distribution(
             [r["first_s"] for r in original_rows if r["first_s"] is not None]
+        )
+        summary["first_four_s"] = distribution(
+            [r["first4_s"] for r in original_rows if r["first4_s"] is not None]
         )
         if len(worker["sources"]) == 2 and worker["sources"][1]["id"] == "resume-after-12s-silence":
             resume = worker["sources"][1]
@@ -112,9 +167,11 @@ def pair(old, new, annotation=None):
         "audio",
         "model_files",
         "sources",
+        "input_manifest_sha256",
         "input_chunk_ms",
         "warmup_input",
         "runtime",
+        "settings",
         "finished",
     ):
         if not checks[key]:
@@ -134,7 +191,24 @@ def pair(old, new, annotation=None):
     }
 
 
+def track_prefixes(run):
+    worker = json.loads((run / "worker.json").read_text())
+    sources = [(row["id"], normalize(row["reference"])) for row in worker["sources"]]
+    _, edits = aligned_edits("".join(text for _, text in sources), normalize(worker["hypothesis"]))
+    deletions = {i for op, i, _ in edits if op == "D"}
+    cursor, prefixes = 0, {}
+    for source, text in sources:
+        count = 0
+        while count < len(text) and cursor + count in deletions:
+            count += 1
+        prefixes[source] = count
+        cursor += len(text)
+    return prefixes
+
+
 def decide(seoul, cv):
+    gates = tomllib.loads(Path("configs/zipformer/b8-validation.toml").read_text())["gates"]
+    prefix_min = gates["leading_deletion_reject_increase_chars"]
     pairs = (seoul, cv)
     scores = [
         {
@@ -155,8 +229,19 @@ def decide(seoul, cv):
         row
         for pair in pairs
         for row in pair["output"]["changed"]
-        if row["leading_deletions"][1] - row["leading_deletions"][0] >= 3
+        if row["leading_deletions"][1] - row["leading_deletions"][0] >= prefix_min
     ]
+    ambiguous_audit = {}
+    for pair in pairs:
+        before, after = (track_prefixes(Path(path)) for path in pair["paths"])
+        reviewed = {row["id"] for row in pair["output"]["changed"]}
+        ambiguous_audit.update(
+            {
+                source: [old, after[source]]
+                for source, old in before.items()
+                if source not in reviewed and abs(after[source] - old) >= prefix_min
+            }
+        )
     words = seoul["common_words"]
     gap = [
         seoul[arm]["caption_metrics"]["annotated_speech_fresh_gaps"]["gap_s"]["p95"]
@@ -164,23 +249,28 @@ def decide(seoul, cv):
     ]
     checks = {
         "overall_improves": scores[1]["errors"] < scores[0]["errors"],
-        "cohort_cer_delta_le_1_5pp": all(
-            p["candidate"]["track_score"]["cer"] - p["baseline"]["track_score"]["cer"] <= 0.015
+        "cohort_cer_within_limit": all(
+            100 * (p["candidate"]["track_score"]["cer"] - p["baseline"]["track_score"]["cer"])
+            <= gates["cohort_cer_max_increase_pp"]
             for p in pairs
         ),
         "no_new_empty": not any(p["output"]["new_empty"] for p in pairs),
-        "no_new_severe_prefix_deletion": not onset_failures,
-        "word_p95_delta_le_100ms": bool(
+        "no_new_severe_prefix_deletion": not onset_failures
+        and all(new - old < prefix_min for old, new in ambiguous_audit.values()),
+        "word_p95_within_limit": bool(
             words
             and words["common_matched_words"]
             and words["candidate_s"]["p95"] is not None
-            and words["candidate_s"]["p95"] - words["baseline_s"]["p95"] <= 0.1
+            and words["candidate_s"]["p95"] - words["baseline_s"]["p95"]
+            <= gates["common_word_p95_max_increase_s"]
         ),
-        "speech_gap_p95_delta_le_100ms": all(x is not None for x in gap) and gap[1] - gap[0] <= 0.1,
+        "speech_gap_p95_within_limit": all(x is not None for x in gap)
+        and gap[1] - gap[0] <= gates["annotated_gap_p95_max_increase_s"],
     }
     return {
         "checks": checks,
         "leading_deletion_failures": onset_failures,
+        "full_track_alignment_audit_other_sources": ambiguous_audit,
         "scores": scores,
         "selected_blank_penalty": 0.25 if all(checks.values()) else 0,
     }

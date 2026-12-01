@@ -1,0 +1,30 @@
+# B8 동결 설정. E0 L4 채점 전에 고정한다.
+cpu_max_khz = 1500000
+caption = "kiwi"
+cpu_options_sha256 = "da2c995031f204602292b6cb1b27400031094c1c536583a69f6143d9ee0de5af"
+weights_sha256 = "5f64105e45f04e5313f41c0ff1db5fe629780c8076c4a6fd3b1b2cf78c2cc934"
+
+[profiles]
+"cpu-efficient" = "af718ffcd33d1728646e018fe41719e93939ffd63ed13d46a88715ba1644aba3"
+"cpu-efficient-blank025" = "00f0bd19a84b54cc2986568a130b27dbb69032bdf68b2f6fc5dffc7a1890f48b"
+
+[manifests]
+"holdout-fixed" = "24d8c9e6fcd7db1605ea14f02f39636aa4616eecd967bbaa1471d5e7286837be"
+"long30" = "7e4d79439117c07a6ce1063890c6875d9e67b784ba456bf8db181c5f4c768d31"
+"stress" = "9d72acfbba31895da6183713eb3a128c8a238ef0fb9c5903951778d9c27a853d"
+
+[assets]
+"models/asr-comparison-20261127-01/zipformer-174m-320ms/decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx" = "f5dfa6c8609b29da86c739d4904889475c33b62e28e70c619952a0ee6c31416f"
+"models/asr-comparison-20261127-01/zipformer-174m-320ms/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx" = "e595e2e37f46078387868ffa656b775de787fa511cf851cf8e1892d7dbdabe54"
+"models/asr-comparison-20261127-01/zipformer-174m-320ms/joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx" = "64efd9aeb71fb2278c713b3d5eb5ec45edf6b2ccd8716d3709044f17723c13fd"
+"models/asr-comparison-20261127-01/zipformer-174m-320ms/tokens.txt" = "435dfb9e0a2b6a79124f1a4d8f0f33a951b25384726e2e0d854f081533e6ec9d"
+
+[gates]
+normalization = "ko_cer_v1"
+cohort_cer_max_increase_pp = 1.5
+common_word_p95_max_increase_s = 0.10
+annotated_gap_p95_max_increase_s = 0.10
+leading_deletion_reject_increase_chars = 3
+overall_cer_must_improve = true
+new_empty_allowed = false
+input_loss_allowed = false

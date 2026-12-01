@@ -185,12 +185,13 @@ export function createListener(browser=globalThis) {
   async function refreshCatalog(){
     catalog=await api('/api/catalog');
     const datasets=catalog.datasets||[];
+    const liveDatasets=datasets.filter(d=>d.live!==false);
     $('micTab').hidden=catalog.allow_microphone===false;
     $('recordDataset').hidden=$('recordDatasetLabel').hidden=!datasets.length;
-    $('liveDataset').hidden=$('liveDatasetLabel').hidden=!datasets.length||mode==='mic';
+    $('liveDataset').hidden=$('liveDatasetLabel').hidden=!liveDatasets.length||mode==='mic';
     for(const id of ['recordDataset','liveDataset']){
       const select=$(id),value=select.value;
-      const options=datasets.map(d=>option(d.id,d.title));
+      const options=(id==='recordDataset'?datasets:liveDatasets).map(d=>option(d.id,d.title));
       if(id==='recordDataset')options.unshift(option('','전체 자료'));
       select.replaceChildren(...options);
       if([...select.options].some(o=>o.value===value))select.value=value;
