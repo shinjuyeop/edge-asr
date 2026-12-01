@@ -17,6 +17,7 @@ Kiwi 0.25.1과 cong 모델 0.25.0을 확정 자막에 적용한다. 원전사가
 
 - CPU B0 Greedy는 기술 회귀 기준이다. CPU Efficient Greedy 0은 탐색 대조, B1-C Beam 8은 정확도와 장문 비용 대조에 사용한다. [Zipformer 설정](guides/zipformer.md) · [B1 실측](../results/summaries/zipformer-b1-20261127.md)
 - Hailo H0·A16 Body·H4는 연구 설정이다. A3n의 가속 기록과 초저음량 문두 누락을 보존한다. 마지막 H0 라이브 워밍업은 `Hailo infer 4`로 실패했다. [B4 실측](../results/summaries/zipformer-b4-20261130.md) · [B6-A 실측](../results/summaries/zipformer-b6a-20261130.md)
+- B9의 고정 100개에서 V1 CER는 8.99%, Hybrid LIVE가 59.49%, FULL이 15.54%였다. 낭독에서는 FULL이 V1보다 5자 적었고 실시간 운영은 V1을 유지했다. [B9 직접 비교](../results/summaries/hybrid-b9-20261201.md)
 - Qwen T·P8과 Hybrid LIVE·FULL은 시스템 수준 비교에 사용한다. Benchmark Studio에서 측정 조건·시계를 확인하고 같은 원음의 저장 자막을 함께 재생할 수 있다. [Studio 사용법](guides/listener.md) · [실험 색인](../results/summaries/README.md)
 - E0 개발 자료로 후보를 좁힌다. B8의 L4는 보존된 회귀 증거로 사용한다. 모델·탐색 변경의 일반화 평가는 새 독립 자료를 확보한다. [E0 절차](guides/zipformer-e0.md)
 
