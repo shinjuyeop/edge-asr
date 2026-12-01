@@ -249,6 +249,7 @@ def main():
         "schema_version": 1,
         "kind": "hybrid_paced_replay",
         "status": "preparing",
+        "process_id": os.getpid(),
         "input_pacing": "unpaced" if args.fast else "realtime",
         "source_commit": subprocess.check_output(
             ["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True
