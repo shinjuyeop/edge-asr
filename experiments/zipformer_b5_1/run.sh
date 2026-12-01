@@ -26,7 +26,11 @@ restore() {
 trap restore EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
-case "${B5_CPU_MAX_KHZ:-1500000}" in 1500000|2400000) ;; *) exit 2 ;; esac
+case "${B5_CPU_MAX_KHZ:-1500000}" in 1500000|1800000|2100000|2400000) ;; *) exit 2 ;; esac
+if ! tr ' ' '\n' < "${freq%/*}/scaling_available_frequencies" | grep -Fxq "${B5_CPU_MAX_KHZ:-1500000}"; then
+  printf '지원하지 않는 RP5 CPU 상한입니다.\n' >&2
+  exit 2
+fi
 echo "${B5_CPU_MAX_KHZ:-1500000}" | sudo -n tee "$freq" >/dev/null
 if [[ $mode == guarded ]]; then
   shift

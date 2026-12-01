@@ -2,10 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createListener, runConditions} from '../../src/edge_asr/qwen/viewer/web/listener.mjs';
 import {sourceReview, reviewTranscript} from '../../src/edge_asr/qwen/viewer/web/review.mjs';
-import {continuousCaption} from '../../src/edge_asr/qwen/viewer/web/captions.mjs';
+import {captionPresentation, continuousCaption} from '../../src/edge_asr/qwen/viewer/web/captions.mjs';
 const sources=[{id:'a',start:0,end:32000,reference:'첫 문장'},{id:'b',start:32000,end:64000,reference:'다음 문장'}];
 const event=(job,start,end,at,text,extra={})=>({job_id:job,segment_id:job,start_frame:start,end_frame:end,published_s:at,hypothesis:text,type:'result',kind:'final',status:'success',displayed:true,...extra});
 const events=[event(0,0,16000,1.5,'첫'),event(1,16000,32000,3.2,'문장',{displayed:false}),event(2,32000,64000,4.5,'다음 문장')];
+
+test('decorated final becomes available only at its own clock and never replaces another revision',()=>{
+ const raw=event(8,0,32000,2,'확정문장입니다',{revision:3});
+ const polished={type:'caption_display',job_id:8,segment_id:8,revision:3,start_frame:0,end_frame:32000,raw_published_s:2,published_s:2.05,hypothesis:'확정 문장입니다.'};
+ assert.equal(captionPresentation([raw,polished],2.01,true)[0].hypothesis,raw.hypothesis);
+ assert.equal(captionPresentation([raw,polished],2.1,false)[0],raw);
+ assert.equal(captionPresentation([raw,{...polished,revision:1}],3,true)[0],raw);
+ assert.equal(captionPresentation([raw,polished],3,true)[0].display_published_s,2.05);
+ const review=sourceReview(sources,[raw,polished],0);
+ assert.equal(review.end,2.05);
+ assert.equal(reviewTranscript(review,2.05,true),polished.hypothesis);
+});
 
 test('next audio is excluded while delayed final and suppressed final remain reviewable',()=>{
  const copy=JSON.stringify({sources,events});const r=sourceReview(sources,events,0);

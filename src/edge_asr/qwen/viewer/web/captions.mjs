@@ -5,6 +5,23 @@ export const isCaptionEvent = e => e.displayed || e.type === 'segment_end' ||
    typeof e.hypothesis === 'string' && !e.hypothesis.trim());
 const isFinal = e => e.type === 'result' && e.kind === 'final';
 
+export function captionPresentation(events, at, enabled) {
+  const key = e => `${e.segment_id}:${e.job_id}:${e.revision??e.job_id}`;
+  const updates = new Map();
+  const raw = [];
+  for (const event of events) {
+    if (event.type !== 'caption_display') raw.push(event);
+    else if (enabled && event.published_s <= at) updates.set(key(event), event);
+  }
+  return updates.size ? raw.map(event => {
+    if (!isFinal(event) || event.status !== 'success') return event;
+    const update = updates.get(key(event));
+    if (!update || update.published_s < event.published_s ||
+        update.raw_published_s !== event.published_s) return event;
+    return {...event, hypothesis:update.hypothesis, display_published_s:update.published_s};
+  }) : raw;
+}
+
 export function finalRecords(events, at=Infinity) {
   const done=new Map();
   for(const e of events){

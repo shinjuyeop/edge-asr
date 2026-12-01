@@ -1,12 +1,12 @@
 // 원래 발행 시각을 유지하면서 선택한 원음의 결과만 검토한다.
-import {finalRecords} from './captions.mjs';
+import {captionPresentation,finalRecords} from './captions.mjs';
 
 export function sourceReview(sources, events, index) {
   const source = sources[index];
   if (!source) return null;
   const relevant = events.filter(e =>
     !e.stale_revision && e.start_frame < source.end && e.end_frame > source.start &&
-    (e.type === 'token' || e.type === 'result' || e.type === 'segment_end'));
+    (e.type === 'token' || e.type === 'result' || e.type === 'segment_end' || e.type === 'caption_display'));
   const finals = finalRecords(relevant);
   return {
     index, source, events: relevant, finals,
@@ -17,7 +17,7 @@ export function sourceReview(sources, events, index) {
   };
 }
 
-export function reviewTranscript(review) {
-  return review.finals.map(e => e.status === 'failed' ? '[전사 실패]' :
+export function reviewTranscript(review, at=Infinity, formatted=false) {
+  return finalRecords(captionPresentation(review.events, at, formatted), at).map(e => e.status === 'failed' ? '[전사 실패]' :
     e.hypothesis || '[빈 전사]').join(' ') || '이 원음에 해당하는 확정 전사가 없습니다.';
 }

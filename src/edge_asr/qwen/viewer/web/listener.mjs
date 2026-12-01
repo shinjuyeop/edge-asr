@@ -1,5 +1,5 @@
 import {sourceReview, reviewTranscript} from './review.mjs';
-import {continuousCaption, finalRecords, isCaptionEvent} from './captions.mjs';
+import {captionPresentation, continuousCaption, finalRecords, isCaptionEvent} from './captions.mjs';
 const schedulerNames={
   latest:'최신 입력 우선', paced:'처리량에 따라 간격 조절', headroom:'예상 완료 시간과 남은 여유',
   headroom_followup:'후속 요청의 접두부 시간과 여유', first_text:'첫 유용한 본문까지의 예상 시간',
@@ -39,6 +39,12 @@ export function runConditions(run){
   if(s.boundary_end_grace_s!=null)fields.push(['강제 분할 전 확인할 뒤 음성',loggedSeconds(s.boundary_end_grace_s)]);
   if(s.boundary_pause_center)fields.push(['쉼 내부 경계','VAD 확률 회복과 원음 에너지 중심']);
   if(s.defer_provisional_punctuation)fields.push(['미확정 끝 문장부호','뒤 본문 또는 확정 때 표시']);
+  if(run.caption_display){
+    const d=run.caption_display,p95=d.raw_to_display_s?.p95;
+    fields.push(['확정 후처리',d.unavailable?'원본 표시 · 모델 불러오기 실패':
+      d.scope==='offline'?'저장 전사에 사후 적용 · 발행 지연 미측정':
+      `Kiwi · 원본 확정→후처리 p95 ${p95==null?'미측정':(p95*1000).toFixed(1)+'ms'}`]);
+  }
   if(s.onset_context_s!=null)fields.push(['발화 재개 앞 문맥',loggedSeconds(s.onset_context_s)]);
   if(s.onset_context_max_gap_s!=null)fields.push(['재개 문맥 적용 최대 공백',loggedSeconds(s.onset_context_max_gap_s)]);
   if(run.audio_accelerator?.boundary==='zipformer_a3n'){
@@ -263,7 +269,6 @@ export function createListener(browser=globalThis) {
     }));
     highlightSource();updateControls();
   }
-  function captionEvents(at){return (reviewing()&&review?review.events:events).filter(e=>e.published_s<=at&&isCaptionEvent(e));}
   function renderCaption(at){
     const sources=run?.sources||[];
     let sourceIndex=reviewing()&&review?review.index:sources.findIndex(s=>s.start/16000<=at&&at<s.end/16000);
@@ -274,28 +279,32 @@ export function createListener(browser=globalThis) {
     }
     if(isMic()){$('referenceText').textContent=run.input.reference||'자유 발화 · 정답 미입력';$('sourceName').textContent=`RP5 · ${run.input.device}`;$('sourceTag').textContent='마이크';}
     const horizon=isLive()&&follow?Infinity:at;
-    const candidates=captionEvents(horizon),shown=candidates.filter(e=>e.displayed);
+    const formatEnabled=Boolean(run?.caption_display&&!run.caption_display.unavailable);
+    $('captionViewLabel').hidden=!formatEnabled;
+    const formatted=formatEnabled&&$('captionView').value!=='raw';
+    const timeline=captionPresentation(reviewing()&&review?review.events:events,horizon,formatted);
+    const candidates=timeline.filter(e=>e.published_s<=horizon&&isCaptionEvent(e)),shown=candidates.filter(e=>e.displayed);
     const runningContext=run?.settings?.partial_mode==='continuous';
     const transducer=run?.kind==='transducer_paced_replay';
     const continuous=runningContext||transducer?continuousCaption(candidates,run.settings.defer_provisional_punctuation,!runningContext,transducer):null,e=continuous?continuous.last:shown.at(-1);
     const changed=continuous?.change||e;
-    const eventKey=changed?`${changed.job_id}:${changed.type}:${changed.published_s}:${continuous?.text||''}`:'';
+    const eventKey=changed?`${changed.job_id}:${changed.type}:${changed.display_published_s??changed.published_s}:${continuous?.text||''}`:'';
     if(eventKey!==lastEventKey||!e){
       lastEventKey=eventKey;$('hypothesis').textContent=(continuous&&e?continuous.text||'[빈 확정 전사]':null)||(e?.status==='failed'?'이 구간의 전사에 실패했습니다.':e?.hypothesis||(isLive()?'입력이 시작되면 자막이 표시됩니다.':'재생하면 자막이 표시됩니다.'));$('hypothesis').classList.toggle('muted',!e?.hypothesis);
       $('captionState').textContent=e?e.status==='failed'?'실패':e.type==='token'?'생성 중':e.kind==='final'?'확정':'부분 결과':'대기';
       $('captionState').dataset.state=e?e.status==='failed'?'failed':e.type==='result'&&e.kind==='final'?'final':'partial':'waiting';
       const matches=e?sources.filter(s=>e.start_frame<s.end&&e.end_frame>s.start):[];
-      $('captionTarget').textContent=e?`${isMic()?'발화 구간 '+(e.segment_id+1):'원음 '+(matches.map(s=>sources.indexOf(s)+1).join('·')||'—')} · 처리 ${e.start_frame/16000>=0?(e.start_frame/16000).toFixed(2):'—'}–${(e.end_frame/16000).toFixed(2)}초 · RP5 발행 +${e.published_s.toFixed(2)}초`:'';
+      $('captionTarget').textContent=e?`${isMic()?'발화 구간 '+(e.segment_id+1):'원음 '+(matches.map(s=>sources.indexOf(s)+1).join('·')||'—')} · 처리 ${e.start_frame/16000>=0?(e.start_frame/16000).toFixed(2):'—'}–${(e.end_frame/16000).toFixed(2)}초 · ${e.display_published_s!=null?'후처리':'RP5'} 발행 +${(e.display_published_s??e.published_s).toFixed(2)}초`:'';
     }
-    const finals=finalRecords(reviewing()&&review?review.finals:events,horizon);
-    const finalKey=finals.map(row=>row.job_id).join(',');
+    const finals=finalRecords(timeline,horizon);
+    const finalKey=finals.map(row=>`${row.job_id}:${row.display_published_s??''}`).join(',');
     if(finalKey!==historyKey||!run){
       historyKey=finalKey;
       $('finalTranscript').textContent=finals.map(e=>e.status==='failed'?'[전사 실패]':e.hypothesis||'[빈 전사]').join(' ')||'확정 결과 대기';
-      $('history').replaceChildren(...finals.slice(-8).reverse().map(e=>{const div=document.createElement('div');div.className='history-row';const span=document.createElement('span'),p=document.createElement('p');span.textContent=`${clock(e.published_s)} · 구간 ${e.segment_id+1} · ${e.status==='failed'?'실패':'확정'}`;p.textContent=e.hypothesis||(e.status==='failed'?'[전사 실패]':'[빈 전사]');div.append(span,p);return div;}));
+      $('history').replaceChildren(...finals.slice(-8).reverse().map(e=>{const div=document.createElement('div');div.className='history-row';const span=document.createElement('span'),p=document.createElement('p');span.textContent=`${clock(e.display_published_s??e.published_s)} · 구간 ${e.segment_id+1} · ${e.status==='failed'?'실패':e.display_published_s!=null?'후처리':'확정'}`;p.textContent=e.hypothesis||(e.status==='failed'?'[전사 실패]':'[빈 전사]');div.append(span,p);return div;}));
     }
     if(reviewing()&&review&&reviewDone){
-      $('hypothesis').textContent=reviewTranscript(review);$('hypothesis').classList.remove('muted');
+      $('hypothesis').textContent=reviewTranscript(review,horizon,formatted);$('hypothesis').classList.remove('muted');
       $('captionState').textContent='확정 전사';$('captionState').dataset.state='final';
       $('captionTarget').textContent=`원음 ${review.index+1}의 확정 결과${review.crossesBoundary?' · 원음 경계를 걸친 구간 포함':''}`;
     }
@@ -303,7 +312,7 @@ export function createListener(browser=globalThis) {
     if(run&&changed&&domText!==lastDomText){
       observations.push({type:'dom_caption',mode,review_source:reviewing()?review?.index:null,
         job_id:changed.job_id,segment_id:changed.segment_id,revision:changed.revision??null,token_index:changed.token_index??null,
-        published_s:changed.published_s,browser_applied_s:performance.now()/1000,track_s:at,text:domText});
+        published_s:changed.display_published_s??changed.published_s,browser_applied_s:performance.now()/1000,track_s:at,text:domText});
     }
     lastDomText=domText;
     if(!resultsShown&&((buffer&&at>=buffer.duration)||(isLive()&&follow&&run?.terminal))){resultsShown=true;$('finalResult').open=true;}
@@ -410,6 +419,7 @@ export function createListener(browser=globalThis) {
     if(target===null)return;event.preventDefault();for(const tab of tabs)$(tab).tabIndex=tab===tabs[target]?0:-1;$(tabs[target]).focus();
   };
   $('runSelect').onchange=selectedRun;
+  $('captionView').onchange=()=>{lastEventKey='';historyKey=null;renderCaption(Number($('seek').value));};
   $('recordDataset').onchange=()=>{recordingOptions();updateControls();};
   $('profileSelect').onchange=action(async()=>{profileChanged();await resetSelection();});
   $('liveDataset').onchange=action(async()=>{profileChanged();await resetSelection();});

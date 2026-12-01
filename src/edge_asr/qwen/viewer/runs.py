@@ -27,6 +27,7 @@ class Run:
         self.id = digest_text(str(self.path))[:16]
         self.worker, self.events, self.summary = {}, [], None
         self.offset, self.stamp = 0, None
+        self.caption_offset = 0
         self.summary_key = None
         self.lock = threading.RLock()
         self.audio_path = None
@@ -54,6 +55,17 @@ class Run:
                         if row["type"] in ("token", "result", "segment_end"):
                             self.events.append(compact_event(row))
                         self.offset = stream.tell()
+            captions = self.path / "captions.jsonl"
+            if captions.exists():
+                with captions.open("rb") as stream:
+                    stream.seek(self.caption_offset)
+                    while line := stream.readline():
+                        if not line.endswith(b"\n"):
+                            break
+                        row = json.loads(line)
+                        if row["type"] == "caption_display":
+                            self.events.append(row)
+                        self.caption_offset = stream.tell()
             key = (self.stamp, len(self.events))
             mic = self.worker.get("input", {}).get("kind") == "microphone"
             if (
@@ -95,6 +107,7 @@ class Run:
                 "settings": w.get("settings", {}),
                 "audio_accelerator": w.get("audio_accelerator"),
                 "native_decode_steps": (w.get("partial_scheduler") or {}).get("decode_steps"),
+                "caption_display": w.get("caption_display"),
                 "source_commit": w.get("source_commit"),
                 "cursor": len(self.events),
                 "events": self.events[cursor:],

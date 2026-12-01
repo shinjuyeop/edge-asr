@@ -130,6 +130,7 @@ def run(
     reference="",
     input_gain=None,
     trace_input_gain=False,
+    caption_runtime=None,
     **settings,
 ):
     config = load_evaluation_config(config_path)
@@ -144,6 +145,8 @@ def run(
     a3n_hef = os.environ.get("EDGE_ASR_B4_H0_HEF")
     fast = settings.get("fast", False)
     trace_native = settings.get("trace_native", False)
+    if caption_runtime is not None and (family != "zipformer" or microphone_device or fast):
+        raise ValueError("--caption-runtime은 Zipformer WAV 1배속 전용입니다.")
     if fast and (not native or microphone_device or start_signal):
         raise ValueError("--fast는 예약 시작 없는 Transducer WAV 입력을 지원합니다.")
     if trace_native and not native:
@@ -160,7 +163,14 @@ def run(
     if not limits_verified(limits):
         raise RuntimeError("thermal-run의 4GiB 주소 공간 제한이 필요합니다.")
     output.mkdir(parents=True, exist_ok=True)
-    for name in ("worker.json", "jobs.jsonl", "stream", "native-tokens.jsonl", "input-gain.jsonl"):
+    for name in (
+        "worker.json",
+        "jobs.jsonl",
+        "stream",
+        "native-tokens.jsonl",
+        "input-gain.jsonl",
+        "captions.jsonl",
+    ):
         if (output / name).exists():
             raise FileExistsError(f"기존 실행을 덮어쓰지 않습니다: {output / name}")
     info = {
@@ -199,7 +209,7 @@ def run(
         info["scope"] = "대기 없는 100ms 순차 공급. 발행 시각·큐·발열은 1배속 성능이 아니다."
     receipt = output / "worker.json"
     write_json(receipt, info)
-    adapter = session = log = token_log = gain_log = gain = None
+    adapter = session = log = token_log = gain_log = gain = formatter = None
     try:
         if microphone_device:
             info["input"] = {
@@ -332,6 +342,13 @@ def run(
                 "hef_sha256": digest(Path(stack_hef)),
                 "warmup_frames": frame_counts,
             }
+        if caption_runtime is not None:
+            from edge_asr.qwen.realtime.caption_format import CaptionFormatter
+
+            formatter = CaptionFormatter(
+                root / caption_runtime, output / "captions.jsonl", info["telemetry"]
+            )
+            info["caption_display"] = formatter.metadata
         info["status"] = "preparing" if start_signal else "replaying"
         write_json(receipt, info)
         lock = Lock()
@@ -356,6 +373,8 @@ def run(
                         f"{event['published_s']:.3f}s {label}{event['kind']} {event['segment_id']} {event.get('hypothesis') or event.get('error')}",
                         flush=True,
                     )
+            if formatter is not None:
+                formatter.submit(event)
 
         session_settings = {
             k: v
@@ -460,6 +479,9 @@ def run(
                     start_gate=start_gate if start_signal else None,
                     on_start=started if start_signal else None,
                 )
+            if formatter is not None:
+                info["caption_display"] = formatter.finish()
+                formatter = None
         info.update(
             hypothesis=hypothesis,
             **session_snapshot(session),
@@ -478,6 +500,8 @@ def run(
     except Exception as error:
         info.update(status="failed", error={"type": type(error).__name__, "message": str(error)})
     finally:
+        if formatter is not None:
+            info["caption_display"] = formatter.finish()
         if session is not None:
             if not native:
                 session.close()
@@ -509,6 +533,7 @@ def argument_parser():
         "--warmup-manifest", type=Path, help="워밍업에만 첫 원음을 사용할 별도 manifest"
     )
     parser.add_argument("--fast", action="store_true", help="Transducer WAV를 대기 없이 순차 공급")
+    parser.add_argument("--caption-runtime", type=Path, help="Zipformer 확정 자막용 Kiwi 실행 경로")
     parser.add_argument(
         "--trace-native", action="store_true", help="변경·endpoint·EOF의 native 토큰 기록"
     )
