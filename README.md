@@ -34,6 +34,7 @@ edge-asr/
 │   ├── research/                평가 설계·최적화 과정
 │   └── status.md                현재 판정·다음 작업
 ├── experiments/                 초기 실험, Zipformer Hailo 파티션 및 선택 실행
+│   └── zipformer_b5_1/          저음량·첫 토큰 대조 실행과 채점
 ├── models/                      로컬 가중치
 ├── native/
 │   └── gguf/                    C++ bridge·Hailo 연결
@@ -57,4 +58,4 @@ edge-asr/
 
 ## 현재 한계와 다음 방향
 
-경로 8의 Beam Search는 고정 100개 CER를 8.76%로 낮췄습니다. 기본 탐색은 B0 Greedy로 유지하며, B1-C는 정확도와 장문 비용의 비교에 사용합니다. B3~B4에서 전체 subsampling A3n을 검증했으나 저음량 원음의 문두 누락으로 채택을 보류했습니다. B6-A에서는 문두 누락의 warm-state 마진 원인을 규명하고 연속 Encoder 파티션을 실측해, 단일 Single-Context 확장(`h4_a3n_ffn1`)의 1배속 CPU −5.5%·청크 p95 −5.4% 개선과 다중 컨텍스트·복수 HEF의 PCIe Gen2 ×1 한계를 확인했습니다. 운영 기본은 CPU B0를 유지하고 B5 저음량·탐색 개선과 B6-B CPU·경계 최적화로 이어갑니다. [B6-A 실측](results/summaries/zipformer-b6a-20261130.md) · [B4 통합 검증](results/summaries/zipformer-b4-20261130.md) · [B3 단독·스트리밍 실측](results/summaries/zipformer-b3-20261130.md) · [B1 실측](results/summaries/zipformer-b1-20261127.md) · [B2~B8 로드맵](docs/research/zipformer-hailo.md) · [현재 상태](docs/status.md) · [문서 안내](docs/README.md) · [개발 절차](CONTRIBUTING.md)
+경로 8의 Beam Search는 고정 100개 CER를 8.76%로 낮췄습니다. 기본 탐색은 B0 Greedy로 유지하며, B1-C는 정확도와 장문 비용의 비교에 사용합니다. B3~B4에서 전체 subsampling A3n을 검증했으나 저음량 원음의 문두 누락으로 채택을 보류했습니다. B6-A에서는 문두 누락의 warm-state 마진 원인을 규명하고 연속 Encoder 파티션을 실측해, 단일 Single-Context 확장(`h4_a3n_ffn1`)의 1배속 CPU −5.5%·청크 p95 −5.4% 개선과 다중 컨텍스트·복수 HEF의 PCIe Gen2 ×1 한계를 확인했습니다. B5-1은 제한 이득으로 Hailo 세 구성의 문두 누락을 복구했지만 다른 발화에 회귀가 생겨 운영 기본은 CPU B0를 유지합니다. 다음은 B5-2 탐색 검증과 B6-B CPU·경계 최적화입니다. [B5-1 실측](results/summaries/zipformer-b5-1-20261201.md) [B6-A 실측](results/summaries/zipformer-b6a-20261130.md) · [B4 통합 검증](results/summaries/zipformer-b4-20261130.md) · [B3 단독·스트리밍 실측](results/summaries/zipformer-b3-20261130.md) · [B1 실측](results/summaries/zipformer-b1-20261127.md) · [B2~B8 로드맵](docs/research/zipformer-hailo.md) · [현재 상태](docs/status.md) · [문서 안내](docs/README.md) · [개발 절차](CONTRIBUTING.md)

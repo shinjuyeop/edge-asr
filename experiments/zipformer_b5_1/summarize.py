@@ -47,6 +47,8 @@ def observed_token(rows, source, *, body):
 
 def summarize(run, gains):
     worker = json.loads((run / "worker.json").read_text())
+    if worker.get("status") != "completed" or not worker.get("telemetry", {}).get("complete"):
+        raise ValueError(f"배출이 완료된 실행이 필요합니다. {run}")
     events = read_jsonl(run / "jobs.jsonl")
     trace = run / "native-tokens.jsonl"
     tokens = read_jsonl(trace) if trace.exists() else []

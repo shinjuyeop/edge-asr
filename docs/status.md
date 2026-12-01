@@ -1,6 +1,10 @@
 # 현재 상태와 다음 작업
 
-2026-11-30 기준. 한국어 실시간 자막의 주력은 Zipformer 174M INT8 320ms·2스레드 B0 Greedy다. Qwen 최적화는 보류하고 T·P8과 기존 실측은 비교에 사용한다. [장비·런타임 기록](reference/environment.md)
+2026-12-01 기준. 한국어 실시간 자막의 주력은 Zipformer 174M INT8 320ms·2스레드 B0 Greedy다. Qwen 최적화는 보류하고 T·P8과 기존 실측은 비교에 사용한다. [장비·런타임 기록](reference/environment.md)
+
+## Zipformer B5-1 저음량·첫 토큰 검증
+
+20ms 창의 제한 이득 `fixed12`는 L2 저음량 CPU B0의 CER를 18.42→13.26%, Hailo H0를 18.70→12.21%로 낮췄다. 기존 H0·a16body·H4에서 연결 음원의 문두 14자 누락을 제거했다. CPU에서는 다른 원음에 문두 8자 누락이 새로 생겼고 H0의 원래 음량 조건에서는 오류 1자가 늘었다. 운영 설정은 B0를 유지하고 이득과 blank penalty는 명시적 연구 대조로 보존한다. [B5-1 실측과 판정](../results/summaries/zipformer-b5-1-20261201.md)
 
 ## Zipformer B6-A 연속 Encoder 이식 및 A3n 진단
 
@@ -71,7 +75,7 @@ A는 음향으로 확인한 쉼에서 가변 분할했다. 고정 100개에서 T
 
 ## 다음 작업
 
-1. B6-A에서 Hailo-8L PCIe Gen2 ×1의 단일 Single-Context 한계와 `h4_a3n_ffn1` 최적 경계를 확인했다. 다음은 B5(저음량 warm-state 첫 토큰·탐색 개선), B6-B(네이티브 UINT8 경계·CPU 잔여 Stack 3~5 최적화), B7 자막 품질, B8 최종 검증(L4/L5 포함) 순으로 이어진다. [단계별 로드맵](research/zipformer-hailo.md) · [B6-A 실측](../results/summaries/zipformer-b6a-20261130.md)
+1. B6-A에서 Hailo-8L PCIe Gen2 ×1의 단일 Single-Context 한계와 `h4_a3n_ffn1` 최적 경계를 확인했다. B5-1 저음량 대조 후 B5-2 탐색·장문 비용, B6-B(네이티브 UINT8 경계·CPU 잔여 Stack 3~5 최적화), B7 자막 품질, B8 최종 검증(L4/L5 포함) 순으로 이어진다. [단계별 로드맵](research/zipformer-hailo.md) · [B6-A 실측](../results/summaries/zipformer-b6a-20261130.md)
 2. Qwen 회귀에서는 쉼 직후의 짧은 꼬리 누락과 Prefill·Decode의 계산 비용을 추적한다. 후보는 짧은 발화의 빈 전사·토큰 동등성·실제 단어 표시로 대조한다.
 3. LiteRT-LM은 공식 Linux ARM64 Omni 실행 파일이나 재사용 가능한 빌드로 한국어 단일 창을 재현할 때 재개한다. 그 결과로 추가 1배속 비교나 부분 기술 도입의 가치를 판단한다.
 

@@ -8,7 +8,8 @@
 | B3 Hailo 이식 가능성 검증 | 고정 파티션의 FP32 동등성, DFC 8L 파싱·양자화·HEF, 단독 수치와 왕복 시간 |
 | B4 CPU + Hailo 기준선 확보 | Hailo 파티션과 CPU 나머지를 연결한 네이티브 320ms 실시간 기준선 |
 | B6-A 더 큰 Encoder 파티션 이식 | Stack 3~5의 연속 Layer·Stack 경계, cache 양자화와 장치 왕복을 검증 |
-| B5 인식 정확도 및 탐색 개선 | 저음량·첫 토큰·고유명사·숫자·정상 반복과 장문 Beam 비용 검증 |
+| B5-1 저음량과 첫 토큰 | 인과적 입력 이득, warm-state 문두 누락, 독립 blank penalty 대조 |
+| B5-2 탐색 개선 | 첫 토큰 정책의 일반화와 장문 Beam 비용 검증 |
 | B6-B CPU·NPU 통합 최적화 | 전송·레이아웃·동기화와 CPU 잔여 연산 최적화, 긴 세션 자원 검증 |
 | B7 자막 품질 개선 | 확정 본문 기반 띄어쓰기·문장부호·숫자 표기·줄바꿈, 화면 안정성과 추가 지연 검증 |
 | B8 최종 통합 검증 | E0 회귀와 새로운 독립 검증, 실제 1배속 장시간 가드·해시·배포 재현 |
@@ -36,3 +37,5 @@ B4는 1.5GHz B0 대조로 통합 청크 p95, 첫 본문·단어 갱신·끝→�
 ## B6-A 실측 결론과 B5·B6-B 이관
 
 B6-A에서 원본 FP32 체크포인트 기반 연속 Encoder Layer(`s1_l0`·`s3_l0`·`s4_l0`), Single-Context 서브블록(`s3_l0_tail2`·`s4_l0_tail2`), Subsampling+Encoder 확장(`h4_a3n_ffn1`) 및 16-bit 혼합 정밀도(`a3n-a16body`)를 모두 RP5 1.5GHz에서 실측했다. 전체 Layer 1개는 Control Utilization 초과로 4 Context가 되어 PCIe Gen2 ×1 스트리밍에 의해 CPU 대비 3.2~10.0배 느렸고, 복수 HEF `ROUND_ROBIN` 교대 호출도 +11.6~+17.5ms가 추가되었다. 반면 단일 Single-Context 확장 `h4_a3n_ffn1`은 실제 1배속 L1 Pilot에서 B0 대비 CPU 시간 −5.5%, 청크 p95 −5.4%를 달성했다. 초저음량 warm-state 문두 누락이 CPU Subsampling 기반 `s4_l0_tail2`에서도 재현되어 추가 Encoder NPU 분할은 중단하고 B5(저음량·첫 토큰 개선)와 B6-B(UINT8 네이티브 경계 및 CPU 잔여 Stack 3~5 최적화)로 우선순위를 전환한다. [B6-A 전체 보고서](../../results/summaries/zipformer-b6a-20261130.md) · [B6-A 도구](../../experiments/zipformer_b6a/README.md)
+
+B5-1의 제한 이득은 A3n 계열의 핵심 문두 누락을 복구했으나 다른 입력에서 회귀가 남았다. B5-2는 저음량 회귀가 없는 탐색 정책과 장문 비용을 검증한다. B6-B는 기존 단일 HEF의 전송 경계 및 CPU 잔여 연산을 대상으로 삼는다. [B5-1 실측](../../results/summaries/zipformer-b5-1-20261201.md)
