@@ -19,6 +19,8 @@ from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import Audio, float_digest, load_audio, load_manifest, prepare_track
 from edge_asr.metrics import character_errors, distribution
 from edge_asr.qwen.realtime.continuous import POLICY_VERSIONS
+from edge_asr.qwen.realtime.input_gain import POLICIES as INPUT_GAIN_POLICIES
+from edge_asr.qwen.realtime.input_gain import InputGain
 from edge_asr.qwen.realtime.session import CaptionSession
 from edge_asr.qwen.realtime.stability import content_updates
 from edge_asr.qwen.realtime.stability import summarize as summarize_stability
@@ -126,11 +128,19 @@ def run(
     microphone_seconds=120,
     stop_signal=None,
     reference="",
+    input_gain=None,
+    trace_input_gain=False,
     **settings,
 ):
     config = load_evaluation_config(config_path)
     family = config["model"]["family"]
     native = family in ONLINE_TRANSDUCERS
+    if input_gain is not None and (
+        input_gain not in INPUT_GAIN_POLICIES or family != "zipformer" or microphone_device
+    ):
+        raise ValueError("--input-gain은 Zipformer WAV 전용입니다.")
+    if trace_input_gain and input_gain is None:
+        raise ValueError("--trace-input-gain에는 --input-gain이 필요합니다.")
     a3n_hef = os.environ.get("EDGE_ASR_B4_H0_HEF")
     fast = settings.get("fast", False)
     trace_native = settings.get("trace_native", False)
@@ -150,7 +160,7 @@ def run(
     if not limits_verified(limits):
         raise RuntimeError("thermal-run의 4GiB 주소 공간 제한이 필요합니다.")
     output.mkdir(parents=True, exist_ok=True)
-    for name in ("worker.json", "jobs.jsonl", "stream", "native-tokens.jsonl"):
+    for name in ("worker.json", "jobs.jsonl", "stream", "native-tokens.jsonl", "input-gain.jsonl"):
         if (output / name).exists():
             raise FileExistsError(f"기존 실행을 덮어쓰지 않습니다: {output / name}")
     info = {
@@ -189,7 +199,7 @@ def run(
         info["scope"] = "대기 없는 100ms 순차 공급. 발행 시각·큐·발열은 1배속 성능이 아니다."
     receipt = output / "worker.json"
     write_json(receipt, info)
-    adapter = session = log = token_log = None
+    adapter = session = log = token_log = gain_log = gain = None
     try:
         if microphone_device:
             info["input"] = {
@@ -330,6 +340,13 @@ def run(
         if trace_native:
             token_log = (output / "native-tokens.jsonl").open("x", encoding="utf-8")
 
+        if trace_input_gain:
+            gain_log = (output / "input-gain.jsonl").open("x", encoding="utf-8")
+        if input_gain is not None:
+            gain = InputGain(
+                input_gain, (lambda row: write_event(gain_log, row)) if gain_log else None
+            )
+
         def emit(event):
             with lock:
                 write_event(log, event)
@@ -363,6 +380,7 @@ def run(
                 info["telemetry"],
                 frames=len(audio.samples) if audio else None,
                 trace=(lambda row: write_event(token_log, row)) if token_log else None,
+                input_gain=gain,
             )
             if native
             else CaptionSession(
@@ -475,6 +493,10 @@ def run(
             log.close()
         if token_log is not None:
             token_log.close()
+        if gain_log is not None:
+            gain_log.close()
+        if gain is not None:
+            info["input_gain"] = {**gain.metadata(), "trace": trace_input_gain}
         write_json(receipt, info)
     return info
 
@@ -489,6 +511,12 @@ def argument_parser():
     parser.add_argument("--fast", action="store_true", help="Transducer WAV를 대기 없이 순차 공급")
     parser.add_argument(
         "--trace-native", action="store_true", help="변경·endpoint·EOF의 native 토큰 기록"
+    )
+    parser.add_argument(
+        "--input-gain", choices=tuple(INPUT_GAIN_POLICIES), help="실험용 인과적 Zipformer 입력 이득"
+    )
+    parser.add_argument(
+        "--trace-input-gain", action="store_true", help="이득 창별 입력 RMS·피크·계수 기록"
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--start-signal", type=Path, help="선택 청취 도구의 예약 시작 JSON")

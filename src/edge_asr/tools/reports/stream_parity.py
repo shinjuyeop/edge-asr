@@ -75,6 +75,16 @@ def compare(paths):
             for key in ("segments", "hypothesis", "failed_calls", "final_transcript_score")
         },
     }
+    if any("input_gain" in worker for worker in workers):
+        checks["input_gain"] = all("input_gain" in worker for worker in workers) and {
+            key: value
+            for key, value in reference["input_gain"].items()
+            if key not in {"chunk_wall_s", "total_wall_s"}
+        } == {
+            key: value
+            for key, value in candidate["input_gain"].items()
+            if key not in {"chunk_wall_s", "total_wall_s"}
+        }
     elapsed = [w["telemetry"]["replay_elapsed_s"] for w in workers]
     return {
         "equivalent": all(checks.values()) and tokens is not False,

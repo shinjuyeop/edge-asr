@@ -6,10 +6,11 @@ from edge_asr.metrics import distribution
 
 
 class TransducerSession:
-    def __init__(self, adapter, emit, telemetry, *, frames=None, trace=None):
+    def __init__(self, adapter, emit, telemetry, *, frames=None, trace=None, input_gain=None):
         self.adapter, self.emit, self.telemetry = adapter, emit, telemetry
         self.frames = frames
         self.trace = trace
+        self.input_gain = input_gain
         self.complete = False
         self.results, self.segments, self.skipped = [], [], []
         self.token_timings = {}
@@ -35,7 +36,7 @@ class TransducerSession:
         return {
             "strategy": "stateful_transducer",
             "segmentation": "sherpa_onnx_endpoint_and_eof",
-            "input": "original_pcm",
+            "input": "streaming_pcm_gain" if self.input_gain is not None else "original_pcm",
             "complete": self.complete,
             "frame_scope": "엔진에 전달한 원음 범위. 음향 토큰의 끝이나 모델 내부 lookahead 제외 시점이 아님.",
         }
@@ -112,6 +113,8 @@ class TransducerSession:
             )
         self.position = end
         begin = time.perf_counter()
+        if self.input_gain is not None:
+            samples = self.input_gain.process(samples)
         text = self.adapter.accept_chunk(stream, samples, self._decode)
         elapsed = time.perf_counter() - begin
         if self.adapter.is_endpoint(stream):
