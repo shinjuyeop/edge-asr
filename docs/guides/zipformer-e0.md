@@ -41,7 +41,7 @@ Host에서 기존 입력이 있는 경우 목록만 조회하거나 검증할 �
 
 ```bash
 history=results/optimization/zipformer-b1-20261127-01/rp5/seoul8-b1-c
-.venv/bin/python scripts/edge_asr.py tools listen-qwen3 --port 8765 --run "$history"
+.venv/bin/python scripts/edge_asr.py tools listen-asr --port 8765 --run "$history"
 .venv/bin/python scripts/edge_asr.py tools subtitle-metrics --run "$history" \
   --seoul-manifest data/evaluation/longform-20261117-01/natural.jsonl \
   --boundary-errors --output /tmp/e0-stored-seoul.json

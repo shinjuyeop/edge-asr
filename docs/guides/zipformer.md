@@ -29,7 +29,7 @@ RP5의 주력 경로는 한국어 Zipformer 174M, INT8 ONNX, sherpa-onnx의 상�
   --gap-s 2 --warmup-max-s 2.5
 ```
 
-청취 서버에는 [B0 청취 프로필](../../configs/listener_zipformer_b0.toml)을 `tools listen-qwen3 --port 8765 --profile configs/listener_zipformer_b0.toml`로 전달합니다. 서버 준비 시 기존 기준선의 고정 100개 명세와 음원을 확보합니다. [SSH 터널과 포트 8765](listener.md)
+청취 서버에는 [B0 청취 프로필](../../configs/listener_zipformer_b0.toml)을 `tools listen-asr --port 8765 --profile configs/listener_zipformer_b0.toml`로 전달합니다. 서버 준비 시 기존 기준선의 고정 100개 명세와 음원을 확보합니다. [SSH 터널과 포트 8765](listener.md)
 
 ## B0 실측과 후속 검증
 

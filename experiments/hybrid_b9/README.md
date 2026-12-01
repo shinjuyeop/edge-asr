@@ -7,6 +7,7 @@ Hybrid의 원본 WAV 스케줄러·워커·자막 합성 및 quickspacer를 호�
 RP5에서 `~/projects/hybrid-asr-b9-reference`에 분리한 upstream과 자체 `.venv`를 준비한다. 개발 자료만 사용하며 기본 CPU 상한은 1.5GHz다.
 
 ```bash
+export B9_OUT="results/optimization/hybrid-b9-$(date +%Y%m%d-%H%M%S)-reproduction"
 for mode in edge live full; do
   bash experiments/hybrid_b9/run.sh "$mode" smoke paced
   bash experiments/hybrid_b9/run.sh "$mode" pilot paced
