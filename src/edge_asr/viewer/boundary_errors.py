@@ -6,7 +6,7 @@ from bisect import bisect_left, bisect_right
 from collections import Counter
 
 from edge_asr.metrics import distribution, normalize
-from edge_asr.qwen.viewer.analysis import visible
+from edge_asr.viewer.analysis import visible
 
 
 def word_display_delays(annotated, records, rate):

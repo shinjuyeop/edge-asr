@@ -36,6 +36,7 @@ edge-asr/
 │   ├── research/                평가 설계·최적화 과정
 │   └── status.md                현재 판정·다음 작업
 ├── experiments/                 초기 실험, Zipformer Hailo 파티션 및 선택 실행
+│   ├── hybrid_b9/              Hybrid ASR와 V1 직접 비교
 │   ├── zipformer_b5_1/          저음량·첫 토큰 대조 실행과 채점
 │   ├── zipformer_b5_2/          탐색·선행 문맥·환경 잡음 대조
 │   ├── zipformer_b6b/           CPU 런타임·스레드·Encoder 진단
@@ -52,13 +53,14 @@ edge-asr/
 │   └── edge_asr.py              공통 CLI
 ├── src/edge_asr/
 │   ├── adapters/                모델별 추론 연결
-│   ├── qwen/
-│   │   ├── realtime/            입력·요청·자막 처리
-│   │   └── viewer/              청취 서버·브라우저 화면
-│   └── tools/                   데이터 준비·실험 보고
-│       ├── data/e0.py           E0 입력 구성과 해시 검증
-│       ├── probes/zipformer_profile.py
-│       └── reports/stream_parity.py
+│   ├── captions/                표시 정책·자막 후처리·안정성 집계
+│   ├── qwen/realtime/           Qwen·오프라인 창 요청과 작업자
+│   ├── tools/                   데이터 준비·실험 보고
+│   │   ├── data/e0.py           E0 입력 구성과 해시 검증
+│   │   ├── probes/zipformer_profile.py
+│   │   └── reports/stream_parity.py
+│   ├── viewer/                  Benchmark Studio 서버·브라우저 화면
+│   └── replay.py                공통 PCM 입력과 자막 실행
 └── tests/                       Host 회귀 검사
 ```
 

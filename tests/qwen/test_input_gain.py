@@ -2,7 +2,7 @@ import hashlib
 import unittest
 from array import array
 
-from edge_asr.qwen.realtime.input_gain import InputGain
+from edge_asr.adapters.input_gain import InputGain
 
 
 class InputGainTests(unittest.TestCase):

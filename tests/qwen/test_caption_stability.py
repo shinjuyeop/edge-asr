@@ -2,7 +2,7 @@
 
 import unittest
 
-from edge_asr.qwen.realtime.stability import replays_prefix, summarize
+from edge_asr.captions.stability import replays_prefix, summarize
 
 
 def event(text, at, *, job=0, segment=0, kind="partial", token=False, status="success"):

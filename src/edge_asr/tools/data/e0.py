@@ -19,9 +19,9 @@ from zipfile import ZipFile
 from edge_asr.artifacts import digest, read_jsonl, write_json, write_jsonl
 from edge_asr.dataset import pcm_bytes, prepare_track, write_wav
 from edge_asr.metrics import normalize
-from edge_asr.qwen.viewer.onsets import annotated_words, matching_word_tiers
 from edge_asr.textgrid import label_kind, read_textgrid
 from edge_asr.tools.data import longform
+from edge_asr.viewer.onsets import annotated_words, matching_word_tiers
 
 OUTPUT = Path("data/evaluation/zipformer-e0-20261130-01")
 LOCK = Path("results/summaries/zipformer-e0-assets-20261130.json")

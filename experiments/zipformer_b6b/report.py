@@ -7,15 +7,15 @@ from pathlib import Path
 
 from edge_asr.artifacts import digest, read_jsonl
 from edge_asr.metrics import distribution
-from edge_asr.qwen.viewer.boundary_errors import (
+from edge_asr.viewer.boundary_errors import (
     boundary_errors,
     cut_words,
     paired_windows,
     paired_word_display,
     word_display_delays,
 )
-from edge_asr.qwen.viewer.continuity import continuity
-from edge_asr.qwen.viewer.onsets import annotated_words
+from edge_asr.viewer.continuity import continuity
+from edge_asr.viewer.onsets import annotated_words
 from edge_asr.tools.reports import stream_parity
 from experiments.zipformer_b5_1.summarize import summarize
 from experiments.zipformer_b5_2 import compare as b5

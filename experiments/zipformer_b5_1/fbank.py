@@ -10,7 +10,7 @@ from edge_asr.adapters.zipformer import ZipformerAdapter
 from edge_asr.audio_policy import BLOCK_FRAMES, rms_dbfs
 from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import prepare_track
-from edge_asr.qwen.realtime.input_gain import POLICIES, InputGain
+from edge_asr.adapters.input_gain import POLICIES, InputGain
 
 # 보존된 quantized.har의 각 input_layer1 input_scale, input_zero_point.
 INPUT_QUANT = {

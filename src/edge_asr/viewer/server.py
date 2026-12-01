@@ -12,8 +12,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from edge_asr.qwen.viewer.indexer import compare
-from edge_asr.qwen.viewer.runs import Library
+from edge_asr.viewer.indexer import compare
+from edge_asr.viewer.runs import Library
 
 ASSETS = Path(__file__).parent / "web"
 
@@ -200,7 +200,7 @@ def main():
             remote,
         ]
         return subprocess.call(command)
-    root = Path(__file__).resolve().parents[4]
+    root = Path(__file__).resolve().parents[3]
     library = Library(
         root,
         [root / p for p in args.run],

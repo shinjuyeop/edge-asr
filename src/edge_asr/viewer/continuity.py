@@ -9,15 +9,15 @@ from pathlib import Path
 
 from edge_asr.artifacts import digest, read_jsonl, write_json
 from edge_asr.metrics import distribution, normalize
-from edge_asr.qwen.viewer.analysis import visible
-from edge_asr.qwen.viewer.boundary_errors import (
+from edge_asr.viewer.analysis import visible
+from edge_asr.viewer.boundary_errors import (
     boundary_errors,
     cut_words,
     paired_windows,
     paired_word_display,
     word_display_delays,
 )
-from edge_asr.qwen.viewer.onsets import annotated_words, onset_latencies
+from edge_asr.viewer.onsets import annotated_words, onset_latencies
 
 
 def letters(row):

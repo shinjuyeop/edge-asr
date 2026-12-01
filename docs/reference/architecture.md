@@ -19,8 +19,11 @@ Qwen 회귀 경로는 CPU VAD가 음성을 나누고 부분·확정 요청을 �
 | `qwen/convolution.py` | 선택 FP16 합성곱 빌드·preload 계약과 호출별 적용 확인. 기본 경로에는 사용하지 않음 |
 | `qwen/benchmark.py` | 모델1회 로딩·첫 추론·워밍업·반복·고정 PCM 재현 |
 | `qwen/profiling.py` | ONNX Python/ORT 호출 경계·세션/시계 검증 |
-| `qwen/viewer/` | `runs.py`가 실행 상태·프로필 인자·음원 검증, `server.py`가 HTTP/SSH, `web/app.js`가 브라우저 시작, `web/listener.mjs`가 재생·표시를 담당 |
-| `qwen/realtime/` | `replay.py`가 공통 1배속 입력과 자막 기록을 연결. `session.py`의 VAD·제한 구간 전사는 Qwen·SenseVoice·Whisper에서 공유. `transducer.py`는 Zipformer·Nemotron 상태를 유지하고 모델 endpoint와 EOF에서 확정 |
+| `viewer/` | `runs.py`가 실행 상태·프로필 인자·음원 검증, `server.py`가 HTTP/SSH, `web/app.js`가 브라우저 시작, `web/listener.mjs`가 재생·표시를 담당 |
+| `replay.py`·`streaming.py` | 공통 입력 시계와 모델 세션·자막 기록 연결 |
+| `adapters/transducer_session.py` | Zipformer·Nemotron의 증분 상태 유지와 endpoint·EOF 확정 |
+| `captions/` | 표기 후처리와 저장 이벤트 기반 자막 안정성 집계 |
+| `qwen/realtime/` | Qwen·SenseVoice·Whisper에서 공유하는 VAD 기반 제한 구간 요청과 작업자 |
 | `native/gguf/`, `native/ort_trace/` | C ABI·ORT 계측과 빌드. [안내](../../native/README.md) |
 | `tools/data/` | 데이터 준비·검증·평가 순서 생성 |
 | `dataset.py`, `config.py`, `audio_policy.py` | manifest·PCM·해시·설정 검사 |
@@ -68,7 +71,7 @@ GGUF의 text/audio 정밀도는 별도입니다. 기존 자산 명세 v1은 알�
 
 ## 실행기·상태와 캐시 범위
 
-`realtime/replay.py`의 `run()`은 입력 준비·모델/세션 실행·종료 자원을 소유합니다. 같은 파일의 `session_snapshot()`은 상태를 읽고 `collect_completed_metrics()`는 기존 `metrics.py`·`stability.py`로 완료 지표를 집계합니다. 정상 입력 배출 직후 지표를 계산한 다음 `session.close()` 뒤 상태를 다시 수집합니다. 예외 경로는 종료 후 상태·실패를 보존하며 완료 지표를 새로 만들지 않습니다. 실패·취소·미표시 결과는 각 기존 지표의 분모를 유지합니다.
+`replay.py`의 `run()`은 입력 준비·모델/세션 실행·종료 자원을 소유합니다. 같은 파일의 `session_snapshot()`은 상태를 읽고 `collect_completed_metrics()`는 기존 `metrics.py`·`stability.py`로 완료 지표를 집계합니다. 정상 입력 배출 직후 지표를 계산한 다음 `session.close()` 뒤 상태를 다시 수집합니다. 예외 경로는 종료 후 상태·실패를 보존하며 완료 지표를 새로 만들지 않습니다. 실패·취소·미표시 결과는 각 기존 지표의 분모를 유지합니다.
 
 `viewer/runs.py`의 `replay_args()`는 자산을 열지 않고 청취 프로필을 기존 replay 인자로 바꿉니다. `Library.state()`가 실행 프로세스의 중단 가능 여부를 판단하고 HTTP handler는 그 snapshot을 전달합니다. `web/listener.mjs`의 `createListener()`는 브라우저 상태와 오디오/화면 동작을 한 수명 안에 유지합니다. Node 테스트는 소스 문자열을 자르거나 코드를 주입하지 않고 이를 직접 import해 같은 버튼·HTTP 응답·오디오 시계 경로를 실행합니다. HTML/CSS/JS/MJS는 wheel에도 포함합니다.
 
@@ -121,7 +124,7 @@ flowchart TD
 2. Python 증분 UTF-8 decoder가 완전한 문자를 복원하고 누적 문자열을 구성합니다. 한글 한 문자가 토큰 경계에서 나뉘면 바이트가 완성될 때까지 기다립니다.
 3. 세션이 같은 구간의 이미 보인 접두부 재생을 보류하고, 확장 또는 실제 내용 변경을 부분 자막으로 전달합니다. 글자를 교정하는 모델이 아니라 표시 규칙입니다.
 4. callback 안에서 `jobs.jsonl` 기록·flush와 표시용 표준 출력까지 수행합니다. 따라서 `token_callback_s`는 UTF-8 복원만의 시간이 아닙니다.
-5. EOG 종료 뒤 C++ 결과 JSON을 반환하고, Python은 JSON/UTF-8·토큰·성공 종료·스트리밍 결과 일치를 검증합니다. 반복·길이 제한 등 비정상 종료는 실패로 기록합니다. 이 최종 검사까지 기다리지 않고 중간 토큰 자막을 표시할 수 있습니다. [어댑터](../../src/edge_asr/qwen/gguf.py), [표시 규칙](../../src/edge_asr/qwen/realtime/stability.py)
+5. EOG 종료 뒤 C++ 결과 JSON을 반환하고, Python은 JSON/UTF-8·토큰·성공 종료·스트리밍 결과 일치를 검증합니다. 반복·길이 제한 등 비정상 종료는 실패로 기록합니다. 이 최종 검사까지 기다리지 않고 중간 토큰 자막을 표시할 수 있습니다. [어댑터](../../src/edge_asr/qwen/gguf.py), [표시 규칙](../../src/edge_asr/captions/stability.py)
 
 현재 이 경로에는 별도 맞춤법·문장부호 교정 모델이나 ITN 변환을 추가하지 않습니다. 모델이 만든 원문을 표시합니다. `ko_cer_v1`의 NFC·공백/문장부호 제거는 **채점과 사후 분석**에 쓰며 화면의 원문을 바꾸지 않습니다. [채점](../../src/edge_asr/metrics.py)
 
@@ -147,7 +150,7 @@ flowchart TD
 
 ## 청취 도구
 
-`qwen/viewer/`는 기존 연속 실행 기록을 읽어 모델 조건과 독립적으로 라이브·기록 화면을 제공합니다. `runs.py`는 등록한 manifest의 해시로 원음을 재구성하고 기존 replay/thermal-run을 실행합니다. `analysis.py`는 원음별 지연 정의를 공유하며 웹 서버·추론에 의존하지 않습니다. `web/`은 음원 재생과 표시만 담당합니다. 선택 시작 gate는 입력 생산자 준비 뒤 열리며, 기존 평가에서는 사용하지 않습니다. 서버는 localhost와 SSH 터널로 접근합니다. [사용법·계측 범위](../guides/listener.md).
+`viewer/`는 기존 연속 실행 기록을 읽어 모델 조건과 독립적으로 라이브·기록 화면을 제공합니다. `runs.py`는 등록한 manifest의 해시로 원음을 재구성하고 기존 replay/thermal-run을 실행합니다. `analysis.py`는 원음별 지연 정의를 공유하며 웹 서버·추론에 의존하지 않습니다. `web/`은 음원 재생과 표시만 담당합니다. 선택 시작 gate는 입력 생산자 준비 뒤 열리며, 기존 평가에서는 사용하지 않습니다. 서버는 localhost와 SSH 터널로 접근합니다. [사용법·계측 범위](../guides/listener.md).
 
 저장 재생은 이미 발행한 이벤트와 WAV를 읽습니다. 파일 라이브와 마이크는 선택한 프로필로 새 워커를 시작합니다. 프로필의 `[hailo]`가 지정한 라이브러리와 CNN HEF의 SHA-256을 확인하고, 실제 모델 워밍업에서 받은 Hailo 호출의 프레임 수를 `worker.json`의 `audio_accelerator`에 남깁니다. `tools subtitle-metrics`는 같은 PCM의 토큰 증가와 더 최신 PCM에서 처음 나온 새 글자를 구분합니다. 서울말뭉치의 주석 해시와 정답이 일치하면 첫 단어 시작도 별도로 연결합니다. 브라우저가 내려받는 관측 JSON에는 클라이언트 수신과 DOM 변경 시각을 기록합니다.
 

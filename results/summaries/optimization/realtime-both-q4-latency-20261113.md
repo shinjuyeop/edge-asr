@@ -70,4 +70,4 @@ VAD 소유 구간 끝→제출의 Q4 p50/p95는0.323/0.392초입니다. 종료 �
 
 다음에는 첫 요청 대기시간을 바꿨을 때 **첫 표시와 첫4자·임시 수정량·최종 CER·최종 큐**를 함께 비교하는 것이 우선입니다. 그다음 현재 빌드의 audio encoder/LLM prefill 연산자별 계측으로 Q4가 느려진 구간을 좁힙니다. 연속 사용에서는 긴 호출 뒤 짧은 최종 구간이 밀리는 사례와 재전사 비용을 함께 확인합니다. 이번 분석에서 설정 변경이나 추가 성능 실험은 하지 않았으며, Q8 가변 기준과 기존 CER 판정을 유지합니다.
 
-재집계 스크립트·검증은 `results/maintenance/realtime-both-q4-latency-20261113-01/`에 보존합니다. 실행 구현은 [worker](../../../src/edge_asr/qwen/realtime/worker.py), [session](../../../src/edge_asr/qwen/realtime/session.py), 단계 계측은 [bridge](../../../native/gguf/bridge.cpp), 기존 원음별 정의는 [analysis](../../../src/edge_asr/qwen/viewer/analysis.py)를 따릅니다.
+재집계 스크립트·검증은 `results/maintenance/realtime-both-q4-latency-20261113-01/`에 보존합니다. 실행 구현은 [worker](../../../src/edge_asr/qwen/realtime/worker.py), [session](../../../src/edge_asr/qwen/realtime/session.py), 단계 계측은 [bridge](../../../native/gguf/bridge.cpp), 기존 원음별 정의는 [analysis](../../../src/edge_asr/viewer/analysis.py)를 따릅니다.

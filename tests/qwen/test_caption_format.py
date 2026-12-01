@@ -6,8 +6,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from edge_asr.artifacts import read_jsonl
+from edge_asr.captions.format import MAX_CHARS, CaptionFormatter, format_caption
 from edge_asr.metrics import normalize
-from edge_asr.qwen.realtime.caption_format import MAX_CHARS, CaptionFormatter, format_caption
 
 
 class CaptionFormatTests(unittest.TestCase):
@@ -35,7 +35,7 @@ class CaptionFormatTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "captions.jsonl"
             telemetry = {"t0_monotonic_ns": time.perf_counter_ns()}
-            target = "edge_asr.qwen.realtime.caption_format.load_formatter"
+            target = "edge_asr.captions.format.load_formatter"
             with patch(target, return_value=(lambda text: ("안 들어요.", "formatted"), {})):
                 formatter = CaptionFormatter(None, path, telemetry)
             row = {

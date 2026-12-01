@@ -1,6 +1,6 @@
 import unittest
 
-from edge_asr.qwen.viewer.onsets import onset_latencies
+from edge_asr.viewer.onsets import onset_latencies
 
 
 class OnsetTests(unittest.TestCase):

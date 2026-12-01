@@ -1,6 +1,6 @@
 import unittest
 
-from edge_asr.qwen.viewer.continuity import continuity
+from edge_asr.viewer.continuity import continuity
 
 
 class SubtitleMetricsTests(unittest.TestCase):

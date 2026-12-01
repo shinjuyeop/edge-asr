@@ -13,18 +13,18 @@ from pathlib import Path
 from threading import Lock
 
 from edge_asr.adapters import ONLINE_TRANSDUCERS, create_adapter
+from edge_asr.adapters.input_gain import POLICIES as INPUT_GAIN_POLICIES
+from edge_asr.adapters.input_gain import InputGain
+from edge_asr.adapters.transducer_session import TransducerSession
 from edge_asr.artifacts import digest, write_event, write_json
 from edge_asr.audio_policy import VAD_POLICIES
+from edge_asr.captions.stability import content_updates
+from edge_asr.captions.stability import summarize as summarize_stability
 from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import Audio, float_digest, load_audio, load_manifest, prepare_track
 from edge_asr.metrics import character_errors, distribution
 from edge_asr.qwen.realtime.continuous import POLICY_VERSIONS
-from edge_asr.qwen.realtime.input_gain import POLICIES as INPUT_GAIN_POLICIES
-from edge_asr.qwen.realtime.input_gain import InputGain
 from edge_asr.qwen.realtime.session import CaptionSession
-from edge_asr.qwen.realtime.stability import content_updates
-from edge_asr.qwen.realtime.stability import summarize as summarize_stability
-from edge_asr.qwen.realtime.transducer import TransducerSession
 from edge_asr.resources import measure_process
 from edge_asr.runtime import capture_native_stderr, environment, limits_verified
 from edge_asr.segmentation import SEGMENT_LIMITS_S
@@ -343,7 +343,7 @@ def run(
                 "warmup_frames": frame_counts,
             }
         if caption_runtime is not None:
-            from edge_asr.qwen.realtime.caption_format import CaptionFormatter
+            from edge_asr.captions.format import CaptionFormatter
 
             formatter = CaptionFormatter(
                 root / caption_runtime, output / "captions.jsonl", info["telemetry"]
@@ -752,7 +752,7 @@ def argument_parser():
 
 def main():
     args = vars(argument_parser().parse_args())
-    root = Path(__file__).resolve().parents[4]
+    root = Path(__file__).resolve().parents[2]
     result = run(
         root,
         args.pop("config").resolve(),

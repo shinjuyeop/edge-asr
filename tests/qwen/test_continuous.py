@@ -7,12 +7,12 @@ from queue import Queue
 from threading import Condition, Event, RLock
 from unittest.mock import patch
 
+from edge_asr.captions.stability import content_updates
 from edge_asr.qwen.realtime.boundary_repair import repair_tail
 from edge_asr.qwen.realtime.continuous import ContinuousPolicy
-from edge_asr.qwen.realtime.replay import argument_parser
 from edge_asr.qwen.realtime.session import CaptionSession
-from edge_asr.qwen.realtime.stability import content_updates
 from edge_asr.qwen.realtime.worker import DecodeWorker
+from edge_asr.replay import argument_parser
 from edge_asr.vad_probability import BoundedProbabilityVad
 
 

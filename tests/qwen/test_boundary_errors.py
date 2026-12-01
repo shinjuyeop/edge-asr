@@ -1,7 +1,7 @@
 import unittest
 
 from edge_asr.metrics import character_errors
-from edge_asr.qwen.viewer.boundary_errors import (
+from edge_asr.viewer.boundary_errors import (
     boundary_errors,
     cut_words,
     edit_coordinates,
@@ -10,7 +10,7 @@ from edge_asr.qwen.viewer.boundary_errors import (
     punctuation,
     word_display_delays,
 )
-from edge_asr.qwen.viewer.continuity import annotated_speech_gaps
+from edge_asr.viewer.continuity import annotated_speech_gaps
 
 
 def worker(reference, left, right):

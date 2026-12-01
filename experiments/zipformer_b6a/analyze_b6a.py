@@ -9,7 +9,7 @@ import numpy as np
 
 from edge_asr.artifacts import read_jsonl
 from edge_asr.metrics import character_errors, normalize
-from edge_asr.qwen.viewer.analysis import source_metrics
+from edge_asr.viewer.analysis import source_metrics
 
 
 def summarize_run(run_dir: Path, manifest_path: Path | None = None) -> dict:

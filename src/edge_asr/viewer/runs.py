@@ -13,8 +13,8 @@ import uuid
 
 from edge_asr.artifacts import digest, write_json, write_jsonl
 from edge_asr.dataset import load_manifest, prepare_track, write_wav
-from edge_asr.qwen.realtime.replay import QWEN_REPLAY_KIND, REPLAY_KINDS, argument_parser
-from edge_asr.qwen.viewer.analysis import compact_event, microphone_sources, source_metrics
+from edge_asr.replay import QWEN_REPLAY_KIND, REPLAY_KINDS, argument_parser
+from edge_asr.viewer.analysis import compact_event, microphone_sources, source_metrics
 
 HYBRID_REPLAY = "hybrid_paced_replay"
 

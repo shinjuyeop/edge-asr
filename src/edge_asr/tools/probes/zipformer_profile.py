@@ -9,11 +9,11 @@ from collections import defaultdict
 from pathlib import Path
 
 from edge_asr.adapters import create_adapter
+from edge_asr.adapters.transducer_session import TransducerSession
 from edge_asr.artifacts import digest, write_event, write_json
 from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import Audio, float_digest, prepare_track
 from edge_asr.qwen.profiling import NativeTrace
-from edge_asr.qwen.realtime.transducer import TransducerSession
 from edge_asr.resources import measure_process, process_sample
 from edge_asr.runtime import runtime_info
 from edge_asr.streaming import run_unpaced

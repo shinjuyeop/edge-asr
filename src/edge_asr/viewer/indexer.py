@@ -9,9 +9,9 @@ from pathlib import Path
 
 from edge_asr.artifacts import digest, read_jsonl, write_json
 from edge_asr.metrics import character_errors, distribution
-from edge_asr.qwen.viewer.analysis import source_metrics
-from edge_asr.qwen.viewer.boundary_errors import aligned_edits, word_display_delays
-from edge_asr.qwen.viewer.onsets import annotated_words
+from edge_asr.viewer.analysis import source_metrics
+from edge_asr.viewer.boundary_errors import aligned_edits, word_display_delays
+from edge_asr.viewer.onsets import annotated_words
 
 SCOPES = {
     "cer": "ko_cer_v1 · 전체 연결 확정",
@@ -269,7 +269,7 @@ def compare(baseline, candidates):
 
 
 def build(root, collection):
-    from edge_asr.qwen.viewer.runs import Library, digest_text
+    from edge_asr.viewer.runs import Library, digest_text
 
     library = Library(root, [], [], [], collection=collection)
     items = library.catalog()

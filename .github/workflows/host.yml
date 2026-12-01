@@ -43,8 +43,8 @@ jobs:
 
           wheel = next((Path(os.environ["RUNNER_TEMP"]) / "edge-asr-wheel").glob("*.whl"))
           with zipfile.ZipFile(wheel) as archive:
-              for source in Path("src/edge_asr/qwen/viewer/web").iterdir():
-                  name = "edge_asr/qwen/viewer/web/" + source.name
+              for source in Path("src/edge_asr/viewer/web").iterdir():
+                  name = "edge_asr/viewer/web/" + source.name
                   assert archive.read(name) == source.read_bytes(), name
           PY
       - name: 보존 자산과 공유 설정 검사

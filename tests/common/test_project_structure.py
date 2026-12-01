@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parents[2]
 class ProjectStructureTests(unittest.TestCase):
     def test_packaged_viewer_includes_static_entry_and_every_module_import(self):
         metadata = tomllib.loads((ROOT / "pyproject.toml").read_text())
-        patterns = metadata["tool"]["setuptools"]["package-data"]["edge_asr.qwen.viewer"]
-        viewer = ROOT / "src/edge_asr/qwen/viewer"
+        patterns = metadata["tool"]["setuptools"]["package-data"]["edge_asr.viewer"]
+        viewer = ROOT / "src/edge_asr/viewer"
         for path in (viewer / "web").iterdir():
             with self.subTest(asset=path.name):
                 self.assertTrue(

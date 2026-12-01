@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createListener, runConditions} from '../../src/edge_asr/qwen/viewer/web/listener.mjs';
-import {sourceReview, reviewTranscript} from '../../src/edge_asr/qwen/viewer/web/review.mjs';
-import {captionPresentation, continuousCaption} from '../../src/edge_asr/qwen/viewer/web/captions.mjs';
+import {createListener, runConditions} from '../../src/edge_asr/viewer/web/listener.mjs';
+import {sourceReview, reviewTranscript} from '../../src/edge_asr/viewer/web/review.mjs';
+import {captionPresentation, continuousCaption} from '../../src/edge_asr/viewer/web/captions.mjs';
 const sources=[{id:'a',start:0,end:32000,reference:'첫 문장'},{id:'b',start:32000,end:64000,reference:'다음 문장'}];
 const event=(job,start,end,at,text,extra={})=>({job_id:job,segment_id:job,start_frame:start,end_frame:end,published_s:at,hypothesis:text,type:'result',kind:'final',status:'success',displayed:true,...extra});
 const events=[event(0,0,16000,1.5,'첫'),event(1,16000,32000,3.2,'문장',{displayed:false}),event(2,32000,64000,4.5,'다음 문장')];

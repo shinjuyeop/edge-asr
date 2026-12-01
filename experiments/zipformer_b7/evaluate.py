@@ -10,8 +10,8 @@ from pathlib import Path
 
 from edge_asr.artifacts import digest, read_jsonl
 from edge_asr.metrics import distribution, normalize
-from edge_asr.qwen.realtime.caption_format import MAX_CHARS, load_formatter
-from edge_asr.qwen.viewer.analysis import source_metrics
+from edge_asr.captions.format import MAX_CHARS, load_formatter
+from edge_asr.viewer.analysis import source_metrics
 
 MARK = re.compile(r"[.!?。？！…]+|[,，;；:：]+")
 ASCII_TOKEN = re.compile(r"[A-Za-z0-9.+:/@%-]+")

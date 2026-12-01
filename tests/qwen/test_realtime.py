@@ -12,9 +12,9 @@ from unittest.mock import Mock, patch
 
 from edge_asr.artifacts import digest
 from edge_asr.dataset import float_digest, load_audio, prepare_track, write_wav
-from edge_asr.qwen.realtime.replay import argument_parser, collect_completed_metrics, run
 from edge_asr.qwen.realtime.session import CaptionSession
 from edge_asr.qwen.realtime.worker import DecodeWorker
+from edge_asr.replay import argument_parser, collect_completed_metrics, run
 from edge_asr.streaming import run_paced
 from edge_asr.vad_probability import BoundedProbabilityVad
 
@@ -99,9 +99,9 @@ class RealtimeTests(unittest.TestCase):
                     return ""
 
                 with (
-                    patch("edge_asr.qwen.realtime.replay.limits_verified", return_value=True),
-                    patch("edge_asr.qwen.realtime.replay.CaptionSession", return_value=session),
-                    patch("edge_asr.qwen.realtime.replay.run_paced", side_effect=replay),
+                    patch("edge_asr.replay.limits_verified", return_value=True),
+                    patch("edge_asr.replay.CaptionSession", return_value=session),
+                    patch("edge_asr.replay.run_paced", side_effect=replay),
                 ):
                     info = run(
                         root,
@@ -987,10 +987,8 @@ class RealtimeTests(unittest.TestCase):
                         raise RuntimeError("fixture: full replay input inspected")
 
                     with (
-                        patch("edge_asr.qwen.realtime.replay.limits_verified", return_value=True),
-                        patch(
-                            "edge_asr.qwen.realtime.replay.run_paced", side_effect=inspect_replay
-                        ),
+                        patch("edge_asr.replay.limits_verified", return_value=True),
+                        patch("edge_asr.replay.run_paced", side_effect=inspect_replay),
                     ):
                         info = run(
                             root,
@@ -1093,7 +1091,7 @@ class RealtimeTests(unittest.TestCase):
 
                 reference = "" if microphone and config == "onnx" and not fail else "전사"
                 with (
-                    patch("edge_asr.qwen.realtime.replay.limits_verified", return_value=True),
+                    patch("edge_asr.replay.limits_verified", return_value=True),
                     patch("edge_asr.microphone.record", side_effect=capture),
                 ):
                     info = run(

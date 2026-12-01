@@ -7,6 +7,7 @@ from array import array
 from contextlib import nullcontext
 from threading import Condition, RLock
 
+from edge_asr.captions.stability import replays_prefix
 from edge_asr.dataset import pcm_bytes
 from edge_asr.qwen.realtime.boundary_repair import (
     COMMIT_WAIT_S,
@@ -16,7 +17,6 @@ from edge_asr.qwen.realtime.boundary_repair import (
     tail,
 )
 from edge_asr.qwen.realtime.continuous import FIRST_TEXT_POLICIES, POLICY_VERSIONS, ContinuousPolicy
-from edge_asr.qwen.realtime.stability import replays_prefix
 from edge_asr.qwen.realtime.worker import DecodeWorker
 from edge_asr.segmentation import WINDOW, SegmentPipeline
 

@@ -1,7 +1,7 @@
 import time
 import unittest
 
-from edge_asr.qwen.realtime.transducer import TransducerSession
+from edge_asr.adapters.transducer_session import TransducerSession
 
 
 class TransducerReplayTests(unittest.TestCase):

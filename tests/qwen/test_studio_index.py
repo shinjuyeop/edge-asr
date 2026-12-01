@@ -1,6 +1,6 @@
 import unittest
 
-from edge_asr.qwen.viewer.indexer import compare, metric
+from edge_asr.viewer.indexer import compare, metric
 
 
 class StudioComparisonTests(unittest.TestCase):

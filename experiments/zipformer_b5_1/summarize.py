@@ -7,8 +7,8 @@ from pathlib import Path
 
 from edge_asr.artifacts import read_jsonl
 from edge_asr.metrics import character_errors, distribution, normalize
-from edge_asr.qwen.viewer.analysis import source_metrics
-from edge_asr.qwen.viewer.boundary_errors import aligned_edits
+from edge_asr.viewer.analysis import source_metrics
+from edge_asr.viewer.boundary_errors import aligned_edits
 
 
 def score_row(row):

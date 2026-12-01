@@ -22,11 +22,11 @@ from urllib.request import Request, urlopen
 from edge_asr.artifacts import digest, write_json, write_jsonl
 from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import Audio, load_audio, prepare_track, write_wav
-from edge_asr.qwen.realtime.replay import argument_parser
-from edge_asr.qwen.viewer.analysis import compact_event, source_metrics
-from edge_asr.qwen.viewer.runs import Library, Run, hailo_worker_prefix, replay_args
-from edge_asr.qwen.viewer.server import ASSETS, handler
+from edge_asr.replay import argument_parser
 from edge_asr.streaming import run_paced
+from edge_asr.viewer.analysis import compact_event, source_metrics
+from edge_asr.viewer.runs import Library, Run, hailo_worker_prefix, replay_args
+from edge_asr.viewer.server import ASSETS, handler
 
 
 def event(job, start, end, published, text, *, kind="final", status="success", type="result"):
@@ -342,11 +342,11 @@ class ListenerTests(unittest.TestCase):
         self.assertEqual(before, digest(self.output / "viewer-start.json"))
 
     def test_ssh_device_session_owns_the_guard_until_it_finishes(self):
-        from edge_asr.qwen.viewer.server import main
+        from edge_asr.viewer.server import main
 
         wrapper = "results/maintenance/device setup.sh"
         with patch.object(sys, "argv", ["listen", "--ssh", "rp5", "--ssh-device-session", wrapper]):
-            with patch("edge_asr.qwen.viewer.server.subprocess.call", return_value=0) as call:
+            with patch("edge_asr.viewer.server.subprocess.call", return_value=0) as call:
                 self.assertEqual(main(), 0)
         args = shlex.split(call.call_args.args[0][-1])
         self.assertEqual(
@@ -428,7 +428,7 @@ class ListenerTests(unittest.TestCase):
             self.assertTrue(marker.exists())
             return child
 
-        with patch("edge_asr.qwen.viewer.runs.subprocess.Popen", side_effect=waiting_child):
+        with patch("edge_asr.viewer.runs.subprocess.Popen", side_effect=waiting_child):
             first = self.library.launch("test", "a")
             self.assertEqual(self.library.catalog()["active"]["selection"], "a")
             with self.assertRaisesRegex(ValueError, "다른 청취 서버"):
@@ -442,10 +442,10 @@ class ListenerTests(unittest.TestCase):
                 self.library.launch("test", "missing")
             third = other.launch("test", "all")
             other.stop(third)
-        with patch("edge_asr.qwen.viewer.runs.subprocess.Popen", side_effect=OSError("fixture")):
+        with patch("edge_asr.viewer.runs.subprocess.Popen", side_effect=OSError("fixture")):
             with self.assertRaises(OSError):
                 self.library.launch("test", "all")
-        with patch("edge_asr.qwen.viewer.runs.subprocess.Popen", side_effect=waiting_child):
+        with patch("edge_asr.viewer.runs.subprocess.Popen", side_effect=waiting_child):
             other.stop(other.launch("test", "all"))
 
     def test_collection_shares_wav_selection_and_uses_pinned_hailo_launcher(self):
@@ -478,8 +478,8 @@ class ListenerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "WAV"):
             library.launch("h0", "a", dataset="unknown")
         with (
-            patch("edge_asr.qwen.viewer.runs.subprocess.run") as check,
-            patch("edge_asr.qwen.viewer.runs.subprocess.Popen") as popen,
+            patch("edge_asr.viewer.runs.subprocess.run") as check,
+            patch("edge_asr.viewer.runs.subprocess.Popen") as popen,
         ):
             check.return_value.returncode = 0
             popen.return_value.poll.return_value = None
@@ -507,7 +507,7 @@ class ListenerTests(unittest.TestCase):
             "cpu_max_khz": 1800000,
             "replay": {"caption_runtime": "kiwi"},
         }
-        with patch("edge_asr.qwen.viewer.runs.subprocess.Popen") as popen:
+        with patch("edge_asr.viewer.runs.subprocess.Popen") as popen:
             self.library.launch("cpu", "a")
         command = popen.call_args.args[0]
         self.assertEqual(command[:2], ["env", "B5_CPU_MAX_KHZ=1800000"])
