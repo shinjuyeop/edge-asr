@@ -45,8 +45,9 @@ def observed_token(rows, source, *, body):
     return None
 
 
-def summarize(run, gains):
-    worker = json.loads((run / "worker.json").read_text())
+def summarize(run, gains, *, worker=None):
+    if worker is None:
+        worker = json.loads((run / "worker.json").read_text())
     if worker.get("status") != "completed" or not worker.get("telemetry", {}).get("complete"):
         raise ValueError(f"배출이 완료된 실행이 필요합니다. {run}")
     events = read_jsonl(run / "jobs.jsonl")
@@ -77,7 +78,7 @@ def summarize(run, gains):
         "run": run.name,
         "source_commit": worker["source_commit"],
         "status": worker["status"],
-        "pacing": worker["input_pacing"],
+        "pacing": worker.get("input_pacing"),
         "pcm_sha256": worker["audio"]["sha256"],
         "source_count": len(rows),
         "ambiguous_finals": sum(r["ambiguous_final"] for r in rows),

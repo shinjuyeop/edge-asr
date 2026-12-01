@@ -104,6 +104,10 @@ PYTHON
     flags+=(--input-gain "$gain")
     if [[ $dataset == onset* || $dataset == solo ]]; then flags+=(--trace-input-gain); fi
   fi
+  if [[ -e $path || -e $path.launcher.log ]]; then
+    printf '기존 실행과 시작 로그를 보존합니다. %s\n' "$path" >&2
+    return 1
+  fi
   printf '%s %s\n' "$(date -Iseconds)" "$path"
   "$py" -B scripts/edge_asr.py tools thermal-run --output "$path" --timeout-s 1200 \
     --temperature-policy operational --skip-temperature-admission -- \
