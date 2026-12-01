@@ -40,6 +40,11 @@ class ZipformerAdapter:
             "endpoint_trailing_silence_s": self.model.get("endpoint_silence_s"),
             "decoding_method": self.decoding_method,
             "max_active_paths": self.max_active_paths,
+            **(
+                {"blank_penalty": self.model["blank_penalty"]}
+                if "blank_penalty" in self.model
+                else {}
+            ),
             "use_itn": None,
             "itn_reason": "no_separate_itn_in_this_adapter",
             "quantization": {
@@ -76,6 +81,11 @@ class ZipformerAdapter:
             sample_rate=self.sample_rate_hz,
             feature_dim=80,
             decoding_method=self.decoding_method,
+            **(
+                {"blank_penalty": self.model["blank_penalty"]}
+                if "blank_penalty" in self.model
+                else {}
+            ),
             **(
                 {"max_active_paths": self.max_active_paths}
                 if self.max_active_paths is not None

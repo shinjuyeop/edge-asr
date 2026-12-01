@@ -57,6 +57,10 @@ run() {
   esac
   case "$backend" in
     b0) config=configs/zipformer/b0.toml ;;
+    b0blank)
+      [[ $gain == off ]] || return 2
+      config=experiments/zipformer_b5_1/b0-blank025.toml
+      ;;
     h0|a16body)
       config=configs/zipformer/b4-h0.toml
       ort=$("$py" -c 'import pathlib,sherpa_onnx; print(next(pathlib.Path(sherpa_onnx.__file__).parent.rglob("libonnxruntime.so*")))')

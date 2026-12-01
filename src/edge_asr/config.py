@@ -71,7 +71,7 @@ def load_evaluation_config(path: str | Path) -> dict:
     if family == "nemotron":
         model_keys.add("language")
     if family == "zipformer":
-        model_keys.update(("decoding_method", "max_active_paths"))
+        model_keys.update(("decoding_method", "max_active_paths", "blank_penalty"))
     if family == "whisper":
         model_keys = {"family", "path", "num_threads", "tokens", "encoder", "decoder", "language"}
     if family in {"qwen3_asr", "qwen3_gguf"}:
@@ -195,6 +195,11 @@ def load_evaluation_config(path: str | Path) -> dict:
                 )
             if method == "greedy_search" and paths is not None:
                 raise ValueError("max_active_paths는 modified_beam_search에서만 사용합니다.")
+            penalty = config["model"].get("blank_penalty")
+            if penalty is not None and (
+                type(penalty) not in (int, float) or not math.isfinite(penalty) or penalty < 0
+            ):
+                raise ValueError("model.blank_penalty는 0 이상의 유한한 수여야 합니다.")
         if family == "nemotron" and (
             config["model"].get("language") != "ko"
             or config["audio"]["sample_rate_hz"] != 16000
