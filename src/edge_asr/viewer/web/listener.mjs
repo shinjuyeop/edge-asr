@@ -107,6 +107,13 @@ export function createListener(browser=globalThis) {
     return value;
   }
   function notice(text,error=false){$('notice').textContent=text;$('notice').classList.toggle('error',error);}
+  function setCaption(name,text){
+    const node=$(name);
+    if(node.textContent===text)return;
+    const followTail=node.scrollHeight-node.clientHeight-node.scrollTop<12;
+    node.textContent=text;
+    if(followTail)node.scrollTop=node.scrollHeight;
+  }
   function connection(connected){$('connection').textContent=connected?'연결됨':'연결 확인 필요';$('connection').dataset.state=connected?'connected':'error';}
   function option(value,label){const o=document.createElement('option');o.value=value;o.textContent=label;o.title=label;return o;}
   function selectedRun(){const select=$('runSelect');$('selectedRun').textContent=select.value?select.selectedOptions[0]?.textContent||'':'';}
@@ -340,7 +347,7 @@ export function createListener(browser=globalThis) {
     const changed=continuous?.change||e;
     const eventKey=changed?`${changed.job_id}:${changed.type}:${changed.display_published_s??changed.published_s}:${continuous?.text||''}`:'';
     if(eventKey!==lastEventKey||!e){
-      lastEventKey=eventKey;$('hypothesis').textContent=(continuous&&e?continuous.text||'[빈 확정 전사]':null)||(e?.status==='failed'?'이 구간의 전사에 실패했습니다.':e?.hypothesis||(isLive()?'입력이 시작되면 자막이 표시됩니다.':'재생하면 자막이 표시됩니다.'));$('hypothesis').classList.toggle('muted',!e?.hypothesis);
+      lastEventKey=eventKey;setCaption('hypothesis',(continuous&&e?continuous.text||'[빈 확정 전사]':null)||(e?.status==='failed'?'이 구간의 전사에 실패했습니다.':e?.hypothesis||(isLive()?'입력이 시작되면 자막이 표시됩니다.':'재생하면 자막이 표시됩니다.')));$('hypothesis').classList.toggle('muted',!e?.hypothesis);
       $('captionState').textContent=e?e.status==='failed'?'실패':e.type==='token'?'생성 중':phaseTitle(e):'대기';
       $('captionState').dataset.state=e?e.status==='failed'?'failed':e.type==='result'&&e.kind==='final'?'final':'partial':'waiting';
       const matches=e&&!isHybrid(run)?sources.filter(s=>e.start_frame<s.end&&e.end_frame>s.start):[];
@@ -355,7 +362,7 @@ export function createListener(browser=globalThis) {
       $('history').replaceChildren(...finals.slice(-8).reverse().map(e=>{const div=document.createElement('div');div.className='history-row';const span=document.createElement('span'),p=document.createElement('p');span.textContent=`${clock(e.display_published_s??e.published_s)} · 구간 ${e.segment_id+1} · ${e.status==='failed'?'실패':e.display_published_s!=null?'후처리':'확정'}`;p.textContent=e.hypothesis||(e.status==='failed'?'[전사 실패]':'[빈 전사]');div.append(span,p);return div;}));
     }
     if(reviewing()&&review&&reviewDone){
-      $('hypothesis').textContent=reviewTranscript(review,horizon,formatted);$('hypothesis').classList.remove('muted');
+      setCaption('hypothesis',reviewTranscript(review,horizon,formatted));$('hypothesis').classList.remove('muted');
       $('captionState').textContent='확정 전사';$('captionState').dataset.state='final';
       $('captionTarget').textContent=`원음 ${review.index+1}의 확정 결과${review.crossesBoundary?' · 원음 경계를 걸친 구간 포함':''}`;
     }
@@ -389,7 +396,7 @@ export function createListener(browser=globalThis) {
     const key=`${event?.job_id}:${event?.display_published_s}:${text}`;
     if(key===peerKey)return;
     peerKey=key;
-    $('peerText').textContent=text;
+    setCaption('peerText',text);
     $('peerStage').textContent=phaseTitle(event);
     $('peerTiming').textContent=event?`발행 +${sec(event.display_published_s??event.published_s)}`:'';
   }

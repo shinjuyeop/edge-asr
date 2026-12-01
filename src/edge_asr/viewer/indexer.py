@@ -154,7 +154,10 @@ def evidence(run, entry, annotation=None):
                     },
                 )
                 for row in read_jsonl(run / "threads.jsonl")
-                if t0 <= row["at_monotonic_s"] <= t0 + elapsed and row.get("clock_ticks_per_second")
+                if row.get("clock_ticks_per_second")
+                and row.get("threads")
+                and row.get("at_monotonic_s") is not None
+                and t0 <= row["at_monotonic_s"] <= t0 + elapsed
             ]
         )
     details["cpu_scope"] = (
