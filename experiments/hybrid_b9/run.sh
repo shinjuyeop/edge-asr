@@ -27,14 +27,15 @@ input=(--manifest "$manifest" --warmup-manifest "$e0/pilot.jsonl" --output "$des
 case "$mode" in
   edge)
     [[ $pace == fast ]] || flags+=(--caption-runtime "$root/runtimes/zipformer-caption-kiwi-0.25/python")
+    [[ ${B9_TRACE_NATIVE:-1} == 0 ]] || flags+=(--trace-native)
     worker=("$root/.venv/bin/python" -B "$root/scripts/edge_asr.py" tools replay-asr
-      --config "$root/configs/zipformer/cpu-efficient-blank025.toml" --warmup-max-s 2.5 --trace-native
+      --config "$root/configs/zipformer/cpu-efficient-blank025.toml" --warmup-max-s 2.5
       "${input[@]}" "${flags[@]}")
     ;;
   live|full)
     worker=(env "PYTHONPATH=$root/src:$upstream" OPENBLAS_NUM_THREADS=1
       bash -c 'cd "$1"; shift; exec "$@"' _ "$upstream" "$upstream/.venv/bin/python"
-      -B "$root/experiments/hybrid_b9/replay.py" --mode "$mode" "${input[@]}" "${flags[@]}")
+      -B "${B9_HYBRID_DRIVER:-$root/experiments/hybrid_b9/replay.py}" --mode "$mode" "${input[@]}" "${flags[@]}")
     ;;
   *) exit 2 ;;
 esac

@@ -26,6 +26,7 @@ from edge_asr.runtime import environment
 RATE = 16000
 REPO = Path(__file__).resolve().parents[2]
 UPSTREAM_COMMIT = "e4f9eaa3c4573c52b87ddccea61baf4f1bec6985"
+WARMUP_PASSES = 2  # The deployed Edge profile calls first_inference and then warmup.
 TAG = re.compile(r"^\[(LIVE|REFINE)(?:-FINAL)?\].*? \| (.*)$")
 
 
@@ -36,7 +37,7 @@ def child(role, config, tasks, events, warmup, ready, output):
     try:
         if role == "live":
             stage = workers.TransducerStage(config)
-            if warmup.size:
+            for _ in range(WARMUP_PASSES if warmup.size else 0):
                 stage.feed(warmup, len(warmup) / RATE)
                 stage.finalize(len(warmup) / RATE)
                 stage.stream = stage.recognizer.create_stream()
@@ -57,7 +58,7 @@ def child(role, config, tasks, events, warmup, ready, output):
             run = workers.run_transducer_worker
         else:
             stage = workers.SenseVoiceRefineStage(config)
-            if warmup.size:
+            for _ in range(WARMUP_PASSES if warmup.size else 0):
                 stage._decode_chunk(warmup)
             decode = stage._decode_chunk
 
@@ -255,6 +256,7 @@ def main():
             ["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True
         ).strip(),
         "upstream_commit": revision,
+        "driver_sha256": digest(Path(__file__)),
         "config": {
             "model": {"family": f"hybrid-{args.mode}", "num_threads": cfg.transducer.num_threads}
         },
@@ -273,6 +275,7 @@ def main():
         "warmup_input": {
             "pcm_sha256": float_digest(warmup_pcm),
             "duration_s": len(warmup_pcm) / RATE,
+            "passes": WARMUP_PASSES,
         },
         "environment": environment(),
     }
