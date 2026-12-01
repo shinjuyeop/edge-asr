@@ -144,6 +144,9 @@ def resources(run, worker, guard):
         "rss_peak_mib": max(rss, default=None),
         "rss_last_mib": rss[-1] if rss else None,
         "temp_c": temperature,
+        "guard_start_temp_c": guard["before"]["temperature_mc"] / 1000
+        if (guard.get("before") or {}).get("temperature_mc") is not None
+        else None,
         "clock_mhz": clock,
         "thermal_limit_samples": sum(bool(r.get("current_limits")) for r in heat),
         "temp_warning_samples": sum((r.get("temperature_mc") or 0) >= 80000 for r in heat),
@@ -274,6 +277,20 @@ def summarize_run(run, suite):
         or worker["partial_scheduler"].get("decode_wall_s"),
         "hybrid_stages": worker.get("hybrid_stages"),
         "drop_count": stats.get("dropped_chunks"),
+        "transport": {
+            "feeder_frame_s": worker["settings"].get("frame_s")
+            if is_hybrid
+            else worker["input_chunk_ms"] / 1000,
+            "feeder_max_lag_s": stats.get("max_source_pacing_slip_s")
+            if is_hybrid and worker["input_pacing"] == "realtime"
+            else max(stats.get("capture_lag_s_values") or [], default=None),
+            "feeder_lag_scope": "Hybrid 부모 루프의 PCM 프레임 예정 끝 대비 지연"
+            if is_hybrid
+            else "Edge PCM 생산자 캡처 지연",
+            "queue_wait_s": distribution(stats["queue_wait_s_values"], include_p99=True)
+            if stats.get("queue_wait_s_values")
+            else None,
+        },
         "pipeline_complete": bool(stats["complete"] and worker["pipeline"]["complete"]),
         "planned_feeder_chunks": stats["planned_chunks"],
         "processed_feeder_chunks": stats["processed_chunks"],
