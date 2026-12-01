@@ -6,6 +6,12 @@ Qwen OPT 연구는 [optimization/](optimization/README.md)에서 확인할 수 �
 
 | 기록 | 내용 |
 | --- | --- |
+| [Zipformer B8 V1 검증](zipformer-b8-20261201.md) | 독립 L4, 30분 지속 및 재개, 1.5GHz 운영 설정, RP5 라이브 |
+| [Zipformer B7 표기](zipformer-b7-20261201.md) | Kiwi, 표시 지연, 원전사 보존 |
+| [Zipformer B6-B CPU Efficient](zipformer-b6b-20261201.md) | Encoder·스레드·스핀 대기와 실제 1배속 |
+| [Zipformer B6-A Hailo 파티션](zipformer-b6a-20261130.md) | PCIe와 경계 비용, 저음량 문두 누락 |
+| [Zipformer B5-2 탐색](zipformer-b5-2-20261201.md) | blank penalty와 Beam, CPU/Hailo 문두 대조 |
+| [Zipformer B5-1 입력 이득](zipformer-b5-1-20261201.md) | fixed12/rms24 저음량과 첫 토큰 |
 | [Zipformer B4 A3n 통합 검증](zipformer-b4-20261130.md) | L0 동등성·오류 시 CPU 재시작, L3 172개·저음량 회귀와 운영 채택 판단 |
 | [Zipformer B2 안정화·320ms 프로파일](zipformer-b2-20261130.md) | 빈 가설 종료, RP5 long1/5/10·ORT 단계와 노드 실측, Hailo-8L 파티션과 B3 계획 |
 | [Zipformer E0 평가 체계](zipformer-e0-20261130.md) | L0~L5 평가 자산 고정, 실제 RP5 고속·1배속 동등성, B2 검증 절차 |

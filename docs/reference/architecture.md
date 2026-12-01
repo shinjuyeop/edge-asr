@@ -67,7 +67,7 @@ GGUF의 text/audio 정밀도는 별도입니다. 기존 자산 명세 v1은 알�
 
 공통 코드와 Qwen은 `legacy`를 import하지 않습니다. CLI dispatch는 예외이며 보고서는 실행 probe에 의존하지 않습니다. `write_json`은 원자적 체크포인트, JSONL 이벤트는 행별 보존입니다. 입력·출력/실패·`ko_cer_v1` 계약을 유지하며 Host 모의 검사와 RP5 실제 추론을 구분합니다. [테스트](../../tests/README.md), [경로 이행](structure_migration.md).
 
-새 개발은 [공유 GGUF 설정](../../configs/gguf_realtime.toml)과 [개발 안내](../../CONTRIBUTING.md)에서 시작합니다. CLI 목록은 현재·이전 Qwen 진단·legacy·유지보수로 구분하지만 기존 명령은 같은 실행기로 전달합니다. 환경·외부 바이너리는 [환경 기록](environment.md)에, 모델 없는 자동 검사는 `.github/workflows/host.yml`에 있습니다.
+새 개발은 [V1 운영 설정](../../configs/zipformer/cpu-efficient-blank025.toml)과 [개발 안내](../../CONTRIBUTING.md)에서 시작합니다. CLI 목록은 현재·이전 Qwen 진단·legacy·유지보수로 구분하지만 기존 명령은 같은 실행기로 전달합니다. 환경·외부 바이너리는 [환경 기록](environment.md)에, 모델 없는 자동 검사는 `.github/workflows/host.yml`에 있습니다.
 
 ## 실행기·상태와 캐시 범위
 
@@ -82,6 +82,8 @@ GGUF의 text/audio 정밀도는 별도입니다. 기존 자산 명세 v1은 알�
 | 선택 부분 음성 창 | `qwen/audio_windows.py`·`native/gguf/audio_window_cache.h`. 완료 창 embedding·음성 LLM KV 접두부 재사용 | 부분 요청만 창별 정규화/padding/attention 문맥을 사용해 부분 전사가 바뀔 수 있음. 일반/확정은 전체 음성 경로 |
 
 작업자·Python 어댑터·native의 cache reset은 각각 구간/요청·실패/취소·계산 상태의 수명을 관리합니다. 호출이 비슷해도 하나로 합치지 않습니다. [모델/청취 설정 색인](../../configs/README.md), [선택 실행 옵션](../guides/qwen3_optimization.md#부분-음성-창-캐시-실험)을 따릅니다.
+
+Studio의 `viewer/indexer.py`는 저장 기록에서 공통 비교 조건·원음별 수치·시계열을 만든다. HTTP 조회는 이미 만든 색인을 사용한다. 실제 청취용 자막은 원시 이벤트에서 읽는다. 두 실행의 PCM과 원음 범위를 확인한 뒤 하나의 Web Audio 시계에 각각의 발행 시각을 배치한다. [실행·색인](../guides/listener.md)
 
 ## Q8 전처리·추론·후처리
 

@@ -17,6 +17,8 @@
 | `live --wav ...` / `live --manifest ...` | **과거 재현**: Zip 자막·보정 후보 분리 표시 | [WAV MVP](../guides/legacy/live_captions.md) |
 | `evaluate --config ... --manifest ...` | 설정을 명시하는 batch/paced_stream 실제 평가 | [평가](../guides/evaluation.md), [1배속](../guides/legacy/streaming_evaluation.md) |
 | `score --predictions ...` | 모델 없는 재채점 | [평가·재채점](../guides/evaluation.md#재채점) |
+| `tools listen-asr` | 실제 WAV 라이브·저장 자막·비교 화면. `listen-qwen3` 호환 | [Studio](../guides/listener.md) |
+| `tools index-studio` | 원시 기록과 보고서의 오프라인 요약 색인 | [색인 갱신](../guides/listener.md#성능-비교와-실험-색인) |
 | `env [--probe-runtime]` | 현재 장비·패키지·선택적 native ORT 조회 | [설치](../guides/setup.md) |
 | `check-config --evaluation ...` | TOML/모드 검증 | [설정](../../configs/README.md) |
 | `threads --pid ...` | 실행 중인 PID의 TID별 CPU 관찰 | [SenseVoice/CPU 진단](../archive/model-comparison/m2_sensevoice.md) |

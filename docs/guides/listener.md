@@ -1,6 +1,6 @@
-# 음성·자막 청취 도구
+# Edge ASR · Benchmark Studio
 
-`listen-qwen3`는 같은 연속 입력 이벤트 계약으로 **라이브 청취와 기록 재생**을 제공합니다. 원음·정답·실제 부분/확정 자막, 원음별 지연, 전체 연결 CER를 함께 확인합니다. 모델·스레드·캐시·갱신 간격은 실행 기록에서 읽으며 화면에 고정하지 않습니다.
+`listen-asr`로 실제 1배속 라이브와 저장 기록 청취를 엽니다. `listen-qwen3` 별칭도 사용할 수 있습니다. Studio에서 원음·정답·자막 발행 시각, CER·지연·자원과 실행 조건을 함께 확인합니다.
 
 청취 주소는 [http://127.0.0.1:8765](http://127.0.0.1:8765)로 통일합니다. 기록 목록을 바꿀 때는 실행 중인 평가가 끝난 뒤 기존 청취 서버를 종료하고, 원하는 `--run`을 넣어 같은 포트에서 시작합니다.
 
@@ -9,62 +9,38 @@
 개발 PC 저장소 루트에서 다음 명령으로 RP5 청취 서버와 SSH 전달을 엽니다. CPU 라이브 실행과 전체 저장 기록 재생에 사용할 수 있습니다.
 
 ```bash
-.venv/bin/python scripts/edge_asr.py tools listen-qwen3 --ssh rp5 --port 8765 \
+.venv/bin/python scripts/edge_asr.py tools listen-asr --ssh rp5 --port 8765 \
   --collection configs/zipformer/comparison_collection.toml
 ```
 
-[청취 화면](http://127.0.0.1:8765)의 **기록 재생**에서 자료와 실행을 고르고 **기록 불러오기 → 재생**을 누릅니다. 원음별 표의 번호로 해당 파일을 다시 들을 수 있습니다. **라이브**에서는 CPU Efficient Greedy 0·0.25, B0 CPU Greedy, B1-C CPU Beam 8, B4-H0 A3n, Qwen T, Qwen P8을 선택할 수 있습니다. CPU Efficient는 표시한 CPU 상한을 추론 실행 동안 적용하며 Hailo 없이 작동합니다. 자료와 원음 범위를 선택한 뒤 **RP5 실행 준비 → 시작**으로 WAV를 1배속 공급합니다. 새 실행은 기록 재생 목록에 추가되며 서버 재시작 후에도 다시 열 수 있습니다.
+[청취 화면](http://127.0.0.1:8765)의 **기록 재생**에서 자료와 실행을 고르고 **기록 불러오기 → 재생**을 누릅니다. 원음별 표의 번호로 해당 파일을 다시 들을 수 있습니다. **라이브**에서는 CPU Efficient Greedy 0·0.25, B0 CPU Greedy, B1-C CPU Beam 8, B4-H0 A3n, Qwen T, Qwen P8을 선택할 수 있습니다. 운영 기본인 CPU Efficient 0.25는 1.5GHz 상한을 추론 실행 동안 적용하며 Hailo 없이 작동합니다. 자료와 원음 범위를 선택한 뒤 **RP5 실행 준비 → 시작**으로 WAV를 1배속 공급합니다. 새 실행은 기록 재생 목록에 추가되며 서버 재시작 후에도 다시 열 수 있습니다.
 
-파일럿 17개, 고정 100개, 서울 8개, 낭독 4개와 저음량·문두 대조는 라이브에서 같은 원음 목록·순서와 2초 파일 간격을 사용합니다. 고정한 파일럿 첫 음원은 워밍업에 사용합니다. 기존 Qwen T·P8의 고정·서울·낭독 기록은 당시에 사용한 0초 간격을 표시합니다. 동일 간격의 지연은 라이브에서 새로 비교할 수 있습니다. H4는 파일럿 실제 1배속 연구 기록으로 제공합니다. 독립 서울·Common Voice와 30분 지속·재개는 결과가 완료된 기록으로 제공합니다.
+파일럿 17개, 고정 100개, 서울 8개, 낭독 4개와 저음량·문두 대조는 라이브에서 같은 원음 목록·순서와 2초 파일 간격을 사용합니다. 고정한 파일럿 첫 음원은 워밍업에 사용합니다. B9의 개발·지속 기록과 독립 L4 기록의 비교 항목이 추가되어 있으며 L4 라이브는 비활성화되어 있습니다. 기존 Qwen T·P8의 고정·서울·낭독 기록은 당시에 사용한 0초 간격을 표시합니다. 동일 간격의 지연은 라이브에서 새로 비교할 수 있습니다. H4는 파일럿 실제 1배속 연구 기록으로 제공합니다. 독립 서울·Common Voice와 30분 지속·재개는 결과가 완료된 기록으로 제공합니다.
 
 **B7 표기·저음량 대조 5개**의 B7 후처리 기록에서 **확정 자막** 메뉴를 **원본 전사**와 **후처리 표시** 사이에서 바꿀 수 있습니다. 처음엔 즉시 발행한 원본을 표시하고, 별도 발행 시각이 지나면 띄어쓰기와 일부 문말 부호를 적용한 확정 자막을 표시합니다. 512자를 넘는 확정 또는 후처리 이벤트가 없는 기존 기록은 원본이 표시됩니다. 표의 CER와 기본 지연은 원전사 기준이고, 실행 조건에서 후처리 지연을 따로 봅니다. [B7 표시 실측](../../results/summaries/zipformer-b7-20261201.md)
 
 B4-H0는 기록으로 비교할 수 있는 연구 프로필입니다. Hailo를 사용하는 라이브 구성에는 보드의 정상 동작 중인 `/dev/hailo0`가 필요합니다. 기존 임시 장치 세션을 여는 경우 위 명령에 `--ssh-device-session results/maintenance/batch-litert-20261125-01/use-device.sh`를 추가합니다. B4-H0 실행 준비는 HailoRT·HEF·custom operator와 모델·런타임 SHA-256을 확인합니다. 실행 조건의 **오디오 가속**에는 장치 그룹 로딩 뒤 완료된 워밍업 A3n 호출 수가 나오며, 본 입력이 끝나면 성공한 native decode 호출 수도 표시됩니다. 고정 Encoder의 각 decode는 A3n을 동기 호출합니다. [프로필과 실패 복구](zipformer-b4.md) · [자료 및 기록 목록](../../configs/zipformer/comparison_collection.toml)
 
-## 음성 경계 전후 비교
+## 성능 비교와 실험 색인
 
-[청취 화면 열기](http://127.0.0.1:8765). **기록 재생**에서 `fixed-T`와 `fixed-P8`의 같은 `fleurs-1441445080190694850`를 재생합니다. **라이브**에서는 경계 프로필을 선택한 뒤 **준비 → 시작**으로 RP5의 Q8 + Hailo-8L 새 전사를 확인합니다.
+- **개요**에서 V1 배포 지표와 최근 실행을 확인합니다. 독립 정확도와 지속 부하 지표는 각각의 측정 자료를 표시합니다.
+- **성능 비교**에서 기준 실행과 후보를 고릅니다. 연결 PCM·원음 순서·정답·파일 간격·1배속 여부·CPU 상한·CER 정규화가 맞아야 변화량을 계산합니다. 실제 클럭, 지표 범위와 공통 표본도 확인합니다. 값이 없는 지표는 `—`로 표시합니다.
+- **같은 원음으로 듣기**는 한 WAV를 재생하면서 두 실행의 실제 발행 시각으로 자막을 표시합니다. Hybrid는 누적 LIVE와 REFINE 교정을 보여 주며 트랙 배출에서 마지막 본문을 보존합니다. 고속 기록은 성능 비교와 JSON 내보내기로 확인합니다.
+- **실험 기록**에서 자료·단계·상태를 선택하거나 이름을 검색합니다. 원음별 지표가 있는 기록은 CER·첫 표시·갱신 공백 순으로 정렬하고 해당 원음을 엽니다. 원시 기록이 없는 단계는 보고서에 연결합니다.
 
-서버를 다시 시작할 때 아래 명령을 저장소 루트에서 실행합니다. 이미 이 기록 목록을 제공 중이면 링크로 바로 접속합니다.
+새로운 연구 실행은 `configs/zipformer/comparison_collection.toml`의 원음 집합과 `recordings`에 등록합니다. 고속 실행은 `studio.runs`로 등록합니다. 같은 설정·PCM 여부는 저장 영수증과 기준 조건에서 확인합니다. RP5에서 평가가 끝난 뒤 저장소 루트에서 다음을 실행합니다. 개발 PC의 원시 회수 경로가 RP5와 다르면 컬렉션 복사본에 회수 경로를 지정합니다.
 
 ```bash
-old=results/optimization/opt3/subtitle-continuity-20261123-01
-run=results/optimization/opt3/boundary-20261124-01
-device=()
-if ! ssh rp5 'test -c /dev/hailo0'; then
-  device=(--ssh-device-session results/maintenance/hailo8l-q8-20261120-01/with-device-02.sh)
-fi
-.venv/bin/python scripts/edge_asr.py tools listen-qwen3 \
-  --ssh rp5 --port 8765 "${device[@]}" \
-  --profile configs/listener_hailo_boundary.toml --profile configs/listener_hailo_continuity.toml --profile configs/listener_hailo_boundary_5s.toml \
-  --profile configs/listener_hailo_cnn.toml \
-  --manifest data/evaluation/longform-20261117-01/natural.jsonl \
-  --manifest data/evaluation/longform-20261117-01/reading.jsonl \
-  --manifest results/maintenance/boundary-20261124-01/reserved.jsonl \
-  --run "$run/fixed-P8" --run "$old/fixed-T" --run "$run/fixed-P5G" \
-  --run "$run/natural-P8" --run "$old/natural-T" \
-  --run "$old/fixed-A" --run "$old/natural-A" \
-  --run "$run/reading-P8" --run "$run/reading-T" \
-  --run "$run/reserved-P8" --run "$run/reserved-T"
+.venv/bin/python scripts/edge_asr.py tools index-studio \
+  --collection configs/zipformer/comparison_collection.toml \
+  --output results/listener/studio-index.json
 ```
 
-[같은 음향 시각의 원문·표시·열 조건 비교](../../results/summaries/optimization/boundary-20261124.md)
+색인은 원시 JSONL을 한 번 읽어 요약·조건·시계열을 보관합니다. 서버를 켠 상태에서 색인 파일을 교체하면 다음 조회에 반영됩니다. 원음 목록이나 등록 경로를 바꾼 경우에는 평가 종료 뒤 같은 포트에서 서버를 다시 시작합니다. 라이브 완료 실행은 기록 청취에 추가되고, 공통 성능 표는 색인 갱신 뒤 표시됩니다.
 
 ## Q8 + Hailo-8L 자막 비교와 실제 추론
 
-위 명령으로 연 목록에도 `fixed-T`, `fixed-A`, `natural-T`, `natural-A`가 있습니다. 이 네 기록만 열려면 아래 명령으로 서버를 시작하고 [청취 화면](http://127.0.0.1:8765)을 엽니다.
-
-```bash
-run=results/optimization/opt3/subtitle-continuity-20261123-01
-.venv/bin/python scripts/edge_asr.py tools listen-qwen3 \
-  --ssh rp5 --port 8765 \
-  --ssh-device-session results/maintenance/hailo8l-q8-20261120-01/with-device-02.sh \
-  --profile configs/listener_hailo_continuity.toml --profile configs/listener_hailo_cnn.toml \
-  --manifest data/evaluation/longform-20261117-01/natural.jsonl \
-  --run "$run/fixed-T" --run "$run/fixed-A" --run "$run/natural-T" --run "$run/natural-A"
-```
-
-**기록 재생**은 저장한 자막을 표시합니다. **라이브**에서 추천 프로필·원음을 골라 준비하고 **시작**을 누르면 RP5가 현재 모델을 실행합니다. **마이크**는 RP5의 실제 입력 장치를 선택해야 합니다. 라이브와 마이크는 모델 로드·워밍업 뒤 장치 호출을 확인해 실행 조건에 표시합니다. Hailo 드라이버가 상시 설치된 보드에서는 임시 세션 옵션을 생략할 수 있습니다. 앞의 임시 세션은 실험 장비에 보존된 스크립트와 일치하는 커널·모듈·펌웨어를 사용합니다. 평가가 끝난 뒤 터미널에서 Ctrl+C로 닫습니다. [같은 원음 비교·장시간 결과](../../results/summaries/optimization/subtitle-continuity-20261123.md)
+공통 컬렉션에 Qwen T·P8의 고정 100개, 서울 자연발화, 연속 낭독이 있습니다. 예를 들어 고정 100개의 동일 `fleurs-1441445080190694850`에서 첫 본문과 끝→확정의 차이를 확인합니다. 추가 Qwen 연구 프로필과 마이크 재현에는 Hailo 장치가 필요합니다. [Qwen 대표 실행](qwen3_optimization.md#현재-개발용-대표-명령) · [경계 실험의 기존 명령](https://github.com/shinjuyeop/edge-asr/blob/zipformer-v1-b8/docs/guides/listener.md#음성-경계-전후-비교) · [T·P8 실측](../../results/summaries/optimization/boundary-20261124.md)
 
 ## 개발 PC·노트북에서 열기
 
@@ -72,7 +48,7 @@ run=results/optimization/opt3/subtitle-continuity-20261123-01
 
 ```bash
 run=results/optimization/opt3/hailo-cnn-stack-20261123-01
-.venv/bin/python scripts/edge_asr.py tools listen-qwen3 \
+.venv/bin/python scripts/edge_asr.py tools listen-asr \
   --ssh rp5 --port 8765 \
   --profile configs/listener.toml \
   --run "$run/fixed-stack" --run "$run/fixed-conv" --run "$run/fixed-cpu" \
@@ -91,7 +67,7 @@ Conv1·2·3 묶음은 **기록 재생**에서 `hailo-cnn-stack-20261123-01/fixed
 Host에 회수한 기록만 볼 때는 `--ssh`를 생략합니다. 이 경우 Host에서 실제 추론 준비 버튼을 누르지 않습니다.
 
 ```bash
-.venv/bin/python scripts/edge_asr.py tools listen-qwen3 \
+.venv/bin/python scripts/edge_asr.py tools listen-asr \
   --run results/optimization/opt3/realtime-prefix-cache-20261112-01/full100/on \
   --manifest data/evaluation/edge100-20261109-01/manifest.jsonl
 ```
@@ -196,7 +172,7 @@ Q4 스레드 대조의 새 프로필은 **Q4 prefill4T · 동일6개**이고, �
 
 ```bash
 run=results/optimization/opt3/q8-fresh-longform-20261118-01
-.venv/bin/python scripts/edge_asr.py tools listen-qwen3 --ssh rp5 --port 8765 \
+.venv/bin/python scripts/edge_asr.py tools listen-asr --ssh rp5 --port 8765 \
   --profile configs/listener_q8_headroom.toml \
   --manifest data/evaluation/longform-20261117-01/reading.jsonl \
   --run "$run/natural-headroom" --run "$run/natural-fixed" \

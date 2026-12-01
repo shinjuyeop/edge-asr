@@ -1,10 +1,10 @@
 # 실행 설정
 
-주력 Zipformer 기준은 [B0](zipformer/b0.toml)와 [Zipformer 실행 안내](../docs/guides/zipformer.md)에서 확인합니다. Qwen CPU 회귀에는 `gguf_realtime.toml`과 [연속 입력 대표 명령](../docs/guides/qwen3_optimization.md#현재-개발용-대표-명령)을 함께 사용합니다. Qwen 청취 대조에는 T와 P8이 있으며 P5G와 P2는 경계 정책 대조용입니다. 상대 자산 경로는 저장소 루트, `asset_manifest`는 모델 폴더 기준입니다.
+주력 Zipformer 배포는 [V1 설정](zipformer/cpu-efficient-blank025.toml)과 [실행 안내](../docs/guides/zipformer.md#b8-운영-실행)를 사용합니다. Qwen CPU 회귀에는 `gguf_realtime.toml`과 [연속 입력 대표 명령](../docs/guides/qwen3_optimization.md#현재-개발용-대표-명령)을 함께 사용합니다. Qwen 청취 대조에는 T와 P8이 있으며 P5G와 P2는 경계 정책 대조용입니다. 상대 자산 경로는 저장소 루트, `asset_manifest`는 모델 폴더 기준입니다.
 
 CPU 운영은 2스레드·ORT 스핀 대기 비활성화·Greedy 0.25와 1.5GHz 상한으로 실행합니다. Greedy 0은 같은 CPU 옵션의 탐색 대조입니다. 원본 B0와 B1-C Beam 8은 이전 기준을 재현합니다. [운영 Greedy 0.25](zipformer/cpu-efficient-blank025.toml) · [Greedy 0 대조](zipformer/cpu-efficient.toml) · [B8 동결 조건](zipformer/b8-validation.toml) · [청취 목록](zipformer/comparison_collection.toml)
 
-Zipformer B0·B1-C·B4-H0와 Qwen T·P8의 공통 WAV 라이브 및 기록 재생은 파일 청취 목록을 사용합니다. [설정](zipformer/comparison_collection.toml) · [8765 실행 방법](../docs/guides/listener.md#zipformer와-qwen-파일-청취-비교)
+공통 컬렉션은 Zipformer V1·B0·B1-C·B4-H0와 Qwen T·P8 라이브, Hybrid와 기존 저장 결과를 연결합니다. [설정](zipformer/comparison_collection.toml) · [8765 실행 방법](../docs/guides/listener.md#zipformer와-qwen-파일-청취-비교)
 
 ## 모델·평가 설정
 
@@ -39,7 +39,7 @@ Zipformer B0·B1-C·B4-H0와 Qwen T·P8의 공통 WAV 라이브 및 기록 재�
 
 ## 청취 프로필
 
-모델 TOML은 정밀도·스레드·native/캐시 자산을, listener TOML은 참조 모델·입력 목록·VAD/요청/표시 옵션을 지정합니다. 아래는 `tools listen-qwen3 --profile`에 전달하며 모델 설정의 `check-config --evaluation`과 구분합니다. `tests/qwen/test_listener.py`는 모든 공유 프로필을 기존 `replay_args()`와 replay parser로 변환하고, 참조 모델이 추적 대상 설정인지·설정 문법과 옵션이 유효한지 자산 없이 확인합니다. 모델·음원 누락은 실제 실행 준비 단계에서 별도로 검사합니다.
+모델 TOML은 정밀도·스레드·native/캐시 자산을, listener TOML은 참조 모델·입력 목록·VAD/요청/표시 옵션을 지정합니다. 아래는 `tools listen-asr --profile`에 전달하며 모델 설정의 `check-config --evaluation`과 구분합니다. `tests/qwen/test_listener.py`는 모든 공유 프로필을 기존 `replay_args()`와 replay parser로 변환하고, 참조 모델이 추적 대상 설정인지·설정 문법과 옵션이 유효한지 자산 없이 확인합니다. 모델·음원 누락은 실제 실행 준비 단계에서 별도로 검사합니다.
 
 | 프로필 | 모델·입력·용도 |
 | --- | --- |

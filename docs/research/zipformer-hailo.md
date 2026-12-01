@@ -1,6 +1,6 @@
 # Zipformer CPU·Hailo 개발 로드맵
 
-기본 배포는 RP5의 CPU 단독 Zipformer로 한다. 한국어 실시간 자막의 정확도와 표시 품질을 유지하면서 전체 처리 비용을 줄이는 것이 목표다. 운영 기준은 CPU B0 Greedy, 정확도·장문 탐색 대조는 CPU B1-C Beam 8이다. Hailo-8L 파티션은 선택형 연구 프로필로 보존하며 Qwen T·P8은 모델 간 비교에 사용한다. [기준 설정과 해시](../guides/zipformer.md) · [E0 평가 절차](../guides/zipformer-e0.md)
+기본 배포는 RP5의 CPU 단독 Zipformer로 한다. 한국어 실시간 자막의 정확도와 표시 품질을 유지하면서 전체 처리 비용을 줄이는 것이 목표다. 운영 기준은 V1 CPU Efficient Greedy 0.25다. CPU B0 Greedy는 기술 회귀 기준, CPU B1-C Beam 8은 정확도·장문 탐색 대조다. Hailo-8L 파티션은 선택형 연구 프로필로 보존하며 Qwen T·P8은 모델 간 비교에 사용한다. [기준 설정과 해시](../guides/zipformer.md) · [E0 평가 절차](../guides/zipformer-e0.md)
 
 | 단계 | 결과물 |
 | --- | --- |
@@ -13,6 +13,7 @@
 | B6-B CPU 중심 추론 최적화 | ARM64 Encoder와 런타임 비용, 통제·배포 클럭의 실제 1배속 대조, 긴 세션 및 0.25 운영 검증 |
 | B7 자막 품질 개선 | Kiwi 기반 확정 본문 띄어쓰기·문말 부호, 원문 보존·숫자 표기와 실제 추가 지연 검증 |
 | B8 최종 통합 검증 | CPU Efficient Greedy 0·0.25의 E0 독립 49개, 30분 1배속·재개·동등성·청취 배포 |
+| B9 V1 정리 | Hybrid 동일 입력 대조, Benchmark Studio, 공통 실행·자막·청취 모듈 |
 
 ## B3 실측과 B4 통합 후보
 
@@ -43,3 +44,16 @@ B5-1의 제한 이득은 A3n 계열의 핵심 문두 누락을 복구했으나 �
 B5-2는 H0에서 선행 음성과 간격에 따라 문두 오류가 달라짐을 확인했다. 0.25가 일부 문맥에서 회복했지만 원래 2초 간격의 누락은 남았다. B6-B의 CPU 대조에서도 탐색 파라미터와 입력 PCM을 각각 고정한다. [B5-2 실측](../../results/summaries/zipformer-b5-2-20261201.md)
 
 B6-B에서는 CPU 워커의 스핀 대기를 조정하고 Encoder 병목과 가중치 사전 패킹의 효과를 재확인했다. B7은 Kiwi를 확정 표시의 별도 계층에 검증했다. B8의 운영 기준은 CPU Efficient Greedy 0.25·1.5GHz 상한이다. Hailo H0·A16 Body·H4는 연구 기록으로 보존한다. [B6-B 실측](../../results/summaries/zipformer-b6b-20261201.md) · [B7 실측](../../results/summaries/zipformer-b7-20261201.md) · [B8 실측](../../results/summaries/zipformer-b8-20261201.md)
+
+## B10·B11 검증 순서
+
+B6-B에서 native decode 중앙값 62.88ms 중 Encoder가 59.39ms였다. 연산자 추적에서는 Stack 3~5와 동적 INT8 MatMul이 큰 비중을 차지했다. 병렬 커널의 trace 시간은 실제 벽시계와 분리해 평가한다. [B6-B 계측](../../results/summaries/zipformer-b6b-20261201.md)
+
+| 순서 | 출발점과 검증 |
+| --- | --- |
+| B10-A ONNX Fusion | Stack 3~5에서 변환과 메모리 경계를 포함한 반복 블록을 고른다. 같은 양자화·상태 입력의 중간 텐서 오차, native 토큰 및 확정 경계, 계측 없는 Decode p95로 판단한다. 그래프·런타임별 연산자 지원이 구현 난이도를 좌우한다. |
+| B10-B cache와 버퍼 | B2에서 확인한 청크당 stack/unstack 복제 약 5.25MB부터 소유권과 수명을 추적한다. 복사량·할당 횟수와 cache 초기화/endpoint 동등성, 1배속 CPU·장문 RSS를 대조한다. 상태 ABI를 바꾸는 구현은 별도 경로에서 검증한다. |
+| B10-C ARM64 INT8·ORT | 활성 경로의 MatMul 크기, 패킹, 변환과 현재 ORT 경로를 먼저 분리한다. 커널 벤치에 더해 actual ONNX 연산자와 전체 RP5 Decode·CPU 시간을 검증한다. 가중치 prepacking과 스핀 정책의 기존 절충을 대조한다. |
+| B11 대체 추론 엔진 | ExecuTorch·ncnn의 연산과 고정/변동 상태 입출력 변환부터 검증한다. Encoder 캐시·정확도·실시간 비용을 V1과 재현 가능한 조건으로 비교한 뒤 통합 범위를 선택한다. |
+
+모든 단계에서 E0 개발 자료와 보존된 V1 원시를 사용한다. 정확도 개선을 주장할 후보는 설정을 고정한 뒤 새 독립 자료에서 확인한다.
