@@ -12,7 +12,7 @@ freq=/sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq
 governor=/sys/devices/system/cpu/cpufreq/policy0/scaling_governor
 mkdir -p "$out"
 # 터미널 세션이 끊겨도 동시에 실행되는 두 B5-1 시험이 같은 클럭 가드를 변경하지 않는다.
-exec 9>"$out/lock"
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/edge-asr-b5-1-rp5-$(id -u).lock"
 flock -n 9
 old_freq=$(cat "$freq")
 old_governor=$(cat "$governor")
@@ -51,6 +51,23 @@ run() {
   local ort
   case "$dataset" in
     onset) manifest=$onset ;;
+    onset-prefix)
+      manifest=$out/onset-prefix.jsonl
+      if [[ ! -f "$manifest" ]]; then
+        "$py" -B - "$onset" "$manifest" <<'PYTHON'
+import json
+import sys
+from pathlib import Path
+
+source, dest = map(Path, sys.argv[1:])
+rows = source.read_text().splitlines()[:3]
+if len(rows) != 3 or json.loads(rows[-1])["id"] != "fleurs-14278025439467391857":
+    raise ValueError("문두 누락을 재현한 선행 원음과 대상의 순서가 다릅니다.")
+with dest.open("x") as output:
+    output.write("\n".join(rows) + "\n")
+PYTHON
+      fi
+      ;;
     solo) manifest=$out/solo.jsonl ;;
     smoke|low-volume|silence|pilot|seoul8|natural-extra|endpoint|fixed100) manifest=$e0/$dataset.jsonl ;;
     *) return 2 ;;
@@ -83,7 +100,7 @@ run() {
   esac
   if [[ $gain != off ]]; then
     flags+=(--input-gain "$gain")
-    if [[ $dataset == onset || $dataset == solo ]]; then flags+=(--trace-input-gain); fi
+    if [[ $dataset == onset* || $dataset == solo ]]; then flags+=(--trace-input-gain); fi
   fi
   printf '%s %s\n' "$(date -Iseconds)" "$path"
   "$py" -B scripts/edge_asr.py tools thermal-run --output "$path" --timeout-s 1200 \
