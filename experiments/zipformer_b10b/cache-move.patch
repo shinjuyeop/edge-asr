@@ -1,0 +1,49 @@
+diff --git a/sherpa-onnx/csrc/online-recognizer-transducer-impl.h b/sherpa-onnx/csrc/online-recognizer-transducer-impl.h
+index 49c14c6..d62f9b6 100644
+--- a/sherpa-onnx/csrc/online-recognizer-transducer-impl.h
++++ b/sherpa-onnx/csrc/online-recognizer-transducer-impl.h
+@@ -6,6 +6,8 @@
+ #define SHERPA_ONNX_CSRC_ONLINE_RECOGNIZER_TRANSDUCER_IMPL_H_
+ 
+ #include <algorithm>
++#include <cstdlib>
++#include <cstring>
+ #include <ios>
+ #include <memory>
+ #include <regex>  // NOLINT
+@@ -23,6 +25,7 @@
+ #include "sherpa-onnx/csrc/online-transducer-decoder.h"
+ #include "sherpa-onnx/csrc/online-transducer-greedy-search-decoder.h"
+ #include "sherpa-onnx/csrc/online-transducer-model.h"
++#include "sherpa-onnx/csrc/online-zipformer2-transducer-model.h"
+ #include "sherpa-onnx/csrc/online-transducer-modified-beam-search-decoder.h"
+ #include "sherpa-onnx/csrc/onnx-utils.h"
+ #include "sherpa-onnx/csrc/symbol-table.h"
+@@ -338,7 +341,14 @@ class OnlineRecognizerTransducerImpl : public OnlineRecognizerImpl {
+         memory_info, all_processed_frames.data(), all_processed_frames.size(),
+         processed_frames_shape.data(), processed_frames_shape.size());
+ 
+-    auto states = model_->StackStates(states_vec);
++    // Zipformer2's single-stream state tensors already have the batch axis.
++    // RunEncoder consumes the inputs and returns separately owned output values.
++    const char *cache_mode = std::getenv("EDGE_ASR_MOVE_ZIPFORMER_CACHE");
++    const bool move_cache = n == 1 && cache_mode &&
++        std::strcmp(cache_mode, "1") == 0 &&
++        dynamic_cast<OnlineZipformer2TransducerModel *>(model_.get());
++    auto states = move_cache ? std::move(states_vec[0])
++                             : model_->StackStates(states_vec);
+ 
+     auto pair = model_->RunEncoder(std::move(x), std::move(states),
+                                    std::move(processed_frames));
+@@ -349,6 +359,11 @@ class OnlineRecognizerTransducerImpl : public OnlineRecognizerImpl {
+       decoder_->Decode(std::move(pair.first), &results);
+     }
+ 
++    if (move_cache) {
++      ss[0]->SetResult(results[0]);
++      ss[0]->SetStates(std::move(pair.second));
++      return;
++    }
+     std::vector<std::vector<Ort::Value>> next_states =
+         model_->UnStackStates(pair.second);
+ 
