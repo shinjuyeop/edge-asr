@@ -38,6 +38,7 @@ REPLAY_KINDS = {
     "whisper": "offline_window_paced_replay",
 }
 QWEN_REPLAY_KIND = "qwen3_paced_partial_replay"
+ZIPFORMER_INPUT_CHUNK_MS = (10, 20, 40, 80, 100)
 
 
 def session_snapshot(session):
@@ -147,11 +148,16 @@ def run(
     caption_runtime=None,
     caption_partial=None,
     compact_caption_log=False,
+    input_chunk_ms=100,
     **settings,
 ):
     config = load_evaluation_config(config_path)
     family = config["model"]["family"]
     native = family in ONLINE_TRANSDUCERS
+    if input_chunk_ms not in ZIPFORMER_INPUT_CHUNK_MS or (
+        input_chunk_ms != 100 and (family != "zipformer" or microphone_device)
+    ):
+        raise ValueError("--input-chunk-ms 변경은 Zipformer WAV 입력에만 지원합니다.")
     if input_gain is not None and (
         input_gain not in INPUT_GAIN_POLICIES or family != "zipformer" or microphone_device
     ):
@@ -208,7 +214,7 @@ def run(
         "config_sha256": digest(config_path),
         "settings": settings,
         "input_pacing": "unpaced" if fast else "realtime",
-        "input_chunk_ms": 100,
+        "input_chunk_ms": input_chunk_ms,
         "limits": limits,
         "environment": environment(),
         "telemetry": {},
@@ -226,7 +232,9 @@ def run(
             "Silero VAD와 제한된 접두 PCM 창을 사용해 부분·확정 전사를 요청. 이벤트 시각은 서버 발행 기준."
         )
     if fast:
-        info["scope"] = "대기 없는 100ms 순차 공급. 발행 시각·큐·발열은 1배속 성능이 아니다."
+        info["scope"] = (
+            f"대기 없는 {input_chunk_ms}ms 순차 공급. 발행 시각·큐·발열은 1배속 성능이 아니다."
+        )
     receipt = output / "worker.json"
     write_json(receipt, info)
     adapter = session = log = token_log = gain_log = gain = formatter = None
@@ -437,8 +445,8 @@ def run(
             )
         )
         paced = {
-            "chunk_ms": 100,
-            "queue_capacity_chunks": 10,
+            "chunk_ms": input_chunk_ms,
+            "queue_capacity_chunks": math.ceil(1000 / input_chunk_ms),
             "drain_timeout_s": settings.get("drain_timeout_s", 30),
         }
 
@@ -592,6 +600,13 @@ def argument_parser():
         "--vad-model", type=Path, default=Path("models/silero-vad-k2-20261029/silero_vad.onnx")
     )
     parser.add_argument("--gap-s", type=float, default=1, choices=(0, 0.5, 1, 2))
+    parser.add_argument(
+        "--input-chunk-ms",
+        type=int,
+        default=100,
+        choices=ZIPFORMER_INPUT_CHUNK_MS,
+        help="Zipformer WAV PCM 공급 간격. 모델의 Encoder 전진 크기는 유지합니다.",
+    )
     parser.add_argument(
         "--vad-preprocess",
         choices=tuple(VAD_POLICIES),
