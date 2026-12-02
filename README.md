@@ -70,4 +70,4 @@ edge-asr/
 
 ## 현재 상태와 다음 작업
 
-V1 추론을 기준으로 Stack 3~5의 작은 입력 행을 가진 ARM64 INT8 MatMul을 조사합니다. Studio에서 이미 저장된 시연 자료의 실제 발행 시각으로 실시간 띄어쓰기와 확정 전용 표시를 비교할 수 있습니다. CPU B0, Beam 8, Hailo와 Qwen의 원시 기록과 재현 설정은 비교에 사용합니다. [현재 상태](docs/status.md) · [로드맵](docs/research/zipformer-hailo.md) · [실측 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)
+V1을 기준으로 ARM64 INT8 커널을 실측했습니다. B11은 연속 FFN과 cache 경계에서 다른 실행 엔진의 적용 범위를 검토합니다. Studio에서 V1과 INT8 연구 커널을 동일 원음으로 비교하고, B0·Beam 8·Hailo·Qwen의 저장 결과도 확인할 수 있습니다. [현재 상태](docs/status.md) · [로드맵](docs/research/zipformer-hailo.md) · [실측 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)

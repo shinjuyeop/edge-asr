@@ -78,6 +78,11 @@ description = "최종 버전과 탐색 설정의 차이를 확인하는 연구 �
 profile = "listener_zipformer_cpu_efficient"
 research = true
 
+[recording_models.kernel_q2]
+title = "Zipformer · INT8 커널 연구"
+description = "일부 Encoder 연산을 바꾼 같은 모델의 연구 기록입니다."
+research = true
+
 [datasets.pilot]
 title = "파일럿 17개"
 listening_title = "대표 음성 17개"
@@ -197,12 +202,15 @@ manifest = "results/optimization/zipformer-b5-2-20261201-01/inputs/paced.jsonl"
 gap_s = 2
 
 [datasets.paired.listen_models]
-edge = ["Edge ASR V1 · B7-2 · 실시간 띄어쓰기", "CPU Efficient · Greedy 0.25 · B7 원본 · 1.5GHz"]
+edge = ["Edge ASR V1 · B10-C 당일 기준", "Edge ASR V1 · B7-2 · 실시간 띄어쓰기", "CPU Efficient · Greedy 0.25 · B7 원본 · 1.5GHz"]
 edge_final = ["Edge ASR V1 · B7-2 · 확정 시 띄어쓰기", "Edge ASR V1 · B9 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B7 후처리 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B8 클럭 대조 · 1.5GHz"]
 hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
 hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
+kernel_q2 = ["Zipformer Q2 · B10-C · 1배속"]
 
 [datasets.paired.recordings]
+"Edge ASR V1 · B10-C 당일 기준" = "results/optimization/zipformer-b10c-20261202-06/paired-paced-stock"
+"Zipformer Q2 · B10-C · 1배속" = "results/optimization/zipformer-b10c-20261202-06/paired-paced-q2"
 "Edge ASR V1 · B7-2 · 확정 시 띄어쓰기" = "results/optimization/zipformer-b10a-20261202-01/paired-paced-final"
 "Edge ASR V1 · B7-2 · 실시간 띄어쓰기" = "results/optimization/zipformer-b10a-20261202-01/paired-paced-live-spacing"
 "Edge ASR V1 · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/paired-edge-paced"
@@ -332,6 +340,19 @@ holdout_seoul = "data/evaluation/zipformer-e0-20261130-01/holdout-fixed.jsonl"
 stage = "B10-B"
 title = "Encoder 상태 이동과 30분 실시간 띄어쓰기"
 report = "results/summaries/zipformer-b10b-20261202.md"
+
+[studio.summaries.zipformer-b10c]
+stage = "B10-C"
+title = "ARM64 INT8 커널 검증"
+report = "results/summaries/zipformer-b10c-20261202.md"
+
+[studio.runs."results/optimization/zipformer-b10c-20261202-06/paired-paced-stock"]
+stage = "B10-C"
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b10c-20261202-06/paired-paced-q2"]
+stage = "B10-C"
+cpu_max_khz = 1500000
 
 [studio.runs."results/optimization/zipformer-b10b-20261202-01/stress-paced-s0"]
 stage = "B10-B"

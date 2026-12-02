@@ -23,6 +23,8 @@
 
 **띄어쓰기 비교 5개**, **5분 연속 입력**, **30분 지속·재개**의 운영 버전에는 실시간 띄어쓰기 기록이 연결됩니다. **이전 연구 모델 표시 → 비교할 모델 → Edge ASR · 확정 시 띄어쓰기**를 선택하면 같은 원음에서 두 정책을 비교할 수 있습니다. 라이브의 **이전 연구 프로필 표시**에서도 확정 전용 S0를 선택할 수 있습니다. [B7-2 최초 대조](../../results/summaries/zipformer-b7-2-20261202.md) · [B10-B 지속 대조](../../results/summaries/zipformer-b10b-20261202.md)
 
+**띄어쓰기 비교 5개**의 **이전 연구 모델 표시 → 비교할 모델 → Zipformer · INT8 커널 연구**에서는 같은 원음·S1 조건의 B10-C 당일 두 기록을 함께 재생합니다. 추론 시간은 성능 비교에서, 사용자 자막은 실제 발행 시각으로 확인합니다. [B10-C 실측](../../results/summaries/zipformer-b10c-20261202.md)
+
 B4-H0는 기록으로 비교할 수 있는 연구 프로필입니다. Hailo를 사용하는 라이브 구성에는 보드의 정상 동작 중인 `/dev/hailo0`가 필요합니다. 기존 임시 장치 세션을 여는 경우 위 명령에 `--ssh-device-session results/maintenance/batch-litert-20261125-01/use-device.sh`를 추가합니다. 장치 초기화에 실패하면 위 기본 명령으로 CPU 라이브와 저장 기록을 열 수 있습니다. 라이브 연구 목록은 현재 장치 상태와 마지막 H0 실행 오류를 함께 표시합니다. B4-H0 실행 준비는 HailoRT·HEF·custom operator와 모델·런타임 SHA-256을 확인합니다. 실행 조건의 **오디오 가속**에는 장치 그룹 로딩 뒤 완료된 워밍업 A3n 호출 수가 나오며, 본 입력이 끝나면 성공한 native decode 호출 수도 표시됩니다. 고정 Encoder의 각 decode는 A3n을 동기 호출합니다. [프로필과 실패 복구](zipformer-b4.md) · [자료 및 기록 목록](../../configs/zipformer/comparison_collection.toml)
 
 ## 성능 비교와 실험 색인

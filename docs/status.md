@@ -21,14 +21,15 @@ Kiwi 0.25.1과 cong 모델 0.25.0으로 최근 80자와 앞 문맥 24자를 사�
 - Qwen T·P8과 Hybrid LIVE·FULL은 시스템 수준 비교에 사용한다. Benchmark Studio에서 측정 조건·시계를 확인하고 같은 원음의 저장 자막을 함께 재생할 수 있다. [Studio 사용법](guides/listener.md) · [실험 색인](../results/summaries/README.md)
 - E0 개발 자료로 후보를 좁힌다. B8의 L4는 보존된 회귀 증거로 사용한다. 모델·탐색 변경의 일반화 평가는 새 독립 자료를 확보한다. [E0 절차](guides/zipformer-e0.md)
 
-## B10-A~B10-B
+## B10-A~B10-C
 
 - ONNX 단일 스트림 배치 축 후보는 RP5 고속 파일럿 Decode p95가 67.25→67.01ms로 변했습니다. 부분 native 토큰과 일부 최종 오류가 달라져 운영 Encoder는 V1을 유지합니다. [ONNX 실측](../results/summaries/zipformer-b10a-20261202.md)
 - 실시간 띄어쓰기는 표기·저음량 5개와 동일한 30분 28초의 지속 입력 대조를 거쳐 운영 표시로 채택했다. S0→S1의 4코어 CPU 점유율은 9.21→9.52%, Decode p95는 68.28→67.81ms였으며 원전사와 CER는 같았다. Studio에서 이전 확정 전용 및 원본과 비교한다. [짧은 자막 실측](../results/summaries/zipformer-b7-2-20261202.md) · [지속 입력 및 캐시 대조](../results/summaries/zipformer-b10b-20261202.md)
 - 단일 스트림 캐시 소유권 이전은 청크당 할당 232건·복사 약 5.25MB를 없앴다. 5분 고속 대조에서 처리 시간은 약 1.1% 줄었고 최대 RSS가 낮아지지 않아 기존 배포 wheel을 운영에 유지한다. [캐시 실측](../results/summaries/zipformer-b10b-20261202.md)
+- ARM64 M=2 INT8 후보는 Encoder·cache 및 검증 자료의 토큰을 보존했다. 실제 1배속 Decode p95는 65.72→64.75ms였고 PSS는 30.6MiB 증가했다. 5% 성능 목표에 못 미쳐 운영은 V1을 유지하고 동일 원음의 비교 기록을 Studio 연구 메뉴에 둔다. [B10-C 실측](../results/summaries/zipformer-b10c-20261202.md)
 
 ## 다음 개발 순서
 
-B10-C는 Stack 3~5의 M=2를 중심으로 기존 MLAS INT8 패킹과 작은 활성값에서의 커널 분배를 대조한다. FFN의 SwooshL 경계에는 중간 배열을 줄일 여지가 있어 별도 수치 검증 대상으로 둔다. B11은 대체 실행 엔진 연구로 둔다. 각 단계에서 같은 PCM의 토큰·확정 경계, 실제 1배속 표시 지연, 장문 자원 비용을 V1과 대조한다. [단계별 검증 기준](research/zipformer-hailo.md#b10b11-검증-순서)
+B11은 현재 ORT와 대체 실행 엔진을 비교하는 연구 단계다. 먼저 연속 FFN 경계와 상태 유지 stack에서 cache 입출력, 실제 backend 지원과 weight 접근 비용을 확인한다. 후보는 같은 PCM의 토큰·확정 경계, 1배속 표시 지연, 장문 자원을 V1과 대조한다. [단계별 검증 기준](research/zipformer-hailo.md#b10b11-검증-순서)
 
 이전 Qwen·Zipformer 단계의 당시 판정과 기술 수치는 개별 보고서에 연결되어 있다. [B8 시점 상태 기록](https://github.com/shinjuyeop/edge-asr/blob/zipformer-v1-b8/docs/status.md) · [Qwen 기록](../results/summaries/optimization/README.md)
