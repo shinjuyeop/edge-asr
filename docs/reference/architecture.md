@@ -6,7 +6,7 @@ B5-1 선택형 WAV 입력 이득은 도착한 PCM을 Transducer에 전달하기 
 
 B7은 원본 확정 결과를 먼저 발행하고 별도 워커에서 짧은 확정 본문에만 띄어쓰기와 문말 부호를 적용합니다. 표시 이벤트는 원본의 구간·호출·revision과 원본 발행 시각을 참조하며, 실제 후처리 발행 시각을 함께 기록합니다. ASR의 빈 가설 철회, 부분 갱신, 확정, 채점은 `jobs.jsonl`을 사용합니다. 브라우저는 선택한 표시 방식에 따라 `captions.jsonl`을 재생 시간축에 반영합니다. [B7 구조와 실측](../../results/summaries/zipformer-b7-20261201.md)
 
-B10-B 운영 설정은 같은 Kiwi 인스턴스에서 최근 80자와 앞 문맥 24자를 사용해 0.5초 정책으로 부분 자막의 띄어쓰기만 다듬습니다. 워커는 최종 큐를 우선 처리하고 부분 요청 한 건을 합칩니다. 원시 revision이 바뀌면 늦은 결과를 생략하고 빈 가설 또는 구간 종료에서 앞 표시의 재사용을 끝냅니다. 브라우저는 당시까지 발행된 띄어쓰기 범위를 새 원문의 동일한 접두부에 이어 붙일 수 있습니다. 이전 방식 그대로 확정만 처리하는 S0도 선택할 수 있습니다. [B10-B 실측](../../results/summaries/zipformer-b10b-20261202.md)
+Edge ASR V1.1은 기존 sherpa-onnx 2.0.1과 내장 ORT 1.28.2의 ASR 경로를 사용합니다. [단일 운영 프로필](../../configs/listener_zipformer_cpu_efficient_blank025.toml)에서 ASR과 비동기 자막을 함께 설정합니다. 표시 워커는 같은 Kiwi 인스턴스에서 최근 80자와 앞 문맥 24자를 사용해 0.5초 정책으로 부분 자막의 띄어쓰기만 다듬습니다. 워커는 최종 큐를 우선 처리하고 부분 요청 한 건을 합칩니다. 원시 revision이 바뀌면 늦은 결과를 생략하고 빈 가설 또는 구간 종료에서 앞 표시의 재사용을 끝냅니다. 브라우저는 당시까지 발행된 띄어쓰기 범위를 새 원문의 동일한 접두부에 이어 붙일 수 있습니다. V1.0처럼 확정만 처리하는 S0도 선택할 수 있습니다. [B10-B 실측](../../results/summaries/zipformer-b10b-20261202.md)
 
 표시 기록의 `partial_prefix_v1`은 같은 구간의 직전 부분 표시를 참조해 공통 접두부를 재사용합니다. `captions.jsonl`에는 그 외의 문자와 원래 발행 시각을 저장합니다. 확정 행은 독립적으로 읽을 수 있습니다. Studio와 분석 도구는 기존 전체 행과 새 참조 행 모두에서 완전한 자막을 복원합니다. [표시 기록 형식](../../src/edge_asr/captions/sidecar.py)
 
@@ -71,7 +71,7 @@ GGUF의 text/audio 정밀도는 별도입니다. 기존 자산 명세 v1은 알�
 
 공통 코드와 Qwen은 `legacy`를 import하지 않습니다. CLI dispatch는 예외이며 보고서는 실행 probe에 의존하지 않습니다. `write_json`은 원자적 체크포인트, JSONL 이벤트는 행별 보존입니다. 입력·출력/실패·`ko_cer_v1` 계약을 유지하며 Host 모의 검사와 RP5 실제 추론을 구분합니다. [테스트](../../tests/README.md), [경로 이행](structure_migration.md).
 
-새 개발은 [V1 운영 설정](../../configs/zipformer/cpu-efficient-blank025.toml)과 [개발 안내](../../CONTRIBUTING.md)에서 시작합니다. CLI 목록은 현재·이전 Qwen 진단·legacy·유지보수로 구분하지만 기존 명령은 같은 실행기로 전달합니다. 환경·외부 바이너리는 [환경 기록](environment.md)에, 모델 없는 자동 검사는 `.github/workflows/host.yml`에 있습니다.
+새 개발은 [Edge ASR V1.1 운영 프로필](../../configs/listener_zipformer_cpu_efficient_blank025.toml)과 [개발 안내](../../CONTRIBUTING.md)에서 시작합니다. CLI 목록은 현재·이전 Qwen 진단·legacy·유지보수로 구분하지만 기존 명령은 같은 실행기로 전달합니다. 환경·외부 바이너리는 [환경 기록](environment.md)에, 모델 없는 자동 검사는 `.github/workflows/host.yml`에 있습니다.
 
 ## 실행기·상태와 캐시 범위
 

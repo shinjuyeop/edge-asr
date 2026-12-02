@@ -1,17 +1,17 @@
 # 현재 상태와 다음 작업
 
-## V1 운영 구성
+## Edge ASR V1.1 운영 구성
 
-RP5 CPU 단독으로 한국어 Zipformer 174M INT8 320ms를 운영한다. CPU Efficient Greedy blank penalty 0.25, 2스레드, ORT 스핀 대기 비활성화, 1.5GHz 상한을 적용한다. 원음은 100ms씩 공급하며 1.2초 trailing blank와 EOF에서 확정한다. 운영 구성과 원시 근거는 태그 `zipformer-v1-b8`의 커밋 `fb50b0d`에 고정했다. [배포](guides/zipformer.md#b8-운영-실행) · [장비·런타임](reference/environment.md) · [B8 실측](../results/summaries/zipformer-b8-20261201.md)
+RP5 CPU 단독으로 한국어 Zipformer 174M INT8 320ms를 운영한다. CPU Efficient Greedy blank penalty 0.25, 2스레드, ORT 스핀 대기 비활성화, 1.5GHz 상한을 적용한다. 원음은 100ms씩 공급하며 1.2초 trailing blank와 EOF에서 확정한다. sherpa-onnx 2.0.1과 내장 ORT 1.28.2를 사용한다. [V1.1 청취 프로필](../configs/listener_zipformer_cpu_efficient_blank025.toml)은 실시간 띄어쓰기와 접두부 참조 자막 기록을 함께 켠다. 배포 시점은 `edge-asr-v1.1` 태그로 찾을 수 있다. 확정 전용 V1.0의 독립 검증은 태그 `zipformer-v1-b8`의 커밋 `fb50b0d`에 있다. [배포](guides/zipformer.md#b8-운영-실행) · [장비·런타임](reference/environment.md) · [B8 실측](../results/summaries/zipformer-b8-20261201.md)
 
-| 측정 자료 | V1 결과 |
+| 측정 자료 | V1.0 검증 결과 |
 | --- | --- |
 | 독립 L4 49개 | 정규화 CER 7.74% |
 | 독립 서울 자연발화 13개 | CER 7.03%, 공통 단어 끝→표시 p95 0.869초, 주석 발화 중 갱신 공백 p95 0.701초 |
 | 30분 28초 실제 1배속 | 4코어 CPU 9.43%, Decode p95 69.79ms, 최고 68.3°C |
 | 30분 지속과 재개 | 열 제한·입력 드롭·실패·확정 유실 0건, 재생 프로세스 RSS 약 843→1,158MiB |
 
-Kiwi 0.25.1과 cong 모델 0.25.0으로 최근 80자와 앞 문맥 24자를 사용해 0.5초 정책으로 실시간 띄어쓰기를 적용한다. 원전사는 먼저 발행한다. 비동기 후처리의 기한은 200ms이며 오류 또는 기한 초과 시 원전사를 표시한다. 짧은 확정은 띄어쓰기와 문말 부호를 처리하고, 512자를 넘는 확정은 이미 적용한 띄어쓰기와 최근 문맥을 이어 쓴다. 확정 전용 S0는 비교 및 fallback 프로필로 제공한다. [B7 실측](../results/summaries/zipformer-b7-20261201.md) · [B10-B 장시간 대조](../results/summaries/zipformer-b10b-20261202.md)
+Kiwi 0.25.1과 cong 모델 0.25.0으로 최근 80자와 앞 문맥 24자를 사용해 0.5초 정책으로 실시간 띄어쓰기를 적용한다. 원전사는 먼저 발행한다. 비동기 후처리의 기한은 200ms이며 오류 또는 기한 초과 시 원전사를 표시한다. 짧은 확정은 띄어쓰기와 문말 부호를 처리하고, 512자를 넘는 확정은 이미 적용한 띄어쓰기와 최근 문맥을 이어 쓴다. V1.0의 확정 전용 S0는 비교 및 대체 표시 프로필로 제공한다. S0/S1과 B10-A/B/C는 각각 내부 표시 정책과 연구 단계 식별자로 사용한다. [B7 실측](../results/summaries/zipformer-b7-20261201.md) · [B10-B 장시간 대조](../results/summaries/zipformer-b10b-20261202.md)
 
 ## 비교 구성과 검증
 
@@ -30,6 +30,6 @@ Kiwi 0.25.1과 cong 모델 0.25.0으로 최근 80자와 앞 문맥 24자를 사�
 
 ## 다음 개발 순서
 
-B11은 현재 ORT와 대체 실행 엔진을 비교하는 연구 단계다. 먼저 연속 FFN 경계와 상태 유지 stack에서 cache 입출력, 실제 backend 지원과 weight 접근 비용을 확인한다. 후보는 같은 PCM의 토큰·확정 경계, 1배속 표시 지연, 장문 자원을 V1과 대조한다. [단계별 검증 기준](research/zipformer-hailo.md#b10b11-검증-순서)
+B11은 현재 ORT와 대체 실행 엔진을 비교하는 연구 단계다. 먼저 연속 FFN 경계와 상태 유지 stack에서 cache 입출력, 실제 backend 지원과 weight 접근 비용을 확인한다. 후보는 같은 PCM의 토큰·확정 경계, 1배속 표시 지연, 장문 자원을 Edge ASR V1.1과 대조한다. [단계별 검증 기준](research/zipformer-hailo.md#b10b11-검증-순서)
 
 이전 Qwen·Zipformer 단계의 당시 판정과 기술 수치는 개별 보고서에 연결되어 있다. [B8 시점 상태 기록](https://github.com/shinjuyeop/edge-asr/blob/zipformer-v1-b8/docs/status.md) · [Qwen 기록](../results/summaries/optimization/README.md)

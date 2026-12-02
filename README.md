@@ -2,11 +2,11 @@
 
 Raspberry Pi 5(RP5)에서 한국어 음성을 받아 부분 자막을 갱신하고 발화가 끝나면 확정합니다. 주력 모델은 **한국어 Zipformer 174M INT8**입니다. 16kHz 모노 음성을 100ms씩 공급하고, CPU에서 320ms 증분 추론을 수행하며 encoder 상태를 이어 갑니다. WAV 1배속 입력으로 문자 오류와 자막 대기 시간을 함께 측정합니다.
 
-## V1 운영과 평가
+## Edge ASR V1.1 운영과 평가
 
-**V1 운영 구성은 CPU Efficient Greedy 0.25 · 2스레드 · ORT 스핀 대기 비활성화 · 1.5GHz 상한**입니다. Kiwi가 말하는 동안 최근 자막의 띄어쓰기를 다듬으며 원전사는 즉시 표시하고 보존합니다. B8 독립 49개의 CER는 7.74%였습니다. B10-B의 30분 28초 실제 1배속에서 실시간 띄어쓰기를 켜면 4코어 CPU 점유율은 9.52%, Decode p95는 67.81ms였습니다. 열 제한·드롭·실패·확정 유실은 0건이었습니다. [설치](docs/guides/setup.md) · [배포 명령](docs/guides/zipformer.md#b8-운영-실행) · [B10-B 실측](results/summaries/zipformer-b10b-20261202.md)
+**Edge ASR V1.1은 CPU Efficient Greedy 0.25 · 2스레드 · ORT 스핀 대기 비활성화 · 1.5GHz 상한**입니다. Kiwi가 말하는 동안 최근 자막의 띄어쓰기를 다듬으며 원전사는 즉시 표시하고 보존합니다. B8의 V1.0 음성 인식 기준인 독립 49개의 CER는 7.74%였습니다. V1.1은 같은 인식 설정에 실시간 띄어쓰기와 접두부 참조 방식의 자막 기록을 적용합니다. B10-B의 30분 28초 실제 1배속에서 실시간 띄어쓰기를 켜면 4코어 CPU 점유율은 9.52%, Decode p95는 67.81ms였습니다. 열 제한·드롭·실패·확정 유실은 0건이었습니다. [설치](docs/guides/setup.md) · [배포 명령](docs/guides/zipformer.md#b8-운영-실행) · [B10-B 실측](results/summaries/zipformer-b10b-20261202.md)
 
-**[Benchmark Studio](http://127.0.0.1:8765)**에서 CPU Efficient의 실제 추론과 Qwen·Zipformer·Hailo·Hybrid의 저장 실측을 확인합니다. 성능 비교에서 동일한 PCM의 실행 두 개를 선택하면 원음 한 번에 두 자막을 실제 발행 시각으로 볼 수 있습니다. [실행·색인·청취 방법](docs/guides/listener.md)
+**[Benchmark Studio](http://127.0.0.1:8765)**에서 Edge ASR V1.1의 실제 추론과 Qwen·Zipformer·Hailo·Hybrid의 저장 실측을 확인합니다. 성능 비교에서 동일한 PCM의 실행 두 개를 선택하면 원음 한 번에 두 자막을 실제 발행 시각으로 볼 수 있습니다. [실행·색인·청취 방법](docs/guides/listener.md)
 
 Zipformer 후보 검증은 저장 이벤트, 고속 스트리밍, 실제 1배속 중 목적에 맞는 실행을 선택합니다. [E0 평가 절차](docs/guides/zipformer-e0.md)
 
@@ -70,4 +70,4 @@ edge-asr/
 
 ## 현재 상태와 다음 작업
 
-V1을 기준으로 ARM64 INT8 커널을 실측했습니다. B11은 연속 FFN과 cache 경계에서 다른 실행 엔진의 적용 범위를 검토합니다. Studio에서 V1과 INT8 연구 커널을 동일 원음으로 비교하고, B0·Beam 8·Hailo·Qwen의 저장 결과도 확인할 수 있습니다. [현재 상태](docs/status.md) · [로드맵](docs/research/zipformer-hailo.md) · [실측 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)
+기존 인식 엔진을 기준으로 ARM64 INT8 커널을 실측했습니다. B11은 연속 FFN과 cache 경계에서 다른 실행 엔진의 적용 범위를 검토합니다. Studio에서 Edge ASR V1.1과 INT8 연구 커널을 동일 원음으로 비교하고, B0·Beam 8·Hailo·Qwen의 저장 결과도 확인할 수 있습니다. [현재 상태](docs/status.md) · [로드맵](docs/research/zipformer-hailo.md) · [실측 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)

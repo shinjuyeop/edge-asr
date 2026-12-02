@@ -14,7 +14,7 @@ profiles = [
 ]
 
 [recording_models.edge]
-title = "Edge ASR · 운영 버전"
+title = "Edge ASR V1.1"
 description = "말하는 동안 띄어쓰기를 다듬고, 확정할 때 짧은 자막에 문장부호를 붙입니다."
 profile = "listener_zipformer_cpu_efficient_blank025"
 
@@ -24,11 +24,16 @@ description = "실시간 띄어쓰기 이벤트의 전체 본문을 기록하는
 profile = "listener_zipformer_realtime_spacing"
 research = true
 
+[recording_models.edge_raw]
+title = "Zipformer · 원전사만 표시"
+description = "띄어쓰기 후처리 없이 저장한 비교 기록입니다."
+research = true
+
 [recording_models.edge_final]
-title = "Edge ASR · 확정 시 띄어쓰기"
+title = "Edge ASR V1.0 · 확정 시 띄어쓰기"
 description = "부분 자막은 원문을 표시하고 확정 자막의 표기를 다듬습니다."
 profile = "listener_zipformer_final_spacing"
-research = true
+live_research = true
 
 [recording_models.baseline]
 title = "Zipformer · 최적화 전"
@@ -90,7 +95,8 @@ manifest = "data/evaluation/zipformer-e0-20261130-01/pilot.jsonl"
 gap_s = 2
 
 [datasets.pilot.listen_models]
-edge = ["Edge ASR V1 · B9 · 1.5GHz", "Edge ASR V1 · B9 예비 · 1.5GHz"]
+edge = ["Edge ASR V1.1 · B11 · 파일럿"]
+edge_final = ["Edge ASR V1 · B9 · 1.5GHz", "Edge ASR V1 · B9 예비 · 1.5GHz"]
 baseline = ["Zipformer B0 · CPU Greedy"]
 hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz", "Hybrid LIVE · B9 예비 · 1.5GHz"]
 hybrid_full = ["Hybrid FULL · B9 · 1.5GHz", "Hybrid FULL · B9 예비 · 1.5GHz"]
@@ -101,6 +107,7 @@ qwen_t = ["Qwen T"]
 qwen_p8 = ["Qwen P8"]
 
 [datasets.pilot.recordings]
+"Edge ASR V1.1 · B11 · 파일럿" = "results/optimization/zipformer-b11-20261202-01/pilot-paced-v11"
 "Edge ASR V1 · B9 예비 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-01/pilot-edge-paced"
 "Hybrid LIVE · B9 예비 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-01/pilot-live-paced"
 "Hybrid FULL · B9 예비 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-01/pilot-full-paced"
@@ -121,7 +128,7 @@ manifest = "data/evaluation/zipformer-e0-20261130-01/fixed100.jsonl"
 gap_s = 2
 
 [datasets.fixed100.listen_models]
-edge = ["Edge ASR V1 · B9 · 1.5GHz"]
+edge_final = ["Edge ASR V1 · B9 · 1.5GHz"]
 baseline = ["Zipformer B0 · CPU Greedy"]
 hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
 hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
@@ -147,7 +154,7 @@ manifest = "data/evaluation/zipformer-e0-20261130-01/seoul8.jsonl"
 gap_s = 2
 
 [datasets.seoul8.listen_models]
-edge = ["Edge ASR V1 · B9 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B6-B 2.4GHz"]
+edge_final = ["Edge ASR V1 · B9 · 1.5GHz"]
 baseline = ["Zipformer B0 · CPU Greedy"]
 hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
 hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
@@ -174,7 +181,7 @@ manifest = "data/evaluation/zipformer-e0-20261130-01/reading4.jsonl"
 gap_s = 2
 
 [datasets.reading4.listen_models]
-edge = ["Edge ASR V1 · B9 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B6-B 2.4GHz"]
+edge_final = ["Edge ASR V1 · B9 · 1.5GHz"]
 baseline = ["Zipformer B0 · CPU Greedy"]
 hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
 hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
@@ -202,7 +209,9 @@ manifest = "results/optimization/zipformer-b5-2-20261201-01/inputs/paced.jsonl"
 gap_s = 2
 
 [datasets.paired.listen_models]
-edge = ["Edge ASR V1 · B10-C 당일 기준", "Edge ASR V1 · B7-2 · 실시간 띄어쓰기", "CPU Efficient · Greedy 0.25 · B7 원본 · 1.5GHz"]
+edge = ["Edge ASR V1 · B10-C 당일 기준"]
+edge_spacing = ["Edge ASR V1 · B7-2 · 실시간 띄어쓰기"]
+edge_raw = ["CPU Efficient · Greedy 0.25 · B7 원본 · 1.5GHz"]
 edge_final = ["Edge ASR V1 · B7-2 · 확정 시 띄어쓰기", "Edge ASR V1 · B9 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B7 후처리 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B8 클럭 대조 · 1.5GHz"]
 hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
 hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
@@ -241,7 +250,7 @@ gap_s = 2
 live = false
 
 [datasets.holdout_seoul.listen_models]
-edge = ["CPU Efficient · Greedy 0.25 · 1.5GHz · 운영"]
+edge_final = ["CPU Efficient · Greedy 0.25 · 1.5GHz · 운영"]
 
 [datasets.holdout_seoul.recordings]
 "CPU Efficient · Greedy 0.25 · 1.5GHz · 운영" = "results/optimization/zipformer-b8-20261201-01/holdout-seoul-1500000-p0.25-kiwi-paced-validation"
@@ -255,7 +264,7 @@ gap_s = 2
 live = false
 
 [datasets.holdout_cv.listen_models]
-edge = ["CPU Efficient · Greedy 0.25 · 1.5GHz · 운영"]
+edge_final = ["CPU Efficient · Greedy 0.25 · 1.5GHz · 운영"]
 
 [datasets.holdout_cv.recordings]
 "CPU Efficient · Greedy 0.25 · 1.5GHz · 운영" = "results/optimization/zipformer-b8-20261201-01/holdout-cv-1500000-p0.25-kiwi-paced-validation"
@@ -269,7 +278,7 @@ gap_s = 0
 live = false
 
 [datasets.stress.listen_models]
-edge = ["Edge ASR V1 · B10-B · 실시간 띄어쓰기"]
+edge_spacing = ["Edge ASR V1 · B10-B · 실시간 띄어쓰기"]
 edge_final = ["Edge ASR V1 · B10-B · 확정 시 띄어쓰기", "CPU Efficient · Greedy 0.25 · 1.5GHz · 운영"]
 
 [datasets.stress.recordings]
@@ -298,7 +307,7 @@ gap_s = 2
 live = false
 
 [datasets.cv24.listen_models]
-edge = ["Edge ASR V1 · B9 · 1.5GHz"]
+edge_final = ["Edge ASR V1 · B9 · 1.5GHz"]
 hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
 hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
 
@@ -315,12 +324,14 @@ gap_s = 0
 live = false
 
 [datasets.long5.listen_models]
-edge = ["Edge ASR V1 · B7-2 · 실시간 띄어쓰기"]
+edge = ["Edge ASR V1.1 · B11 · 5분 연속 입력"]
+edge_spacing = ["Edge ASR V1 · B7-2 · 실시간 띄어쓰기"]
 edge_final = ["Edge ASR V1 · B9 · 1.5GHz"]
 hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
 hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
 
 [datasets.long5.recordings]
+"Edge ASR V1.1 · B11 · 5분 연속 입력" = "results/optimization/zipformer-b11-20261202-01/long5-paced-v11"
 "Edge ASR V1 · B7-2 · 실시간 띄어쓰기" = "results/optimization/zipformer-b10a-20261202-01/long5-paced-live-spacing"
 "Edge ASR V1 · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/long5-edge-paced"
 "Hybrid LIVE · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/long5-live-paced"

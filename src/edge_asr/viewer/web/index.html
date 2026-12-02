@@ -21,15 +21,15 @@
   <main id="studio-main">
     <section id="overviewPanel" class="studio-panel" aria-labelledby="overviewTitle">
       <header class="studio-heading">
-        <div><h2 id="overviewTitle">운영 기준 V1</h2><p>Raspberry Pi 5 · Zipformer 174M INT8</p></div>
+        <div><h2 id="overviewTitle">Edge ASR V1.1</h2><p>Raspberry Pi 5 · Zipformer 174M INT8</p></div>
         <button data-open-panel="listener" class="primary">기록 청취</button>
       </header>
-      <p class="baseline-config">CPU Efficient Greedy 0.25 · 2스레드 · ORT spin off · 1.5GHz · Kiwi 확정 자막</p>
+      <p class="baseline-config">CPU Efficient Greedy 0.25 · 2스레드 · ORT spin off · 1.5GHz · Kiwi 실시간 띄어쓰기 · 접두부 참조 자막 기록</p>
       <dl class="overview-metrics">
-        <div><dt>독립 CER</dt><dd>7.74<span>%</span></dd><small>E0 L4 · 서울 13 · Common Voice 36</small></div>
-        <div><dt>Decode p95</dt><dd>69.79<span>ms</span></dd><small>30분 28초 실제 1배속</small></div>
-        <div><dt>CPU 점유율</dt><dd>9.43<span>%</span></dd><small>30분 28초 · 4코어 기준</small></div>
-        <div><dt>최고 온도</dt><dd>68.3<span>°C</span></dd><small>지속 시험 음성 공급 구간</small></div>
+        <div><dt>독립 CER</dt><dd>7.74<span>%</span></dd><small>V1.0 E0 L4 · 동일 인식 설정</small></div>
+        <div><dt>Decode p95</dt><dd>67.81<span>ms</span></dd><small>B10-B 실시간 띄어쓰기 · 30분 28초</small></div>
+        <div><dt>CPU 점유율</dt><dd>9.52<span>%</span></dd><small>B10-B 실시간 띄어쓰기 · 4코어 기준</small></div>
+        <div><dt>입력 드롭·확정 유실</dt><dd>0<span>건</span></dd><small>B10-B 실시간 띄어쓰기 · 음성 공급 구간</small></div>
       </dl>
       <h3>최근 실험</h3>
       <ul id="recentRuns" class="recent-runs"></ul>

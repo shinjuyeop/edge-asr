@@ -305,7 +305,10 @@ export function createListener(browser=globalThis) {
   function profileOptions(preferred=$('profileSelect').value){
     const profiles=catalog.profiles;
     const showResearch=$('liveResearch').checked;
-    const ordinary=profiles.filter(p=>!profileModel(p.id)?.research);
+    const ordinary=profiles.filter(p=>{
+      const model=profileModel(p.id);
+      return !(model?.live_research??model?.research);
+    });
     const visible=curated()?profiles.filter(p=>showResearch||ordinary.includes(p)||p.id===catalog.active?.profile):profiles;
     $('liveResearchLabel').hidden=!curated()||ordinary.length===profiles.length;
     const select=$('profileSelect');
