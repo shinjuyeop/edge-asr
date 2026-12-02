@@ -209,7 +209,7 @@ manifest = "results/optimization/zipformer-b5-2-20261201-01/inputs/paced.jsonl"
 gap_s = 2
 
 [datasets.paired.listen_models]
-edge = ["Edge ASR V1 · B10-C 당일 기준"]
+edge = ["Edge ASR V1 · B10-C 당일 기준", "Edge ASR V1.1 · B11 · 띄어쓰기 비교"]
 edge_spacing = ["Edge ASR V1 · B7-2 · 실시간 띄어쓰기"]
 edge_raw = ["CPU Efficient · Greedy 0.25 · B7 원본 · 1.5GHz"]
 edge_final = ["Edge ASR V1 · B7-2 · 확정 시 띄어쓰기", "Edge ASR V1 · B9 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B7 후처리 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B8 클럭 대조 · 1.5GHz"]
@@ -218,6 +218,7 @@ hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
 kernel_q2 = ["Zipformer Q2 · B10-C · 1배속"]
 
 [datasets.paired.recordings]
+"Edge ASR V1.1 · B11 · 띄어쓰기 비교" = "results/optimization/zipformer-b11-20261202-01/paired-paced-v11"
 "Edge ASR V1 · B10-C 당일 기준" = "results/optimization/zipformer-b10c-20261202-06/paired-paced-stock"
 "Zipformer Q2 · B10-C · 1배속" = "results/optimization/zipformer-b10c-20261202-06/paired-paced-q2"
 "Edge ASR V1 · B7-2 · 확정 시 띄어쓰기" = "results/optimization/zipformer-b10a-20261202-01/paired-paced-final"
@@ -346,6 +347,15 @@ pilot = "data/evaluation/longform-20261117-01/natural.jsonl"
 seoul8 = "data/evaluation/longform-20261117-01/natural.jsonl"
 paired = "data/evaluation/zipformer-e0-20261130-01/natural-extra.jsonl"
 holdout_seoul = "data/evaluation/zipformer-e0-20261130-01/holdout-fixed.jsonl"
+
+[studio.runs."results/optimization/zipformer-b11-20261202-01/pilot-paced-v11"]
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b11-20261202-01/long5-paced-v11"]
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b11-20261202-01/paired-paced-v11"]
+cpu_max_khz = 1500000
 
 [studio.summaries.zipformer-b10b]
 stage = "B10-B"
