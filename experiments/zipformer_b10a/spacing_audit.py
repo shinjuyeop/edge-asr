@@ -75,7 +75,7 @@ def audit(directory, policy, space):
                 spacing.remember(segment, raw, out)
         elif schedule and last:
             previous_raw, previous_display = last[1:]
-            keep = len(commonprefix((skeleton(previous_raw), skeleton(raw))))
+            keep = len(skeleton(commonprefix((previous_raw, raw))))
             prefix, _ = split_at(previous_display, keep)
             _, remainder = split_at(raw, keep)
             out = prefix + remainder

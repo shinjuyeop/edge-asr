@@ -56,7 +56,7 @@ class RecentSpacing:
         prefix, _ = split_at(raw, cut)
         if self.state and self.state[0] == segment:
             old, display = self.state[1:]
-            keep = min(cut, len(commonprefix((body, old))))
+            keep = min(cut, len(skeleton(commonprefix((raw, old)))))
             frozen, _ = split_at(display, keep)
             _, revised = split_at(prefix, keep)
             prefix = frozen + revised
@@ -75,4 +75,4 @@ class RecentSpacing:
         return result, "formatted" if result != raw else "unchanged", len(context)
 
     def remember(self, segment, raw, formatted):
-        self.state = segment, skeleton(raw), formatted
+        self.state = segment, raw, formatted
