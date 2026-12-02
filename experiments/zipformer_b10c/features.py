@@ -23,19 +23,23 @@ SAMPLES = (
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--long5", action="store_true", help="only the full E0 long5 input")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     cfg = tomllib.loads(CONFIG.read_text())["model"]
     adapter = ZipformerAdapter(cfg, 16000, Path.cwd())
     adapter.load()
     selected = []
-    for label, dataset, index in SAMPLES:
+    samples = (("long5", "long5", 0),) if args.long5 else SAMPLES
+    for label, dataset, index in samples:
         row = read_jsonl(DATA / f"{dataset}.jsonl")[index]
         path = Path(row["audio_path"])
         if digest(path) != row["audio_sha256"]:
             raise ValueError(f"PCM source hash mismatch: {path}")
         audio = load_audio(path, 16000)
-        pcm = np.frombuffer(audio.samples, dtype=np.float32)[: 16000 * 22]
+        pcm = np.frombuffer(audio.samples, dtype=np.float32)
+        if label != "long5":
+            pcm = pcm[: 16000 * 22]
         stream = adapter.start_stream()
         for start in range(0, len(pcm), 1600):
             adapter.feed(stream, pcm[start : start + 1600])
