@@ -314,6 +314,7 @@ def evidence(run, entry, annotation=None):
             "pcm": audio.get("sha256"),
             "sources": scope_hash(sources) if sources else None,
             "pacing": mode,
+            "input_chunk_ms": receipt.get("input_chunk_ms"),
             "gap_s": settings.get("gap_s"),
             "cpu_max_khz": entry.get("cpu_max_khz") or settings.get("cpu_max_khz"),
             "normalization": score.get("normalization"),

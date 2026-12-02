@@ -6,7 +6,7 @@ Raspberry Pi 5(RP5)에서 한국어 음성을 받아 부분 자막을 갱신하�
 
 **Edge ASR V1.1은 CPU Efficient Greedy 0.25 · 2스레드 · ORT 스핀 대기 비활성화 · 1.5GHz 상한**입니다. Kiwi가 말하는 동안 최근 자막의 띄어쓰기를 다듬으며 원전사는 즉시 표시하고 보존합니다. B8의 V1.0 음성 인식 기준인 독립 49개의 CER는 7.74%였습니다. V1.1은 같은 인식 설정에 실시간 띄어쓰기와 접두부 참조 방식의 자막 기록을 적용합니다. B10-B의 30분 28초 실제 1배속에서 실시간 띄어쓰기를 켜면 4코어 CPU 점유율은 9.52%, Decode p95는 67.81ms였습니다. 열 제한·드롭·실패·확정 유실은 0건이었습니다. [설치](docs/guides/setup.md) · [배포 명령](docs/guides/zipformer.md#b8-운영-실행) · [B10-B 실측](results/summaries/zipformer-b10b-20261202.md)
 
-**[Benchmark Studio](http://127.0.0.1:8765)**에서 Edge ASR V1.1의 실제 추론과 Qwen·Zipformer·Hailo·Hybrid의 저장 실측을 확인합니다. 성능 비교에서 동일한 PCM의 실행 두 개를 선택하면 원음 한 번에 두 자막을 실제 발행 시각으로 볼 수 있습니다. [실행·색인·청취 방법](docs/guides/listener.md)
+**[Benchmark Studio](http://127.0.0.1:8765)**에서 Edge ASR V1.1의 실제 추론과 Qwen·Zipformer·Hailo·Hybrid의 저장 실측을 확인합니다. 성능 비교에서 동일한 PCM의 실행 두 개를 선택하면 원음 한 번에 두 자막을 실제 발행 시각으로 볼 수 있습니다. **띄어쓰기 비교 5개**의 연구 메뉴에는 80ms 공급 주기와 160ms Encoder 대조가 있습니다. [실행·색인·청취 방법](docs/guides/listener.md)
 
 Zipformer 후보 검증은 저장 이벤트, 고속 스트리밍, 실제 1배속 중 목적에 맞는 실행을 선택합니다. [E0 평가 절차](docs/guides/zipformer-e0.md)
 
@@ -27,6 +27,8 @@ edge-asr/
 │   ├── listener_hailo_boundary.toml
 │   ├── listener_hailo_continuity.toml
 │   ├── listener_zipformer_b0.toml
+│   ├── listener_zipformer_b12a_feed80.toml
+│   ├── listener_zipformer_b12a_native160.toml
 │   ├── listener_zipformer_cpu_efficient.toml
 │   ├── listener_zipformer_cpu_efficient_blank025.toml
 │   └── listener_zipformer_final_spacing.toml

@@ -85,6 +85,7 @@ export function runConditions(run){
   if(m.family==='zipformer'){
     const method=m.decoding_method==='modified_beam_search'?`Beam ${m.max_active_paths}`:'Greedy';
     fields.push(['탐색',method],['무음 종료',loggedSeconds(m.endpoint_silence_s)]);
+    if(Number.isFinite(run.input_chunk_ms))fields.push(['PCM 공급 간격',`${run.input_chunk_ms}ms`]);
     if(m.blank_penalty!=null)fields.push(['Blank penalty',String(m.blank_penalty)]);
     if(m.encoder)fields.push(['Encoder',m.encoder]);
   }

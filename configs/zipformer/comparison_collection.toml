@@ -3,6 +3,8 @@ allow_microphone = false
 warmup_manifest = "data/evaluation/zipformer-e0-20261130-01/pilot.jsonl"
 profiles = [
   "configs/listener_zipformer_cpu_efficient_blank025.toml",
+  "configs/listener_zipformer_b12a_feed80.toml",
+  "configs/listener_zipformer_b12a_native160.toml",
   "configs/listener_zipformer_cpu_efficient.toml",
   "configs/listener_zipformer_b0.toml",
   "configs/listener_zipformer_b1_c.toml",
@@ -86,6 +88,18 @@ research = true
 [recording_models.kernel_q2]
 title = "Zipformer · INT8 커널 연구"
 description = "일부 Encoder 연산을 바꾼 같은 모델의 연구 기록입니다."
+research = true
+
+[recording_models.feed80]
+title = "Zipformer · 입력 주기 최적화"
+description = "같은 인식 모델에 음성을 더 자주 전달해 표시 속도를 비교합니다."
+profile = "listener_zipformer_b12a_feed80"
+research = true
+
+[recording_models.native160]
+title = "Zipformer · 160ms 저지연"
+description = "모델이 처리하는 음성 구간을 절반으로 줄여 표시 속도와 인식 정확도의 차이를 확인합니다."
+profile = "listener_zipformer_b12a_native160"
 research = true
 
 [datasets.pilot]
@@ -209,7 +223,9 @@ manifest = "results/optimization/zipformer-b5-2-20261201-01/inputs/paced.jsonl"
 gap_s = 2
 
 [datasets.paired.listen_models]
-edge = ["Edge ASR V1 · B10-C 당일 기준", "Edge ASR V1.1 · B11 · 띄어쓰기 비교"]
+edge = ["Edge ASR V1.1 · 공급 주기 당일 기준 A", "Edge ASR V1.1 · 공급 주기 당일 기준 B", "Edge ASR V1.1 · 160ms 당일 기준", "Edge ASR V1 · B10-C 당일 기준", "Edge ASR V1.1 · B11 · 띄어쓰기 비교"]
+feed80 = ["Zipformer · 80ms 공급 A", "Zipformer · 80ms 공급 B"]
+native160 = ["Zipformer · 160ms native Encoder"]
 edge_spacing = ["Edge ASR V1 · B7-2 · 실시간 띄어쓰기"]
 edge_raw = ["CPU Efficient · Greedy 0.25 · B7 원본 · 1.5GHz"]
 edge_final = ["Edge ASR V1 · B7-2 · 확정 시 띄어쓰기", "Edge ASR V1 · B9 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B7 후처리 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B8 클럭 대조 · 1.5GHz"]
@@ -218,6 +234,12 @@ hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
 kernel_q2 = ["Zipformer Q2 · B10-C · 1배속"]
 
 [datasets.paired.recordings]
+"Edge ASR V1.1 · 공급 주기 당일 기준 A" = "results/optimization/zipformer-b12a-20261202-01/paired-paced-100-a"
+"Edge ASR V1.1 · 공급 주기 당일 기준 B" = "results/optimization/zipformer-b12a-20261202-01/paired-paced-100-b"
+"Edge ASR V1.1 · 160ms 당일 기준" = "results/optimization/zipformer-b12a-20261202-03/paired-paced-100-stock"
+"Zipformer · 80ms 공급 A" = "results/optimization/zipformer-b12a-20261202-01/paired-paced-80-a"
+"Zipformer · 80ms 공급 B" = "results/optimization/zipformer-b12a-20261202-01/paired-paced-80-b"
+"Zipformer · 160ms native Encoder" = "results/optimization/zipformer-b12a-20261202-03/paired-paced-100-n160"
 "Edge ASR V1.1 · B11 · 띄어쓰기 비교" = "results/optimization/zipformer-b11-20261202-01/paired-paced-v11"
 "Edge ASR V1 · B10-C 당일 기준" = "results/optimization/zipformer-b10c-20261202-06/paired-paced-stock"
 "Zipformer Q2 · B10-C · 1배속" = "results/optimization/zipformer-b10c-20261202-06/paired-paced-q2"
@@ -371,6 +393,35 @@ report = "results/summaries/zipformer-b10c-20261202.md"
 stage = "B11"
 title = "Edge ASR V1.1 운영과 엔진 비교"
 report = "results/summaries/zipformer-b11-20261202.md"
+
+[studio.summaries.zipformer-b12a]
+stage = "B12-A"
+title = "PCM 공급 주기와 160ms native 청크"
+report = "results/summaries/zipformer-b12a-20261202.md"
+
+[studio.runs."results/optimization/zipformer-b12a-20261202-01/paired-paced-100-a"]
+stage = "B12-A"
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b12a-20261202-01/paired-paced-100-b"]
+stage = "B12-A"
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b12a-20261202-01/paired-paced-80-a"]
+stage = "B12-A"
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b12a-20261202-01/paired-paced-80-b"]
+stage = "B12-A"
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b12a-20261202-03/paired-paced-100-stock"]
+stage = "B12-A"
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b12a-20261202-03/paired-paced-100-n160"]
+stage = "B12-A"
+cpu_max_khz = 1500000
 
 [studio.runs."results/optimization/zipformer-b10c-20261202-06/paired-paced-stock"]
 stage = "B10-C"

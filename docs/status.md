@@ -28,10 +28,14 @@ Kiwi 0.25.1과 cong 모델 0.25.0으로 최근 80자와 앞 문맥 24자를 사�
 - 단일 스트림 캐시 소유권 이전은 청크당 할당 232건·복사 약 5.25MB를 없앴다. 5분 고속 대조에서 처리 시간은 약 1.1% 줄었고 최대 RSS가 낮아지지 않아 기존 배포 wheel을 운영에 유지한다. [캐시 실측](../results/summaries/zipformer-b10b-20261202.md)
 - ARM64 M=2 INT8 후보는 Encoder·cache 및 검증 자료의 토큰을 보존했다. 실제 1배속 Decode p95는 65.72→64.75ms였고 PSS는 30.6MiB 증가했다. 5% 성능 목표에 못 미쳐 운영은 V1을 유지하고 동일 원음의 비교 기록을 Studio 연구 메뉴에 둔다. [B10-C 실측](../results/summaries/zipformer-b10c-20261202.md)
 
-## 다음 개발 순서
+## B11과 B12-A
 
 B11 비교 후에도 Edge ASR V1.1의 ONNX Runtime 1.28.2를 유지한다. 실제 가중치 여덟 개를 교대하면 XNNPACK 투영을 사용한 FFN의 p95가 두 반복 모두 증가했다. Stack 4의 사전 할당은 1,071청크의 출력·상태를 보존했고 5분 입력의 스택 p95를 1.10% 줄였다. 실제 1배속 5분 V1.1은 Decode p95 67.26ms, CPU 8.56%였고 접두부 표시 로그는 같은 이벤트의 전체 행에서 85.8% 줄었다. [B11 실측](../results/summaries/zipformer-b11-20261202.md)
 
-다음 가속 연구에서는 더 작은 한국어 스트리밍 모델과 native 청크가 짧은 모델을 1.5GHz에서 검토한다. 배포 크기 제약에는 축소 ORT와 초기화를 별도로 평가한다. [단계별 근거](research/zipformer-hailo.md#b10b11-검증-순서)
+B12-A에서 320ms 모델에 80ms 간격으로 PCM을 공급하면 같은 원음의 두 1배속 대조에서 단어 표시 p95가 22~30ms, 발화 중 갱신 공백 p95가 55~60ms 줄었다. native 토큰과 확정은 보존했다. 160ms는 같은 체크포인트로 export하고 RP5에서 실행했으며 파일럿에서 문두 13자 누락이 새로 관측됐다. 기존 Encoder 구조의 다운샘플링은 80ms native 청크를 지원하지 않는다. 80ms 공급과 160ms Encoder는 Studio의 연구 구성으로 비교하며 운영은 V1.1을 유지한다. [B12-A 실측](../results/summaries/zipformer-b12a-20261202.md)
+
+## 다음 개발 순서
+
+B12-B에서 더 작은 한국어 스트리밍 모델을 1.5GHz로 비교한다. 체크포인트·ONNX 상태·좌표 검증과 PCM 공급·발행·coverage 계측을 재사용하며, 짧은 native 청크에 맞춰 학습한 모델을 우선한다. B12-C에서는 INT4 혼합 정밀도와 Static INT8의 품질·지연을 비교한다. 배포 크기 제약에는 축소 ORT와 초기화를 별도로 평가한다. [B12-A 재현 도구](../experiments/zipformer_b12a/README.md)
 
 이전 Qwen·Zipformer 단계의 당시 판정과 기술 수치는 개별 보고서에 연결되어 있다. [B8 시점 상태 기록](https://github.com/shinjuyeop/edge-asr/blob/zipformer-v1-b8/docs/status.md) · [Qwen 기록](../results/summaries/optimization/README.md)

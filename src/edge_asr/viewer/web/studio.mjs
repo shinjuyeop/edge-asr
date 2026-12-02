@@ -7,6 +7,7 @@ const METRICS=[
   ['cpu','4코어 CPU','%',2],['rss','최대 RSS','MiB',1],['temperature','최고 온도','°C',1],['clock','평균 ARM 클럭','MHz',0],
 ];
 const CONDITION_NAMES={pcm:'연결 PCM',sources:'원음 순서·정답·좌표',pacing:'공급 모드',
+  input_chunk_ms:'PCM 공급 간격 (ms)',
   gap_s:'파일 사이 무음',cpu_max_khz:'CPU 상한',normalization:'CER 정규화',
   warmup_pcm:'워밍업 PCM',warmup_passes:'워밍업 호출 수'};
 const STATUS={completed:'완료',failed:'실패',interrupted:'중단',summary:'요약 전용',unavailable:'원시 없음',unindexed:'색인 대기',

@@ -35,7 +35,7 @@ PYTHONPATH=src "$onnx_python" -B -m experiments.zipformer_b12a.models \
 
 체크포인트 left context 128은 50Hz의 128프레임입니다. 각 stack의 장치 상태는 자기 다운샘플링 비율에 맞춰 과거 2.56초를 유지합니다. 174M 스택 비율 8에 대해 4프레임 청크는 나누어떨어지지 않으므로 80ms의 export를 거부합니다.
 
-RP5의 native 실험 구성은 `models/zipformer-b12a-20261202-01/export-320/`과 `export-160/`을 참조합니다. 기존 배포 자산 옆에 별도 배치하고 SHA-256 대조 뒤 연구 설정을 실행합니다.
+RP5의 native 실험 구성은 `models/zipformer-b12a-20261202-01/export-320/`과 `export-160/`을 참조합니다. 기존 배포 자산 옆에 별도 배치합니다. 160ms 설정은 `export-160/deployed-decoder.int8.onnx`, `export-160/deployed-joiner.int8.onnx`에 기존 배포 파일을 각각 byte 단위 그대로 복사해 사용합니다. 생성한 후보의 Predictor와 Joiner도 검증 자산으로 보존합니다. 연구 디렉터리에서 `find export-{320,160} -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS`로 목록을 만듭니다. RP5에서 `sha256sum -c SHA256SUMS`로 대조합니다. `eval-native.sh`는 대조와 추론 잠금을 자동 적용합니다.
 
 ```bash
 B12_OUT="$new_results" B12_CONFIG=configs/zipformer/b12a-native-160-int8.toml \
@@ -45,3 +45,5 @@ B12_OUT="$new_results" B12_TRACE=ort bash experiments/zipformer_b12a/run.sh \
 ```
 
 고속 프로파일에서 feed는 PCM view와 Fbank 공급, role은 별도 ORT API 계측입니다. 실제 자막 지연은 동일 PCM의 1배속 기록으로 검산합니다.
+
+같은 30분 지속·재개 PCM에 대한 V1.1 100ms와 80ms 공급 대조는 `B12_OUT="$new_results" bash experiments/zipformer_b12a/eval-sustained.sh`로 실행합니다. worker의 PSS와 코어별 시스템 CPU tick을 외부에서 10초마다 표본화합니다. 코어 tick은 전체 시스템 사용량이며 추론 프로세스에만 귀속되는 수치는 별도로 기록합니다.

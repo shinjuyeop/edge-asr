@@ -117,6 +117,7 @@ class Run:
                 "device_status": self.device_status() if w.get("input") else None,
                 "audio": w.get("audio"),
                 "input_pacing": w.get("input_pacing"),
+                "input_chunk_ms": w.get("input_chunk_ms"),
                 "caption_scope": w.get("caption_scope"),
                 "kind": w.get("kind"),
                 "config": w.get("config", {}),
