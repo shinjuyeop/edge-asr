@@ -54,6 +54,6 @@ case "$kind" in
 esac
 printf '%s %s\n' "$(date -Iseconds)" "$path"
 B5_OUT="$out" B5_CPU_MAX_KHZ=1500000 bash experiments/zipformer_b5_1/run.sh guarded \
-  "$py" -B scripts/edge_asr.py tools thermal-run --output "$path" --timeout-s 2200 \
+  "$py" -B scripts/edge_asr.py tools thermal-run --output "$path" --timeout-s 2100 \
   --temperature-policy operational --skip-temperature-admission -- "${cmd[@]}" \
   > "$path.launcher.log" 2>&1
