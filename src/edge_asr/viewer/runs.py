@@ -12,6 +12,7 @@ import tomllib
 import uuid
 
 from edge_asr.artifacts import digest, write_json, write_jsonl
+from edge_asr.captions.sidecar import CaptionSidecar
 from edge_asr.dataset import load_manifest, prepare_track, write_wav
 from edge_asr.replay import QWEN_REPLAY_KIND, REPLAY_KINDS, argument_parser
 from edge_asr.viewer.analysis import compact_event, microphone_sources, source_metrics
@@ -30,6 +31,7 @@ class Run:
         self.worker, self.events, self.summary = {}, [], None
         self.offset, self.stamp = 0, None
         self.caption_offset = 0
+        self.caption_sidecar = CaptionSidecar()
         self.summary_key = None
         self.lock = threading.RLock()
         self.audio_path = None
@@ -72,7 +74,7 @@ class Run:
                             break
                         row = json.loads(line)
                         if row["type"] == "caption_display":
-                            self.events.append(row)
+                            self.events.append(self.caption_sidecar.decode(row))
                         self.caption_offset = stream.tell()
             key = (self.stamp, len(self.events))
             mic = self.worker.get("input", {}).get("kind") == "microphone"

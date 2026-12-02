@@ -146,6 +146,7 @@ def run(
     trace_input_gain=False,
     caption_runtime=None,
     caption_partial=None,
+    compact_caption_log=False,
     **settings,
 ):
     config = load_evaluation_config(config_path)
@@ -164,6 +165,8 @@ def run(
         raise ValueError("--caption-runtime은 Zipformer WAV 1배속 전용입니다.")
     if caption_partial is not None and caption_runtime is None:
         raise ValueError("--caption-partial에는 --caption-runtime이 필요합니다.")
+    if compact_caption_log and caption_partial is None:
+        raise ValueError("--compact-caption-log에는 --caption-partial이 필요합니다.")
     if fast and (not native or microphone_device or start_signal):
         raise ValueError("--fast는 예약 시작 없는 Transducer WAV 입력을 지원합니다.")
     if trace_native and not native:
@@ -367,6 +370,7 @@ def run(
                 output / "captions.jsonl",
                 info["telemetry"],
                 partial_policy=caption_partial,
+                compact_log=compact_caption_log,
             )
             info["caption_display"] = formatter.metadata
         info["status"] = "preparing" if start_signal else "replaying"
@@ -559,6 +563,9 @@ def argument_parser():
         "--caption-partial",
         choices=("0.5", "1.0", "1.5", "adaptive"),
         help="부분 자막 최근 문맥 띄어쓰기의 선택 실험 정책",
+    )
+    parser.add_argument(
+        "--compact-caption-log", action="store_true", help="부분 표시의 공통 접두부를 재사용해 기록"
     )
     parser.add_argument(
         "--trace-native", action="store_true", help="변경·endpoint·EOF의 native 토큰 기록"

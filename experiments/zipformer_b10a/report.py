@@ -6,6 +6,7 @@ from pathlib import Path
 
 from edge_asr.artifacts import digest, read_jsonl
 from edge_asr.captions.incremental import skeleton
+from edge_asr.captions.sidecar import iter_caption_events
 from edge_asr.tools.reports import stream_parity
 from edge_asr.viewer.boundary_errors import paired_word_display
 from experiments.zipformer_b5_2.compare import compare as compare_quality
@@ -28,7 +29,7 @@ def captions(path, worker):
         for row in read_jsonl(path / "jobs.jsonl")
         if row["type"] == "result"
     }
-    events = read_jsonl(sidecar)
+    events = list(iter_caption_events(sidecar))
     partial = [row for row in events if row.get("kind") == "partial"]
     recent_finals = [
         row for row in events if row.get("kind") == "final" and row.get("spacing_scope") == "recent"

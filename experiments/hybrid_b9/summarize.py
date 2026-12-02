@@ -5,6 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 from edge_asr.artifacts import digest, iter_jsonl, write_json
+from edge_asr.captions.sidecar import iter_caption_events
 from edge_asr.captions.stability import prefix_length
 from edge_asr.captions.stability import summarize as stability
 from edge_asr.metrics import character_errors, distribution, normalize
@@ -174,7 +175,7 @@ def summarize_run(run, suite):
     if (run / "captions.jsonl").is_file():
         formatted = {
             row["job_id"]: row["hypothesis"]
-            for row in iter_jsonl(run / "captions.jsonl")
+            for row in iter_caption_events(run / "captions.jsonl")
             if row.get("hypothesis")
         }
         display = " ".join(
@@ -336,7 +337,7 @@ def refactor_pair(pair, suite):
                 for k, v in row.items()
                 if k not in {"published_s", "raw_published_s", "format_s"}
             }
-            for row in iter_jsonl(p / "captions.jsonl")
+            for row in iter_caption_events(p / "captions.jsonl")
         ]
         for p in pair
     ]

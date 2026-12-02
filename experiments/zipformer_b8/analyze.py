@@ -6,11 +6,12 @@ import tomllib
 from pathlib import Path
 
 from edge_asr.artifacts import digest, read_jsonl
-from edge_asr.metrics import distribution, normalize
 from edge_asr.captions.format import NOTATION, skeleton, whitespace_positions
+from edge_asr.captions.sidecar import iter_caption_events
+from edge_asr.metrics import distribution, normalize
+from edge_asr.tools.reports import stream_parity
 from edge_asr.viewer.analysis import source_metrics
 from edge_asr.viewer.boundary_errors import aligned_edits, paired_word_display
-from edge_asr.tools.reports import stream_parity
 from experiments.zipformer_b5_2 import compare as b5
 from experiments.zipformer_b6b.report import replay
 
@@ -70,7 +71,11 @@ def load(run, annotation=None):
     records = read_jsonl(run / "jobs.jsonl")
     by_id = {e["job_id"]: e for e in records if e["type"] == "result" and e["kind"] == "final"}
     captions = run / "captions.jsonl"
-    displayed = read_jsonl(captions) if captions.is_file() else []
+    displayed = (
+        [row for row in iter_caption_events(captions) if row.get("kind", "final") == "final"]
+        if captions.is_file()
+        else []
+    )
     applied = {}
     for event in displayed:
         job = event["job_id"]

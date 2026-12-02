@@ -9,10 +9,35 @@ from unittest.mock import patch
 from edge_asr.artifacts import read_jsonl
 from edge_asr.captions.format import MAX_CHARS, CaptionFormatter, format_caption, format_spaces
 from edge_asr.captions.incremental import RecentSpacing, SpacingSchedule, skeleton
+from edge_asr.captions.sidecar import CaptionSidecar
 from edge_asr.metrics import normalize
 
 
 class CaptionFormatTests(unittest.TestCase):
+    def test_partial_sidecar_round_trips_mixed_records_and_rejects_missing_anchor(self):
+        encoder, decoder = CaptionSidecar(), CaptionSidecar()
+        first = {
+            "kind": "partial",
+            "segment_id": 3,
+            "job_id": 8,
+            "published_s": 2.06,
+            "hypothesis": "오전 회의에서 Pi 5를 소개합니다. " * 15,
+        }
+        second = {
+            **first,
+            "job_id": 9,
+            "published_s": 2.62,
+            "hypothesis": first["hypothesis"] + "다음",
+        }
+        final = {**second, "kind": "final", "job_id": 10}
+        written = [encoder.encode(row) for row in (first, second, final)]
+        self.assertEqual(written[1]["prefix_job_id"], 8)
+        self.assertNotIn("hypothesis", written[1])
+        self.assertIn("hypothesis", written[2])
+        with self.assertRaisesRegex(ValueError, "접두부 참조"):
+            decoder.decode(written[1])
+        self.assertEqual([decoder.decode(row) for row in written], [first, second, final])
+
     def test_recent_spacing_keeps_prefix_and_respects_raw_revision(self):
         spacing = RecentSpacing()
         raw = "가나다" * 35

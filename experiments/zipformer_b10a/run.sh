@@ -48,6 +48,7 @@ case "$kind" in
         0.5|1.0|1.5|adaptive) cmd+=(--caption-runtime "$kiwi" --caption-partial "$display");;
         *) exit 2 ;;
       esac
+      if [[ ${B10_COMPACT_CAPTIONS:-0} == 1 ]]; then cmd+=(--compact-caption-log); fi
     fi
     ;;
   *) exit 2 ;;

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from edge_asr.artifacts import digest, write_event
 from edge_asr.captions.incremental import RecentSpacing, SpacingSchedule, skeleton
+from edge_asr.captions.sidecar import CaptionSidecar
 from edge_asr.metrics import distribution
 
 MAX_CHARS = 512
@@ -92,7 +93,7 @@ def load_formatter(runtime):
 
 
 class CaptionFormatter:
-    def __init__(self, runtime, output, telemetry, *, partial_policy=None):
+    def __init__(self, runtime, output, telemetry, *, partial_policy=None, compact_log=False):
         self.telemetry = telemetry
         self.counts = Counter()
         self.times, self.delays = [], []
@@ -106,6 +107,8 @@ class CaptionFormatter:
         self.partial_counts = Counter()
         self.partial_times, self.partial_delays, self.partial_lengths = [], [], []
         self.partial_queue_wait = []
+        self.sidecar = CaptionSidecar() if compact_log else None
+        self.sidecar_write_times = []
         self.wake = threading.Event()
         self.closing = threading.Event()
         self.drained = threading.Event()
@@ -116,6 +119,8 @@ class CaptionFormatter:
             "max_chars": MAX_CHARS,
             "deadline_s": MAX_DELAY_S,
         }
+        if self.sidecar is not None:
+            self.metadata["sidecar_encoding"] = "partial_prefix_v1"
         if self.recent is not None:
             self.metadata["partial_spacing"] = {
                 "policy": partial_policy,
@@ -249,19 +254,19 @@ class CaptionFormatter:
             now - origin - row["published_s"]
         )
         fields = ("job_id", "revision", "segment_id", "start_frame", "end_frame")
-        write_event(
-            log,
-            {
-                **{key: row[key] for key in fields},
-                "type": "caption_display",
-                "kind": row["kind"],
-                **({"spacing_scope": "recent"} if recent else {}),
-                "hypothesis": text,
-                "raw_published_s": row["published_s"],
-                "published_s": now - origin,
-                "format_s": now - start,
-            },
-        )
+        event = {
+            **{key: row[key] for key in fields},
+            "type": "caption_display",
+            "kind": row["kind"],
+            **({"spacing_scope": "recent"} if recent else {}),
+            "hypothesis": text,
+            "raw_published_s": row["published_s"],
+            "published_s": now - origin,
+            "format_s": now - start,
+        }
+        write_start = time.perf_counter()
+        write_event(log, self.sidecar.encode(event) if self.sidecar else event)
+        self.sidecar_write_times.append(time.perf_counter() - write_start)
 
     def finish(self):
         self.closing.set()
@@ -275,6 +280,7 @@ class CaptionFormatter:
             "counts": dict(self.counts),
             "format_s": distribution(self.times[:], include_p99=True),
             "raw_to_display_s": distribution(self.delays[:], include_p99=True),
+            "sidecar_write_s": distribution(self.sidecar_write_times[:], include_p99=True),
         }
         if self.schedule:
             report["partial_spacing"] = {
