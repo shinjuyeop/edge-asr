@@ -170,6 +170,30 @@ def audit_compaction(path):
     }
 
 
+def heap_probe(root):
+    path = root / "short/heap.jsonl"
+    worker = root / "long5-fast-heap-probe/worker.json"
+    if not path.is_file() or not worker.is_file():
+        return None
+    receipt = read(worker)
+    origin = receipt.get("telemetry", {}).get("t0_monotonic_ns")
+    if receipt["status"] != "completed" or not origin:
+        return {"status": receipt["status"], "sha256": digest(path)}
+    rows = read_jsonl(path)
+    live = [row for row in rows if row["monotonic_s"] >= origin / 1e9]
+    return {
+        "scope": "lab_no_caption_tracemalloc_and_glibc_overlapping_allocations",
+        "sha256": digest(path),
+        "status": receipt["status"],
+        "audio_s": receipt["audio"]["duration_s"],
+        "samples": len(rows),
+        "process_start": rows[0],
+        "first_during_input": live[0] if live else None,
+        "before_process_exit": rows[-1],
+        "replay_rss_mib": receipt["replay_resources"]["resources"]["rss_observed_max_mib"],
+    }
+
+
 def long_arm(run, worker):
     stats = worker["telemetry"]
     samples = worker["replay_resources"]
@@ -307,6 +331,7 @@ def main():
         if (root / f"short/{arm}-cache.csv").exists()
     }
     result["matmul"] = {path.stem: read(path) for path in sorted(root.glob("matmul/*.json"))}
+    result["heap_probe"] = heap_probe(root)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
