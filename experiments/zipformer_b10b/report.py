@@ -37,11 +37,9 @@ def read(path):
 def residency(path, worker):
     origin = worker["telemetry"]["t0_monotonic_ns"] / 1e9
     duration = worker["telemetry"]["replay_elapsed_s"]
-    points = [
-        {**row, "at_s": row["monotonic_s"] - origin}
-        for row in read_jsonl(path)
-        if -30 <= row["monotonic_s"] - origin <= duration
-    ]
+    rows = [{**row, "at_s": row["monotonic_s"] - origin} for row in read_jsonl(path)]
+    points = [row for row in rows if 0 <= row["at_s"] <= duration]
+    preparing = [row for row in rows if row["at_s"] < 0]
     memory_fields = ("Rss_kib", "Pss_kib", "Pss_Anon_kib", "Pss_File_kib", "Private_Dirty_kib")
     if not points:
         raise ValueError(f"해당 입력 구간의 PSS 표본이 없습니다. {path}")
@@ -55,6 +53,7 @@ def residency(path, worker):
     return {
         "sha256": digest(path),
         "scope": "worker_smaps_rollup_external_10s",
+        "before_input": preparing[-1] if preparing else None,
         "first": points[0],
         "last": points[-1],
         "peak_mib": {
@@ -261,6 +260,8 @@ def long_arm(run, worker):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("rp5", type=Path)
+    p.add_argument("--host", type=Path)
+    p.add_argument("--expanded", type=Path)
     p.add_argument("--sustained-only", action="store_true")
     args = p.parse_args()
     root = args.rp5
@@ -268,19 +269,7 @@ def main():
     sustained = [root / f"stress-paced-{policy}" for policy in ("s0", "s1")]
     sustained_workers = [read(run / "worker.json") for run in sustained]
     proof = compare(sustained, pacing_modes=("realtime", "realtime"))
-    required = (
-        "pacing_modes",
-        "audio",
-        "model_files",
-        "warmup_input",
-        "runtime",
-        "finished",
-        "coverage",
-        "events",
-        "segments",
-        "final_transcript_score",
-    )
-    if not all(proof["checks"][key] for key in required) or proof["native_tokens"] is not True:
+    if not proof["equivalent"] or proof["native_tokens"] is not True:
         raise ValueError(f"지속 입력의 대조 조건 또는 원전사·토큰 불일치. {proof}")
     result = {
         "schema_version": 1,
@@ -323,6 +312,11 @@ def main():
         for name, ids in raw_pairs.items()
         if all((root / key / "worker.json").exists() for key in ids)
     }
+    for label, values in result["pairs"].items():
+        values["independent_variable"] = {
+            "official_clone_smoke": "deployment_wheel_vs_rebuilt_clone",
+            "sidecar_paced": "display_log_encoding",
+        }.get(label, "cache_ownership")
     result["profiles"] = {
         run.name: profile(run)
         for run in root.glob("long1-profile-*")
@@ -334,7 +328,24 @@ def main():
         if (root / f"short/{arm}-cache.csv").exists()
     }
     result["matmul"] = {path.stem: read(path) for path in sorted(root.glob("matmul/*.json"))}
-    result["heap_probe"] = heap_probe(root)
+    result["heap_probe"] = heap_probe(args.expanded or root)
+    if args.expanded:
+        result["expanded"] = {
+            corpus: pair(
+                [args.expanded / f"{corpus}-fast-{arm}" for arm in ("clone", "move")], gains
+            )
+            for corpus in ("cv24", "long5")
+        }
+        for values in result["expanded"].values():
+            values["independent_variable"] = "cache_ownership"
+    if args.host:
+        result["saved_arm_matmul_shapes"] = read(args.host / "matmul-shapes.json")
+        result["saved_arm_ffn_boundary"] = read(args.host / "b10c-ffn-boundary.json")
+        result["host_studio_archive_memory"] = read(args.host / "studio-archive-memory.json")
+        result["host_native_parity"] = compare(
+            [args.host / f"smoke-{policy}-r2" for policy in ("clone", "move")],
+            pacing_modes=("unpaced", "unpaced"),
+        )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
