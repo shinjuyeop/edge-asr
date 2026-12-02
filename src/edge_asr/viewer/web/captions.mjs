@@ -6,10 +6,11 @@ export const isCaptionEvent = e => e.displayed || e.type === 'segment_end' ||
 const isFinal = e => e.type === 'result' && e.kind === 'final';
 
 function spacePrefix(before, formatted, text) {
-  const plain = value => Array.from(value.replace(/\s/gu,''));
-  const old = plain(before), current = plain(text);
+  const old = Array.from(before), current = Array.from(text);
   let common = 0;
-  while (common < current.length && old[common] === current[common]) common++;
+  for (let i = 0; i < current.length && old[i] === current[i]; i++) {
+    if (!/\s/u.test(current[i])) common++;
+  }
   if (!common) return text;
   const cut = value => {
     let count = 0, offset = 0;

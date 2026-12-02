@@ -54,6 +54,12 @@ test('live spacing preserves new raw input, follows actual publication and clear
  assert.equal(text(2.16,'raw'),'오늘은날씨가좋아요');
  assert.equal(text(2.16,'formatted'),'오늘은 날씨가 좋아요.');
  assert.equal(text(2.16,'live'),'오늘은 날씨가 좋아요.');
+ const number=part(6,3,'값은12 34');
+ const spacedNumber={...number,type:'caption_display',spacing_scope:'recent',
+                      hypothesis:'값은 12 34',raw_published_s:3,published_s:3.05};
+ const corrected=part(7,3.32,'값은1234');
+ assert.equal(captionPresentation([number,spacedNumber,corrected],3.4,'live').at(-1).hypothesis,
+              '값은 1234');
 });
 
 test('next audio is excluded while delayed final and suppressed final remain reviewable',()=>{

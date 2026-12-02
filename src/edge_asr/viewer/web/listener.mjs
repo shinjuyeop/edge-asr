@@ -25,7 +25,7 @@ const phaseTitle = e => e?.display_phase === 'refine' ? 'REFINE 교정' :
 export function runConditions(run){
   const m=run.config?.model||{},s=run.settings||{};
   const extra=[
-    ['양자화',run.quantization],['실험 단계',run.experiment?.stage],
+    ['양자화',run.quantization],['평가 자료',run.experiment?.dataset],['실험 단계',run.experiment?.stage],
     ['실행 날짜',run.started_at?new Date(run.started_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}):run.experiment?.date],
     ['CPU 상한',run.experiment?.cpu_max_khz?`${run.experiment.cpu_max_khz/1e6}GHz`:null],
     ['평균 실클럭',Number.isFinite(run.experiment?.clock_mhz)?`${run.experiment.clock_mhz.toFixed(0)}MHz`:null],
@@ -70,6 +70,10 @@ export function runConditions(run){
       run.hasFormattedCaptions===false&&run.terminal?'후처리 이벤트 없음 · 원본 전사':
       d.scope==='offline'?'저장 전사에 사후 적용 · 발행 지연 미측정':
       `Kiwi · 원본 확정→후처리 p95 ${p95==null?'미측정':(p95*1000).toFixed(1)+'ms'}`]);
+    if(d.partial_spacing){
+      const spacing=d.partial_spacing,delay=spacing.raw_to_display_s?.p95;
+      fields.push(['실시간 띄어쓰기',`최근 ${spacing.recent_chars}자 · 추가 표시 p95 ${delay==null?'미측정':(delay*1000).toFixed(1)+'ms'}`]);
+    }
   }
   if(s.onset_context_s!=null)fields.push(['발화 재개 앞 문맥',loggedSeconds(s.onset_context_s)]);
   if(s.onset_context_max_gap_s!=null)fields.push(['재개 문맥 적용 최대 공백',loggedSeconds(s.onset_context_max_gap_s)]);
@@ -104,7 +108,8 @@ export function createListener(browser=globalThis) {
   let audioEnded=false, completionNotified=false, resultsShown=false;
   let review=null, reviewDone=false, historyKey=null, lastDomText=null;
   let peer=null, peerReview=null, peerKey='';
-  let archiveSelection=null, formattedRun=false, formattedPeer=false, liveSpacing=false;
+  let archiveSelection=null, formattedRun=false, formattedPeer=false;
+  let runLiveSpacing=false, peerLiveSpacing=false, captionViewChosen=false;
   const reviewing = () => mode==='replay' && !isMic() && $('replayStyle').value==='source';
   const isMic = () => run?.input?.kind==='microphone';
   const isLive = () => mode!=='replay';
@@ -206,7 +211,8 @@ export function createListener(browser=globalThis) {
     stopAudio();epoch++;run=null;events=[];historyKey=null;lastDomText=null;buffer=null;cursor=0;position=0;lastEventKey='';tableKey='';
     review=null;reviewDone=false;$('seek').min=0;
     peer=null;peerReview=null;peerKey='';$('peerCaption').hidden=true;
-    formattedRun=formattedPeer=liveSpacing=false;$('captionView').value='formatted';
+    formattedRun=formattedPeer=runLiveSpacing=peerLiveSpacing=captionViewChosen=false;
+    $('captionView').value='formatted';
     $('primaryCaptionTitle').textContent='인식 자막';
     currentSource=-2;loadingAudio=false;follow=false;selectionDirty=false;observations=[];lastArrival=null;calibration=null;clockSamples=[];
     audioEnded=false;completionNotified=false;resultsShown=false;$('finalResult').open=false;$('finalTranscript').textContent='확정 결과 대기';
@@ -366,7 +372,7 @@ export function createListener(browser=globalThis) {
     if(!synchronizedAudio(run,other))throw Error('연결 PCM·음원 범위 또는 1배속 조건이 달라 동시 재생할 수 없습니다.');
     peer=other;
     formattedPeer=peer.events.some(e=>e.type==='caption_display');
-    liveSpacing ||= peer.events.some(e=>e.type==='caption_display'&&e.kind==='partial');
+    peerLiveSpacing=peer.events.some(e=>e.type==='caption_display'&&e.kind==='partial');
     $('primaryCaptionTitle').textContent=(!archiveSelection&&modelInfo($('runSelect').value)?.title)||catalog.runs.find(r=>r.id===id)?.title||'기준 자막';
     $('peerTitle').textContent=(!archiveSelection&&modelInfo($('peerSelect').value)?.title)||catalog.runs.find(r=>r.id===peerId)?.title||'비교 자막';
     $('peerCaption').hidden=false;
@@ -453,10 +459,13 @@ export function createListener(browser=globalThis) {
     const horizon=isLive()&&follow?Infinity:at;
     const formatEnabled=formattedRun||formattedPeer;
     $('captionViewLabel').hidden=!formatEnabled;
-    $('captionViewLive').hidden=$('captionViewLive').disabled=!liveSpacing;
-    const mixed=peer&&formattedRun!==formattedPeer;
+    $('captionViewLive').hidden=$('captionViewLive').disabled=!(runLiveSpacing||peerLiveSpacing);
+    if(runLiveSpacing&&!captionViewChosen)$('captionView').value='live';
+    const mixedLive=peer&&$('captionView').value==='live'&&runLiveSpacing!==peerLiveSpacing;
+    const mixed=peer&&(mixedLive||formattedRun!==formattedPeer);
     $('captionViewStatus').hidden=!run?.audio||(formatEnabled&&!mixed);
-    const formatNote=mixed?(formattedRun?'비교는 저장 자막':'기준은 저장 자막'):
+    const formatNote=mixedLive?(runLiveSpacing?'기준에 실시간 띄어쓰기':'비교에 실시간 띄어쓰기'):
+      mixed?(formattedRun?'비교는 저장 자막':'기준은 저장 자막'):
       isHybrid(run)||isHybrid(peer)?'저장 자막':'원본 전사';
     if($('captionViewStatus').textContent!==formatNote)$('captionViewStatus').textContent=formatNote;
     const formatted=formatEnabled&&$('captionView').value;
@@ -529,7 +538,7 @@ export function createListener(browser=globalThis) {
       const received=performance.now()/1000;for(const e of state.events){
         if(e.type==='caption_display'){
           formattedRun=true;
-          liveSpacing ||= e.kind==='partial';
+          runLiveSpacing ||= e.kind==='partial';
         }
         if(e.displayed){const t0=state.clock?.t0_monotonic_s;
           const extra=isLive()&&t0&&calibration?received+calibration.offset-t0-e.published_s:null;
@@ -658,7 +667,7 @@ export function createListener(browser=globalThis) {
     if(target===null)return;event.preventDefault();for(const tab of tabs)$(tab).tabIndex=tab===tabs[target]?0:-1;$(tabs[target]).focus();
   };
   $('runSelect').onchange=()=>{$('historyRun').value='';$('historyPeer').value='';changeRecording();};
-  $('captionView').onchange=()=>{lastEventKey='';peerKey='';historyKey=null;renderCaption(nowPosition());};
+  $('captionView').onchange=()=>{captionViewChosen=true;lastEventKey='';peerKey='';historyKey=null;renderCaption(nowPosition());};
   $('recordDataset').onchange=()=>{
     if(curated()){
       for(const id of ['runSelect','peerSelect','historyRun','historyPeer'])$(id).value='';

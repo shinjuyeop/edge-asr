@@ -296,7 +296,9 @@ class Library:
         )
         if self.recording_models is not None and value["terminal"]:
             indexed = next((row for row in self.studio()["items"] if row["id"] == run_id), {})
+            dataset, _ = self.datasets.get(self.run_labels.get(run_id, {}).get("dataset"), ({}, ()))
             value["experiment"] = {
+                "dataset": dataset.get("title"),
                 "stage": indexed.get("stage"),
                 "date": indexed.get("date"),
                 "cpu_max_khz": indexed.get("conditions", {}).get("cpu_max_khz"),
