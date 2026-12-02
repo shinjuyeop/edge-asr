@@ -10,6 +10,7 @@ from functools import partial
 from pathlib import Path
 
 from edge_asr.artifacts import digest, write_event
+from edge_asr.captions.incremental import RecentSpacing, SpacingSchedule, skeleton
 from edge_asr.metrics import distribution
 
 MAX_CHARS = 512
@@ -18,10 +19,6 @@ NOTATION = re.compile(r"[A-Za-z0-9.+:/@%-]")
 QUESTION = re.compile(r"(?:습니까|입니까|셨나요|했나요|인가요)$")
 QUESTION_ENDINGS = {"ᆸ니까", "습니까", "나요", "ᆫ가요", "은가요"}
 STATEMENT_ENDINGS = {"다", "는다", "ᆫ다", "ᆸ니다", "습니다", "어요", "아요", "네요", "죠", "거든요"}
-
-
-def skeleton(text):
-    return "".join(text.split())
 
 
 def whitespace_positions(text):
@@ -34,7 +31,7 @@ def whitespace_positions(text):
     return positions
 
 
-def format_caption(raw, spacer, tokenize):
+def format_spaces(raw, spacer):
     body = skeleton(raw)
     spaced = spacer(raw)
     if skeleton(spaced) != body:
@@ -48,6 +45,13 @@ def format_caption(raw, spacer, tokenize):
             characters.append(" ")
         characters.append(char)
     text = "".join(characters)
+    return text, "formatted" if text != raw else "unchanged"
+
+
+def format_caption(raw, spacer, tokenize):
+    text, outcome = format_spaces(raw, spacer)
+    if outcome == "content_rejected":
+        return raw, outcome
     if QUESTION.search(text):
         text += "?"
     elif text and "가" <= text[-1] <= "힣":
@@ -88,11 +92,20 @@ def load_formatter(runtime):
 
 
 class CaptionFormatter:
-    def __init__(self, runtime, output, telemetry):
+    def __init__(self, runtime, output, telemetry, *, partial_policy=None):
         self.telemetry = telemetry
         self.counts = Counter()
         self.times, self.delays = [], []
         self.jobs = queue.Queue(maxsize=2)
+        self.partial_policy = partial_policy
+        self.schedule = SpacingSchedule(partial_policy) if partial_policy else None
+        self.recent = RecentSpacing() if partial_policy else None
+        self.pending_partial = self.latest_partial = None
+        self.partial_lock = threading.Lock()
+        self.partial_counts = Counter()
+        self.partial_times, self.partial_delays, self.partial_lengths = [], [], []
+        self.partial_queue_wait = []
+        self.wake = threading.Event()
         self.closing = threading.Event()
         self.discard = threading.Event()
         self.thread = None
@@ -101,6 +114,12 @@ class CaptionFormatter:
             "max_chars": MAX_CHARS,
             "deadline_s": MAX_DELAY_S,
         }
+        if self.recent is not None:
+            self.metadata["partial_spacing"] = {
+                "policy": partial_policy,
+                "recent_chars": self.recent.recent,
+                "context_chars": self.recent.context,
+            }
         start = time.perf_counter()
         try:
             formatter, meta = load_formatter(runtime)
@@ -113,6 +132,28 @@ class CaptionFormatter:
         self.metadata["load_s"] = time.perf_counter() - start
 
     def submit(self, row):
+        if self.schedule and (
+            row["type"] == "segment_end" or row["type"] == "result" and row["kind"] == "final"
+        ):
+            with self.partial_lock:
+                self.latest_partial = self.pending_partial = None
+        if self.schedule and row["type"] == "result" and row["kind"] == "partial":
+            with self.partial_lock:
+                self.latest_partial = row
+                if self.pending_partial is not None:
+                    self.partial_counts["coalesced"] += 1
+                self.pending_partial = None
+                if (
+                    self.thread is not None
+                    and row["status"] == "success"
+                    and row.get("displayed", True)
+                    and row["hypothesis"].strip()
+                    and self.schedule.due(row)
+                ):
+                    self.pending_partial = row
+                    self.partial_counts["queued"] += 1
+                    self.wake.set()
+            return
         if row["type"] != "result" or row["kind"] != "final" or row["status"] != "success":
             return
         text = row["hypothesis"]
@@ -120,55 +161,91 @@ class CaptionFormatter:
             return
         if self.thread is None:
             self.counts["unavailable"] += 1
-        elif len(text) > MAX_CHARS:
+        elif len(text) > MAX_CHARS and self.recent is None:
             self.counts["oversize"] += 1
         else:
             try:
                 self.jobs.put_nowait(row)
                 self.counts["queued"] += 1
+                self.wake.set()
             except queue.Full:
                 self.counts["queue_full"] += 1
 
     def _run(self, formatter, output):
+        spacer = (
+            partial(format_spaces, spacer=formatter.keywords["spacer"]) if self.recent else None
+        )
         try:
             with output.open("x", encoding="utf-8") as log:
                 while not self.discard.is_set():
+                    self.wake.clear()
                     try:
-                        row = self.jobs.get(timeout=0.01)
+                        row = self.jobs.get_nowait()
                     except queue.Empty:
+                        with self.partial_lock:
+                            row = self.pending_partial
+                            self.pending_partial = None
+                    if row is None:
                         if self.closing.is_set():
-                            return
-                        continue
-                    self._format(formatter, row, log)
+                            if self.jobs.empty():
+                                return
+                        else:
+                            self.wake.wait()
+                    if row is not None:
+                        self._format(formatter, row, log, spacer)
         except OSError:
             self.counts["log_error"] += 1
 
-    def _format(self, formatter, row, log):
+    def _format(self, formatter, row, log, spacer):
+        is_partial = row["kind"] == "partial"
+        recent = is_partial or len(row["hypothesis"]) > MAX_CHARS
+        counts = self.partial_counts if is_partial else self.counts
         start = time.perf_counter()
         origin = self.telemetry["t0_monotonic_ns"] / 1e9
-        if start - origin - row["published_s"] > MAX_DELAY_S:
-            self.counts["deadline"] += 1
+        queue_wait = start - origin - row["published_s"]
+        if is_partial:
+            self.partial_queue_wait.append(queue_wait)
+        if queue_wait > MAX_DELAY_S:
+            counts["deadline"] += 1
             return
         try:
-            text, outcome = formatter(row["hypothesis"])
+            if recent:
+                text, outcome, length = self.recent.propose(
+                    row["segment_id"], row["hypothesis"], spacer
+                )
+                if is_partial:
+                    self.partial_lengths.append(float(length))
+            else:
+                text, outcome = formatter(row["hypothesis"])
         except Exception:
-            self.counts["model_error"] += 1
+            counts["model_error"] += 1
             return
         now = time.perf_counter()
-        self.times.append(now - start)
+        (self.partial_times if is_partial else self.times).append(now - start)
         if self.discard.is_set() or now - origin - row["published_s"] > MAX_DELAY_S:
-            self.counts["deadline"] += 1
+            counts["deadline"] += 1
             return
-        self.counts[outcome] += 1
+        if is_partial:
+            with self.partial_lock:
+                if row is not self.latest_partial:
+                    counts["superseded"] += 1
+                    return
+            if outcome in ("formatted", "unchanged"):
+                self.recent.remember(row["segment_id"], row["hypothesis"], text)
+        counts[outcome] += 1
         if outcome != "formatted":
             return
-        self.delays.append(now - origin - row["published_s"])
+        (self.partial_delays if is_partial else self.delays).append(
+            now - origin - row["published_s"]
+        )
         fields = ("job_id", "revision", "segment_id", "start_frame", "end_frame")
         write_event(
             log,
             {
                 **{key: row[key] for key in fields},
                 "type": "caption_display",
+                "kind": row["kind"],
+                **({"spacing_scope": "recent"} if recent else {}),
                 "hypothesis": text,
                 "raw_published_s": row["published_s"],
                 "published_s": now - origin,
@@ -178,14 +255,25 @@ class CaptionFormatter:
 
     def finish(self):
         self.closing.set()
+        self.wake.set()
         if self.thread is not None:
             self.thread.join(MAX_DELAY_S + 0.05)
             if self.thread.is_alive():
                 self.discard.set()
                 self.counts["drain_timeout"] += 1
-        return {
+        report = {
             **self.metadata,
             "counts": dict(self.counts),
             "format_s": distribution(self.times[:], include_p99=True),
             "raw_to_display_s": distribution(self.delays[:], include_p99=True),
         }
+        if self.schedule:
+            report["partial_spacing"] = {
+                **self.metadata["partial_spacing"],
+                "counts": dict(self.partial_counts),
+                "format_s": distribution(self.partial_times[:], include_p99=True),
+                "raw_to_display_s": distribution(self.partial_delays[:], include_p99=True),
+                "input_chars": distribution(self.partial_lengths[:], include_p99=True),
+                "queue_wait_s": distribution(self.partial_queue_wait[:], include_p99=True),
+            }
+        return report
