@@ -56,9 +56,12 @@ cool() {
 case "$phase" in
   screen)
     cool
-    bash "$guard" guarded prlimit --as=4294967296 -- \
+    bash "$guard" guarded bash -c '
+      destination=$1; log=$2; shift 2
+      exec prlimit --as=4294967296 -- "$@" > "$destination" 2> "$log"
+    ' -- "$out/encoder-compare.json" "$out/encoder-compare.log" \
       "$assets/capture-arm" "$ort" "$initial/features" "$base" "$candidate" "$shim" \
-      > "$out/encoder-compare.json" 2> "$out/encoder-compare.log"
+      > "$out/encoder-guard.log"
     "$py" -B - "$out/encoder-compare.json" <<'PY'
 import json
 import sys
@@ -90,7 +93,7 @@ PY
     done
     ;;
   replay)
-    for suite in pilot low-volume silence endpoint cv24; do
+    for suite in pilot low-volume onset silence endpoint cv24; do
       cool; arm stock fast "$suite" stock
       cool; arm q2 fast "$suite" q2
     done
