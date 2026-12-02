@@ -101,6 +101,7 @@ class CaptionFormatter:
         self.schedule = SpacingSchedule(partial_policy) if partial_policy else None
         self.recent = RecentSpacing() if partial_policy else None
         self.pending_partial = self.latest_partial = None
+        self.spacing_epoch = 0
         self.partial_lock = threading.Lock()
         self.partial_counts = Counter()
         self.partial_times, self.partial_delays, self.partial_lengths = [], [], []
@@ -137,12 +138,18 @@ class CaptionFormatter:
         ):
             with self.partial_lock:
                 self.latest_partial = self.pending_partial = None
+                if row["type"] == "segment_end":
+                    self.spacing_epoch += 1
+                    self.schedule.previous = None
         if self.schedule and row["type"] == "result" and row["kind"] == "partial":
             with self.partial_lock:
                 self.latest_partial = row
                 if self.pending_partial is not None:
                     self.partial_counts["coalesced"] += 1
                 self.pending_partial = None
+                if row["status"] == "success" and not row["hypothesis"].strip():
+                    self.spacing_epoch += 1
+                    self.schedule.previous = None
                 if (
                     self.thread is not None
                     and row["status"] == "success"
@@ -150,7 +157,7 @@ class CaptionFormatter:
                     and row["hypothesis"].strip()
                     and self.schedule.due(row)
                 ):
-                    self.pending_partial = row
+                    self.pending_partial = row, self.spacing_epoch
                     self.partial_counts["queued"] += 1
                     self.wake.set()
             return
@@ -165,7 +172,7 @@ class CaptionFormatter:
             self.counts["oversize"] += 1
         else:
             try:
-                self.jobs.put_nowait(row)
+                self.jobs.put_nowait((row, self.spacing_epoch))
                 self.counts["queued"] += 1
                 self.wake.set()
             except queue.Full:
@@ -180,26 +187,28 @@ class CaptionFormatter:
                 while not self.discard.is_set():
                     self.wake.clear()
                     try:
-                        row = self.jobs.get_nowait()
+                        item = self.jobs.get_nowait()
                     except queue.Empty:
                         with self.partial_lock:
-                            row = self.pending_partial
+                            item = self.pending_partial
                             self.pending_partial = None
-                    if row is None:
+                    if item is None:
                         if self.closing.is_set():
                             if self.jobs.empty():
                                 return
                         else:
                             self.wake.wait()
-                    if row is not None:
-                        self._format(formatter, row, log, spacer)
+                    else:
+                        row, epoch = item
+                        self._format(formatter, row, log, spacer, epoch)
         except OSError:
             self.counts["log_error"] += 1
 
-    def _format(self, formatter, row, log, spacer):
+    def _format(self, formatter, row, log, spacer, epoch):
         is_partial = row["kind"] == "partial"
         recent = is_partial or len(row["hypothesis"]) > MAX_CHARS
         counts = self.partial_counts if is_partial else self.counts
+        spacing_key = (row["segment_id"], epoch)
         start = time.perf_counter()
         origin = self.telemetry["t0_monotonic_ns"] / 1e9
         queue_wait = start - origin - row["published_s"]
@@ -210,9 +219,7 @@ class CaptionFormatter:
             return
         try:
             if recent:
-                text, outcome, length = self.recent.propose(
-                    row["segment_id"], row["hypothesis"], spacer
-                )
+                text, outcome, length = self.recent.propose(spacing_key, row["hypothesis"], spacer)
                 if is_partial:
                     self.partial_lengths.append(float(length))
             else:
@@ -231,7 +238,7 @@ class CaptionFormatter:
                     counts["superseded"] += 1
                     return
             if outcome in ("formatted", "unchanged"):
-                self.recent.remember(row["segment_id"], row["hypothesis"], text)
+                self.recent.remember(spacing_key, row["hypothesis"], text)
         counts[outcome] += 1
         if outcome != "formatted":
             return
