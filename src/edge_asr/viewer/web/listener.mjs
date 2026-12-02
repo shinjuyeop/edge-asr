@@ -104,7 +104,7 @@ export function createListener(browser=globalThis) {
   let audioEnded=false, completionNotified=false, resultsShown=false;
   let review=null, reviewDone=false, historyKey=null, lastDomText=null;
   let peer=null, peerReview=null, peerKey='';
-  let archiveSelection=null, formattedRun=false, formattedPeer=false;
+  let archiveSelection=null, formattedRun=false, formattedPeer=false, liveSpacing=false;
   const reviewing = () => mode==='replay' && !isMic() && $('replayStyle').value==='source';
   const isMic = () => run?.input?.kind==='microphone';
   const isLive = () => mode!=='replay';
@@ -206,7 +206,7 @@ export function createListener(browser=globalThis) {
     stopAudio();epoch++;run=null;events=[];historyKey=null;lastDomText=null;buffer=null;cursor=0;position=0;lastEventKey='';tableKey='';
     review=null;reviewDone=false;$('seek').min=0;
     peer=null;peerReview=null;peerKey='';$('peerCaption').hidden=true;
-    formattedRun=formattedPeer=false;$('captionView').value='formatted';
+    formattedRun=formattedPeer=liveSpacing=false;$('captionView').value='formatted';
     $('primaryCaptionTitle').textContent='인식 자막';
     currentSource=-2;loadingAudio=false;follow=false;selectionDirty=false;observations=[];lastArrival=null;calibration=null;clockSamples=[];
     audioEnded=false;completionNotified=false;resultsShown=false;$('finalResult').open=false;$('finalTranscript').textContent='확정 결과 대기';
@@ -366,6 +366,7 @@ export function createListener(browser=globalThis) {
     if(!synchronizedAudio(run,other))throw Error('연결 PCM·음원 범위 또는 1배속 조건이 달라 동시 재생할 수 없습니다.');
     peer=other;
     formattedPeer=peer.events.some(e=>e.type==='caption_display');
+    liveSpacing ||= peer.events.some(e=>e.type==='caption_display'&&e.kind==='partial');
     $('primaryCaptionTitle').textContent=(!archiveSelection&&modelInfo($('runSelect').value)?.title)||catalog.runs.find(r=>r.id===id)?.title||'기준 자막';
     $('peerTitle').textContent=(!archiveSelection&&modelInfo($('peerSelect').value)?.title)||catalog.runs.find(r=>r.id===peerId)?.title||'비교 자막';
     $('peerCaption').hidden=false;
@@ -452,12 +453,13 @@ export function createListener(browser=globalThis) {
     const horizon=isLive()&&follow?Infinity:at;
     const formatEnabled=formattedRun||formattedPeer;
     $('captionViewLabel').hidden=!formatEnabled;
+    $('captionViewLive').hidden=$('captionViewLive').disabled=!liveSpacing;
     const mixed=peer&&formattedRun!==formattedPeer;
     $('captionViewStatus').hidden=!run?.audio||(formatEnabled&&!mixed);
     const formatNote=mixed?(formattedRun?'비교는 저장 자막':'기준은 저장 자막'):
       isHybrid(run)||isHybrid(peer)?'저장 자막':'원본 전사';
     if($('captionViewStatus').textContent!==formatNote)$('captionViewStatus').textContent=formatNote;
-    const formatted=formatEnabled&&$('captionView').value!=='raw';
+    const formatted=formatEnabled&&$('captionView').value;
     const timeline=captionPresentation(reviewing()&&review?review.events:events,horizon,formatted&&formattedRun);
     const candidates=timeline.filter(e=>e.published_s<=horizon&&isCaptionEvent(e)),shown=candidates.filter(e=>e.displayed);
     const runningContext=run?.settings?.partial_mode==='continuous';
@@ -525,7 +527,10 @@ export function createListener(browser=globalThis) {
       const state=await api(`/api/state?id=${encodeURIComponent(id)}&cursor=${cursor}`);
       if(epoch!==myEpoch||requestedCursor!==cursor)return;
       const received=performance.now()/1000;for(const e of state.events){
-        if(e.type==='caption_display')formattedRun=true;
+        if(e.type==='caption_display'){
+          formattedRun=true;
+          liveSpacing ||= e.kind==='partial';
+        }
         if(e.displayed){const t0=state.clock?.t0_monotonic_s;
           const extra=isLive()&&t0&&calibration?received+calibration.offset-t0-e.published_s:null;
           if(extra!=null)lastArrival=extra;

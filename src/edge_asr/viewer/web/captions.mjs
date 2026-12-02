@@ -5,18 +5,66 @@ export const isCaptionEvent = e => e.displayed || e.type === 'segment_end' ||
    typeof e.hypothesis === 'string' && !e.hypothesis.trim());
 const isFinal = e => e.type === 'result' && e.kind === 'final';
 
-export function captionPresentation(events, at, enabled) {
+function spacePrefix(before, formatted, text) {
+  const plain = value => Array.from(value.replace(/\s/gu,''));
+  const old = plain(before), current = plain(text);
+  let common = 0;
+  while (common < current.length && old[common] === current[common]) common++;
+  if (!common) return text;
+  const cut = value => {
+    let count = 0, offset = 0;
+    for (const char of value) {
+      offset += char.length;
+      if (!/\s/u.test(char) && ++count === common) return offset;
+    }
+    return offset;
+  };
+  return formatted.slice(0, cut(formatted)) + text.slice(cut(text));
+}
+
+export function captionPresentation(events, at, policy) {
   const key = e => `${e.segment_id}:${e.job_id}:${e.revision??e.job_id}`;
+  const live = policy === 'live';
   const updates = new Map();
   const raw = [];
+  const rawByKey = live ? new Map() : null;
+  let active, closedAt = -Infinity;
   for (const event of events) {
-    if (event.type !== 'caption_display') raw.push(event);
-    else if (enabled && event.published_s <= at) updates.set(key(event), event);
+    if (event.type !== 'caption_display') {
+      raw.push(event);
+      if (live && event.published_s <= at && !event.stale_revision &&
+          (event.type === 'result' || event.type === 'segment_end')) {
+        if (event.type === 'result' && event.status === 'success' && event.hypothesis?.trim()) {
+          if (event.kind === 'partial') rawByKey.set(key(event), event);
+          active = event;
+        } else {
+          active = null;
+          closedAt = event.published_s;
+        }
+      }
+    }
+    else if (policy && policy !== 'raw' && event.published_s <= at &&
+             (event.spacing_scope !== 'recent' || live)) updates.set(key(event), event);
+  }
+  let carried;
+  if (active && !updates.has(key(active))) {
+    for (const update of updates.values()) {
+      const prior = rawByKey.get(key(update));
+      if (prior?.segment_id === active.segment_id && update.kind === 'partial' &&
+          prior.published_s > closedAt && prior.published_s === update.raw_published_s &&
+          update.published_s <= active.published_s &&
+          (!carried || update.published_s > carried[1].published_s)) carried = [prior, update];
+    }
   }
   return updates.size ? raw.map(event => {
-    if (!isFinal(event) || event.status !== 'success') return event;
+    if (event.type !== 'result' || event.status !== 'success' ||
+        (!isFinal(event) && !(live && event.kind === 'partial' && event.hypothesis?.trim()))) return event;
     const update = updates.get(key(event));
+    if (!update && event === active && carried) {
+      return {...event, hypothesis:spacePrefix(carried[0].hypothesis,carried[1].hypothesis,event.hypothesis)};
+    }
     if (!update || update.published_s < event.published_s ||
+        (update.kind || 'final') !== event.kind ||
         update.raw_published_s !== event.published_s) return event;
     return {...event, hypothesis:update.hypothesis, display_published_s:update.published_s};
   }) : raw;

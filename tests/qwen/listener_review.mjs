@@ -31,6 +31,31 @@ test('decorated final becomes available only at its own clock and never replaces
  assert.equal(reviewTranscript(review,2.05,true),polished.hypothesis);
 });
 
+test('live spacing preserves new raw input, follows actual publication and clears on withdrawal',()=>{
+ const part=(job,at,text)=>event(job,0,32000,at,text,{kind:'partial',segment_id:0,revision:job});
+ const first=part(1,1,'오늘은날씨가');
+ const update={...first,type:'caption_display',spacing_scope:'recent',hypothesis:'오늘은 날씨가',
+               raw_published_s:1,published_s:1.05};
+ const next=part(2,1.32,'오늘은날씨가좋아요');
+ const empty={...part(3,1.64,''),displayed:false};
+ const reset=part(4,1.96,'오늘은날씨');
+ const final=event(5,0,32000,2.1,'오늘은날씨가좋아요',{segment_id:0,revision:5});
+ const decorated={...final,type:'caption_display',hypothesis:'오늘은 날씨가 좋아요.',
+                 raw_published_s:2.1,published_s:2.15};
+ const events=[first,update,next,empty,reset,final,decorated];
+ const text=(at,policy)=>continuousCaption(captionPresentation(events,at,policy)
+   .filter(row=>row.published_s<=at),false,true,true).text;
+ assert.equal(text(1.01,'live'),'오늘은날씨가');
+ assert.equal(text(1.06,'live'),'오늘은 날씨가');
+ assert.equal(text(1.4,'live'),'오늘은 날씨가좋아요');
+ assert.equal(text(1.4,'formatted'),'오늘은날씨가좋아요');
+ assert.equal(text(1.7,'live'),'');
+ assert.equal(text(2.0,'live'),'오늘은날씨');
+ assert.equal(text(2.16,'raw'),'오늘은날씨가좋아요');
+ assert.equal(text(2.16,'formatted'),'오늘은 날씨가 좋아요.');
+ assert.equal(text(2.16,'live'),'오늘은 날씨가 좋아요.');
+});
+
 test('next audio is excluded while delayed final and suppressed final remain reviewable',()=>{
  const copy=JSON.stringify({sources,events});const r=sourceReview(sources,events,0);
  assert.equal(r.audioEnd,2);assert.equal(r.end,3.2);assert.equal(r.events.length,2);
