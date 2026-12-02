@@ -8,3 +8,7 @@
 - `kernels.cc`는 두 행에 공유되는 32채널 weight tile을 패킹하며, 두 activation 행을 같은 NEON `SDOT` 루프에서 처리한다. 정수 보정은 UINT8의 signed 표현을 복원한다. 양자화와 함께 4바이트씩 두 행을 교차 패킹한다. 양자화, 정수 결과, FP32 출력은 배포 ORT와 각각 대조한다. `swoosh.cc`의 융합 경로는 오버플로 분기를 유지하고 FP 결과를 별도로 검증한다.
 
 빌드에는 ORT 1.28.2 헤더와 Eigen을 사용한다. ARM 빌드에서는 `-mcpu=cortex-a76 -ffp-contract=off`를 지정한다. 기본 패키지 설치 경로는 그대로 두고 별도 실험 산출물만 RP5에 동기화한다.
+
+`encoder.py`는 실제 trace에서 한 가지 차원으로 관측된 노드와, 독립 검증한 네 가지 M/N/K를 대조한다. 스칼라 scale, INT8 weight zero point 0, 상수 bias가 일치하는 노드만 교체한다. shape나 가중치 이외의 조건이 지켜지지 않으면 그대로 ORT 연산자를 유지한다. 교체한 노드에 다른 활성 shape 또는 유한 범위를 벗어난 입력이 도착하면 같은 ORT의 DynamicQuantizeMatMul을 호출한다.
+
+`run-encoder.sh`의 `screen`은 116개 cache와 Encoder 출력 및 L0 음향 좌표·토큰을 먼저 대조한다. 그다음 1·3·5초의 반복 고속 실행을 수집한다. `studio`는 같은 표기·저음량 자료로 S1과 접두부 로그를 고정한 1배속 대조를 만든다. `run-pmu.sh`의 24초 V1 실행은 별도 계측이며 순수 Encoder·자막 표시 지연과 직접 비교하지 않는다.

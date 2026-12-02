@@ -44,6 +44,11 @@ class Q2 {
         scale_ = *scale.GetTensorData<float>();
         const auto *b = bias.GetTensorData<float>();
         bias_.assign(b, b + dims[1]);
+        const char *constraints[]{"T1", "T2"};
+        const ONNXTensorElementDataType types[]{ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT,
+                                                ONNX_TENSOR_ELEMENT_DATA_TYPE_INT8};
+        fallback_ = Ort::Op::Create(info, "DynamicQuantizeMatMul", "com.microsoft", 1, constraints,
+                                    types, 2, nullptr, 0, 5, 1);
     }
 
     OrtStatusPtr ComputeV2(OrtKernelContext *raw) noexcept {
@@ -52,18 +57,23 @@ class Q2 {
             const auto a = context.GetInput(0);
             auto dims = a.GetTensorTypeAndShapeInfo().GetShape();
             const size_t k = weights_->k(), n = weights_->n();
-            if (dims.size() != 3 || dims[0] != 2 || dims[1] != 1 ||
-                dims[2] != static_cast<int64_t>(k)) {
-                return api_.CreateStatus(ORT_INVALID_ARGUMENT, "Zipformer Q2 requires [2,1,K]");
-            }
+            if (dims.empty() || dims.back() != static_cast<int64_t>(k))
+                return api_.CreateStatus(ORT_INVALID_ARGUMENT, "Zipformer Q2 received incorrect K");
+            const bool eligible = dims.size() == 3 && dims[0] == 2 && dims[1] == 1;
+            dims.back() = static_cast<int64_t>(n);
+            auto output = context.GetOutput(0, dims);
             std::array<int8_t, 2 * b10c::maximum_k> rows;
-            const auto q = b10c::quantize(a.GetTensorData<float>(), k, rows.data());
+            const auto q = eligible ? b10c::quantize(a.GetTensorData<float>(), k, rows.data())
+                                    : b10c::QuantizedRows{0, 0, false};
             if (!q.finite) {
-                return api_.CreateStatus(ORT_INVALID_ARGUMENT,
-                                         "Zipformer Q2 expects finite activation");
+                std::array<const OrtValue *, 5> inputs;
+                for (size_t i = 0; i < inputs.size(); ++i)
+                    inputs[i] = context.GetInput(i);
+                OrtValue *out[] = {output};
+                fallback_.Invoke(raw, inputs.data(), inputs.size(), out, 1);
+                return nullptr;
             }
-            dims[2] = static_cast<int64_t>(n);
-            auto *value = context.GetOutput(0, dims).GetTensorMutableData<float>();
+            auto *value = output.GetTensorMutableData<float>();
             const size_t middle = (n / b10c::channels / 2) * b10c::channels;
             struct Work {
                 Q2 *self;
@@ -93,6 +103,7 @@ class Q2 {
     std::unique_ptr<b10c::PackedWeights> weights_;
     std::vector<float> bias_;
     float scale_;
+    Ort::Op fallback_{nullptr};
 };
 
 class Swoosh {
