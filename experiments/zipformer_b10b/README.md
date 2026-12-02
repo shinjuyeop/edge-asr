@@ -29,7 +29,7 @@ B10_OUT="$run" bash experiments/zipformer_b10b/run-small.sh "$assets"
 
 보드에서는 확장 모듈을 설치하지 않고 `overlay.py`가 생성한 실험 전용 Python 경로에서만 사용합니다. 기본 wheel과 실험 확장의 L0 원전사·토큰이 같을 때만 이어서 평가합니다. 1·3·5초 입력 처리 시간은 워밍업 이후부터 마지막 확정까지의 고속 처리입니다. 자막 표시 지연은 같은 93초 원음을 실제 1배속으로 공급한 별도 기록을 사용합니다.
 
-마지막 `long5` 진단은 별도 프로세스에서 Python `tracemalloc`과 glibc `mallinfo2`를 함께 표본화합니다. 살아 있는 Python 할당은 glibc의 영역과 겹칠 수 있습니다. ORT arena와 Kiwi 내부 할당은 이 진단에서 직접 귀속할 수 없습니다. 계측한 실행의 속도는 운영 속도 비교에서 제외합니다.
+기본 대조에서 원전사 동등성과 처리 시간 절약을 확인한 경우 별도 결과 폴더에 `run-expanded.sh`로 L3 CV24와 L2 `long5`를 고속 대조합니다. 첫 인자는 L0에 사용한 `overlay-arm` 디렉터리의 절대 경로입니다. 마지막 `long5` 진단은 실험용 확장을 제외한 별도 프로세스에서 Python `tracemalloc`과 glibc `mallinfo2`를 함께 표본화합니다. 살아 있는 Python 할당은 glibc의 영역과 겹칠 수 있습니다. ORT arena와 Kiwi 내부 할당은 이 진단에서 직접 귀속할 수 없습니다. 계측한 실행의 속도는 운영 속도 비교에서 제외합니다.
 
 ## 회수와 분석
 

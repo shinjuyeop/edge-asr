@@ -93,16 +93,3 @@ for model in "$assets"/matmul-probes/*.onnx; do
 done
 vcgencmd measure_temp > "$out/matmul/after.txt"
 BENCH
-cool
-# Tracemalloc의 실행 시간은 상대 성능에 사용하지 않는다.
-e0=data/evaluation/zipformer-e0-20261130-01
-heap="$out/long5-fast-heap-probe"
-test ! -e "$heap"
-PYTHONPATH=src B5_OUT="$out" B5_CPU_MAX_KHZ=1500000 \
-  bash experiments/zipformer_b5_1/run.sh guarded \
-  "$py" -B scripts/edge_asr.py tools thermal-run --output "$heap" --timeout-s 420 \
-  --temperature-policy operational -- \
-  "$py" -B experiments/zipformer_b10b/heap_probe.py "$out/short/heap.jsonl" scripts/edge_asr.py \
-  tools replay-asr --config configs/zipformer/cpu-efficient-blank025.toml \
-  --manifest "$e0/long5.jsonl" --output "$heap" --gap-s 0 --fast --trace-native \
-  --warmup-manifest "$e0/pilot.jsonl" --warmup-max-s 2.5 > "$heap.launcher.log" 2>&1
