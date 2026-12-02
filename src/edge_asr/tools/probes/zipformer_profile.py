@@ -14,6 +14,7 @@ from edge_asr.artifacts import digest, write_event, write_json
 from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import Audio, float_digest, prepare_track
 from edge_asr.qwen.profiling import NativeTrace
+from edge_asr.replay import ZIPFORMER_INPUT_CHUNK_MS
 from edge_asr.resources import measure_process, process_sample
 from edge_asr.runtime import runtime_info
 from edge_asr.streaming import run_unpaced
@@ -167,7 +168,7 @@ def profile(args):
             before = process_sample(os.getpid())
             try:
                 with measure_process(resources, sample_device=True):
-                    hypothesis = run_unpaced(session, audio, 100, telemetry)
+                    hypothesis = run_unpaced(session, audio, args.input_chunk_ms, telemetry)
                 after = process_sample(os.getpid())
             finally:
                 adapter.recognizer = original
@@ -186,6 +187,7 @@ def profile(args):
                 "model_sha256": adapter_model,
                 "pcm_sha256": float_digest(audio.samples),
                 "frames": len(audio.samples),
+                "input_chunk_ms": args.input_chunk_ms,
                 "warmup_frames": len(warmup.samples) if warmup is not None else 0,
                 "warmup_pcm_sha256": warmup.sha256 if warmup is not None else None,
                 "grouped_ort_calls": bool(hook),
@@ -213,6 +215,7 @@ def main():
     parser.add_argument("--seconds", type=float)
     parser.add_argument("--warmup-s", type=float, default=0)
     parser.add_argument("--gap-s", type=float, default=0)
+    parser.add_argument("--input-chunk-ms", type=int, choices=ZIPFORMER_INPUT_CHUNK_MS, default=100)
     parser.add_argument("--retain-events", action="store_true")
     parser.add_argument("--ort-hook", type=Path)
     args = parser.parse_args()

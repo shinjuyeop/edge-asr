@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 out=${B12_OUT:?새 결과 경로}
-kind=${1:?fast 또는 paced}
+kind=${1:?fast, paced 또는 profile}
 suite=${2:?평가 자료}
 period=${3:?PCM 공급 간격}
 tag=${4:?실행 ID}
@@ -22,13 +22,28 @@ case "$period" in 10|20|40|80|100) ;; *) exit 2 ;; esac
 mkdir -p "$out"
 path="$out/$suite-$kind-$period-$tag"
 if [[ -e "$path" || -e "$path.launcher.log" ]]; then exit 1; fi
-cmd=("$py" -B scripts/edge_asr.py tools replay-asr --config "$config" --output "$path"
-  --manifest "$manifest" --gap-s "$gap" --input-chunk-ms "$period" --trace-native
-  --warmup-manifest "$e0/pilot.jsonl" --warmup-max-s 2.5)
+cmd=("$py" -B scripts/edge_asr.py tools)
+common=(--config "$config" --output "$path" --manifest "$manifest" --gap-s "$gap"
+  --input-chunk-ms "$period")
 case "$kind" in
-  fast) cmd+=(--fast) ;;
-  paced) cmd+=(--caption-runtime runtimes/zipformer-caption-kiwi-0.25/python
-    --caption-partial 0.5 --compact-caption-log) ;;
+  profile)
+    cmd+=(profile-zipformer "${common[@]}" --warmup-s 2.5 --seconds "${5:?프로파일 원음 길이}")
+    if [[ ${B12_TRACE:-plain} == ort ]]; then
+      hook=$PWD/runtimes/asr-comparison-20261127-01/ort-profile/libedge_asr_ort_trace.so
+      ort=$PWD/.venv/lib/python3.11/site-packages/sherpa_onnx/lib/libonnxruntime.so
+      cmd=(env "LD_PRELOAD=$hook" "EDGE_ASR_ORT_LIBRARY=$ort" "${cmd[@]}" --ort-hook "$hook")
+    fi
+    ;;
+  fast|paced)
+    cmd+=(replay-asr "${common[@]}" --trace-native
+      --warmup-manifest "$e0/pilot.jsonl" --warmup-max-s 2.5)
+    if [[ $kind == fast ]]; then
+      cmd+=(--fast)
+    else
+      cmd+=(--caption-runtime runtimes/zipformer-caption-kiwi-0.25/python
+        --caption-partial 0.5 --compact-caption-log)
+    fi
+    ;;
   *) exit 2 ;;
 esac
 printf '%s %s\n' "$(date -Iseconds)" "$path"

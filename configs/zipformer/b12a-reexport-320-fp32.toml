@@ -1,0 +1,19 @@
+[model]
+cpu_provider_config = "configs/zipformer/cpu-efficient.conf"
+blank_penalty = 0.25
+family = "zipformer"
+path = "models/zipformer-b12a-20261202-01/export-320"
+endpoint_silence_s = 1.2
+tail_padding_s = 0.64
+encoder = "encoder.onnx"
+decoder = "decoder.onnx"
+joiner = "joiner.onnx"
+num_threads = 2
+decoding_method = "greedy_search"
+
+[audio]
+sample_rate_hz = 16000
+
+[evaluation]
+mode = "batch"
+warmup_runs = 1

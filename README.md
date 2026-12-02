@@ -42,6 +42,7 @@ edge-asr/
 │   ├── zipformer_b10b/         Encoder 상태 이동, 지속 띄어쓰기, ARM MatMul 진단
 │   ├── zipformer_b10c/         RP5 INT8 커널과 FFN 활성값 검증
 │   ├── zipformer_b11/          연속 FFN·스트리밍 스택 엔진 비교
+│   ├── zipformer_b12a/         PCM 공급과 native 청크 재수출 검증
 │   ├── zipformer_b5_1/          저음량·첫 토큰 대조 실행과 채점
 │   ├── zipformer_b5_2/          탐색·선행 문맥·환경 잡음 대조
 │   ├── zipformer_b6b/           CPU 런타임·스레드·Encoder 진단
