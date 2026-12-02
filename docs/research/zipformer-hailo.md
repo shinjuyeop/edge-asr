@@ -47,6 +47,8 @@ B6-B에서는 CPU 워커의 스핀 대기를 조정하고 Encoder 병목과 가�
 
 ## B10·B11 검증 순서
 
+B10-A의 배치 축 후보는 운영 적용을 보류했습니다. 그래프 단순화의 효과가 작고 RP5에서 토큰과 일부 최종 본문이 달라졌습니다. B10-B는 현재 V1의 상태 복사와 버퍼 수명을 우선 조사합니다. B10-C는 M/N/K·패킹·활성 MLAS 경로 및 ARM64 수치 동등성부터 확인합니다. [B10-A 실측](../../results/summaries/zipformer-b10a-20261202.md)
+
 B6-B에서 native decode 중앙값 62.88ms 중 Encoder가 59.39ms였다. 연산자 추적에서는 Stack 3~5와 동적 INT8 MatMul이 큰 비중을 차지했다. 병렬 커널의 trace 시간은 실제 벽시계와 분리해 평가한다. [B6-B 계측](../../results/summaries/zipformer-b6b-20261201.md)
 
 | 순서 | 출발점과 검증 |

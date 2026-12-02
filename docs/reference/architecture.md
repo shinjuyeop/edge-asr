@@ -6,6 +6,8 @@ B5-1 선택형 WAV 입력 이득은 도착한 PCM을 Transducer에 전달하기 
 
 B7은 원본 확정 결과를 먼저 발행하고 별도 워커에서 짧은 확정 본문에만 띄어쓰기와 문말 부호를 적용합니다. 표시 이벤트는 원본의 구간·호출·revision과 원본 발행 시각을 참조하며, 실제 후처리 발행 시각을 함께 기록합니다. ASR의 빈 가설 철회, 부분 갱신, 확정, 채점은 `jobs.jsonl`을 사용합니다. 브라우저는 선택한 표시 방식에 따라 `captions.jsonl`을 재생 시간축에 반영합니다. [B7 구조와 실측](../../results/summaries/zipformer-b7-20261201.md)
 
+B7-2 연구 설정은 같은 Kiwi 인스턴스에서 최근 80자와 앞 문맥 24자를 사용해 부분 자막의 띄어쓰기만 다듬습니다. 워커는 최종 큐를 우선 처리하고 부분 요청 한 건을 합칩니다. 원시 revision이 바뀌면 늦은 결과를 생략하고 빈 가설 또는 구간 종료에서 앞 표시의 재사용을 끝냅니다. 브라우저는 당시까지 발행된 띄어쓰기 범위를 새 원문의 동일한 접두부에 이어 붙일 수 있습니다. 연산과 실제 발행 기록, 원전사와 채점은 각각 독립적으로 확인할 수 있습니다. [B7-2 실측](../../results/summaries/zipformer-b7-2-20261202.md)
+
 B3 실험은 선택한 Encoder의 고정 모양 ONNX 연산자에서 HailoRT를 호출합니다. 특징 추출, 나머지 Encoder 상태, Predictor·Joiner, 탐색 및 자막 이벤트는 기존 sherpa 스트림에서 처리합니다. Host의 그래프 추출과 RP5의 선택 실행 경로는 [B3 재현 도구](../../experiments/zipformer_b3/README.md)에 있습니다.
 
 Qwen 회귀 경로는 CPU VAD가 음성을 나누고 부분·확정 요청을 직렬로 처리합니다. 공유 Q8은 CPU에서 전 단계를 실행합니다. T·P8에서는 청취 프로필의 `[hailo]`가 지정한 라이브러리가 Encoder의 Conv1·2·3과 GELU를 PCIe로 연결된 Hailo-8L의 단일 HEF에 전달합니다. log-Mel, 나머지 Encoder와 투영, 텍스트·음성 Prefill, 토큰별 Decode는 CPU에 남습니다. T와 P8의 차이는 PCM 분할과 표시 정책입니다. [실행 설정](../../configs/README.md) · [native 연결](../../native/gguf/hailo_conv.cpp)

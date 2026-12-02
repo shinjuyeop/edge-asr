@@ -37,6 +37,7 @@ edge-asr/
 │   └── status.md                현재 판정·다음 작업
 ├── experiments/                 초기 실험, Zipformer Hailo 파티션 및 선택 실행
 │   ├── hybrid_b9/              Hybrid ASR와 V1 직접 비교
+│   ├── zipformer_b10a/         ONNX Encoder와 실시간 띄어쓰기 측정
 │   ├── zipformer_b5_1/          저음량·첫 토큰 대조 실행과 채점
 │   ├── zipformer_b5_2/          탐색·선행 문맥·환경 잡음 대조
 │   ├── zipformer_b6b/           CPU 런타임·스레드·Encoder 진단
@@ -66,4 +67,4 @@ edge-asr/
 
 ## 현재 상태와 다음 작업
 
-V1을 유지하면서 ONNX 그래프와 Encoder 상태 이동, ARM64 INT8 연산을 차례로 검증합니다. CPU B0, Beam 8, Hailo와 Qwen의 원시 기록과 재현 설정은 비교에 사용합니다. [현재 상태](docs/status.md) · [로드맵](docs/research/zipformer-hailo.md) · [실측 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)
+V1을 유지합니다. ONNX 배치 축 후보 검증에 이어 Encoder 상태 이동과 ARM64 INT8 연산을 조사합니다. Studio에서 실시간 띄어쓰기의 연구 기록과 확정 전용 V1을 비교할 수 있습니다. CPU B0, Beam 8, Hailo와 Qwen의 원시 기록과 재현 설정은 비교에 사용합니다. [현재 상태](docs/status.md) · [로드맵](docs/research/zipformer-hailo.md) · [실측 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)

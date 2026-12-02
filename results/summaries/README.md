@@ -6,6 +6,8 @@ Qwen OPT 연구는 [optimization/](optimization/README.md)에서 확인할 수 �
 
 | 기록 | 내용 |
 | --- | --- |
+| [Zipformer B10-A ONNX Encoder](zipformer-b10a-20261202.md) | 실제 ORT 최적화 그래프, 같은 cache의 수치 및 RP5 반복 실측 |
+| [Zipformer B7-2 실시간 띄어쓰기](zipformer-b7-2-20261202.md) | 저장 기록 기반 정책 선별과 RP5 실제 자막 비용, Studio |
 | [B9 Hybrid ASR 비교와 V1 정리](hybrid-b9-20261201.md) | 공통 RP5 입력 대조, Benchmark Studio, 구조 정리와 복구 이력 |
 | [Zipformer B8 V1 검증](zipformer-b8-20261201.md) | 독립 L4, 30분 지속 및 재개, 1.5GHz 운영 설정, RP5 라이브 |
 | [Zipformer B7 표기](zipformer-b7-20261201.md) | Kiwi, 표시 지연, 원전사 보존 |
