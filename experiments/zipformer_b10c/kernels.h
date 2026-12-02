@@ -7,7 +7,7 @@
 
 namespace b10c {
 
-constexpr size_t channels = 16;
+constexpr size_t channels = 32;
 constexpr size_t maximum_k = 4096;
 
 struct QuantizedRows {
@@ -17,8 +17,12 @@ struct QuantizedRows {
 };
 
 // The quantizer covers both rows together, as ONNX DynamicQuantizeLinear does.
-// Stored bytes are signed (the UINT8 result minus 128).
-QuantizedRows quantize(const float *input, size_t count, int8_t *rows);
+// Four bytes from each row are stored together as signed UINT8 minus 128.
+constexpr size_t packed_activation_index(size_t row, size_t column) {
+    return (column / 4) * 8 + row * 4 + column % 4;
+}
+
+QuantizedRows quantize(const float *input, size_t k, int8_t *rows);
 
 class PackedWeights {
   public:

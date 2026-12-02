@@ -2,8 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
-#include <limits>
 #include <stdexcept>
 
 #ifdef __aarch64__
@@ -12,7 +10,8 @@
 
 namespace b10c {
 
-QuantizedRows quantize(const float *input, size_t count, int8_t *rows) {
+QuantizedRows quantize(const float *input, size_t k, int8_t *rows) {
+    const size_t count = 2 * k;
     float lo = 0, hi = 0;
     size_t at = 0;
 #ifdef __aarch64__
@@ -39,19 +38,26 @@ QuantizedRows quantize(const float *input, size_t count, int8_t *rows) {
 #ifdef __aarch64__
     const auto center = vdupq_n_s32(zero - 128);
     const auto divisor = vdupq_n_f32(scale);
-    for (; at + 16 <= count; at += 16) {
-        const auto convert = [divisor, center](const float *values) {
-            return vqmovn_s32(
-                vaddq_s32(vcvtnq_s32_f32(vdivq_f32(vld1q_f32(values), divisor)), center));
+    const auto narrow = [divisor, center](const float *values) {
+        const auto part = [divisor, center](const float *x) {
+            return vqmovn_s32(vaddq_s32(vcvtnq_s32_f32(vdivq_f32(vld1q_f32(x), divisor)), center));
         };
-        const auto lower = vcombine_s16(convert(input + at), convert(input + at + 4));
-        const auto upper = vcombine_s16(convert(input + at + 8), convert(input + at + 12));
-        vst1q_s8(rows + at, vcombine_s8(vqmovn_s16(lower), vqmovn_s16(upper)));
+        return vcombine_s8(vqmovn_s16(vcombine_s16(part(values), part(values + 4))),
+                           vqmovn_s16(vcombine_s16(part(values + 8), part(values + 12))));
+    };
+    for (; at + 16 <= k; at += 16) {
+        const int32x4x2_t pair{{vreinterpretq_s32_s8(narrow(input + at)),
+                                vreinterpretq_s32_s8(narrow(input + k + at))}};
+        vst1q_s8(rows + 2 * at, vreinterpretq_s8_s32(vzip1q_s32(pair.val[0], pair.val[1])));
+        vst1q_s8(rows + 2 * at + 16, vreinterpretq_s8_s32(vzip2q_s32(pair.val[0], pair.val[1])));
     }
 #endif
-    for (; at < count; ++at) {
-        const int32_t q = static_cast<int32_t>(std::nearbyint(input[at] / scale)) + zero - 128;
-        rows[at] = static_cast<int8_t>(std::clamp(q, -128, 127));
+    for (size_t row = 0; row < 2; ++row) {
+        for (size_t i = at; i < k; ++i) {
+            const auto q = static_cast<int32_t>(std::nearbyint(input[row * k + i] / scale));
+            rows[packed_activation_index(row, i)] =
+                static_cast<int8_t>(std::clamp(q + zero - 128, -128, 127));
+        }
     }
     return {scale, zero, true};
 }
@@ -81,28 +87,25 @@ void PackedWeights::multiply(const int8_t *rows, int32_t zero, float factor, con
     for (size_t column = first; column < last; column += channels) {
         const auto *packed = weights_.data() + column * k_;
 #if defined(__aarch64__) && defined(__ARM_FEATURE_DOTPROD)
-        int32x4_t a[4], b[4];
-        for (size_t j = 0; j < 4; ++j) {
+        constexpr size_t vectors = channels / 4;
+        int32x4_t a[vectors], b[vectors];
+        for (size_t j = 0; j < vectors; ++j) {
             a[j] = vmulq_n_s32(vld1q_s32(sums_.data() + column + j * 4), correction);
             b[j] = a[j];
         }
-        for (size_t depth = 0; depth < k_; depth += 4, packed += 64) {
-            int32_t x, y;
-            std::memcpy(&x, rows + depth, sizeof(x));
-            std::memcpy(&y, rows + k_ + depth, sizeof(y));
-            const auto pair = vreinterpret_s8_s32(vset_lane_s32(y, vdup_n_s32(x), 1));
-            for (size_t j = 0; j < 4; ++j) {
+        for (size_t depth = 0; depth < k_; depth += 4, packed += channels * 4) {
+            const auto pair = vld1_s8(rows + 2 * depth);
+            for (size_t j = 0; j < vectors; ++j) {
                 const auto weights = vld1q_s8(packed + j * 16);
                 a[j] = vdotq_lane_s32(a[j], weights, pair, 0);
                 b[j] = vdotq_lane_s32(b[j], weights, pair, 1);
             }
         }
-        for (size_t j = 0; j < 4; ++j) {
+        for (size_t j = 0; j < vectors; ++j) {
             const size_t offset = column + j * 4;
             const auto add = vld1q_f32(bias + offset);
-            vst1q_f32(output + offset, vaddq_f32(vmulq_n_f32(vcvtq_f32_s32(a[j]), factor), add));
-            vst1q_f32(output + n_ + offset,
-                      vaddq_f32(vmulq_n_f32(vcvtq_f32_s32(b[j]), factor), add));
+            vst1q_f32(output + offset, vfmaq_n_f32(add, vcvtq_f32_s32(a[j]), factor));
+            vst1q_f32(output + n_ + offset, vfmaq_n_f32(add, vcvtq_f32_s32(b[j]), factor));
             if (exact) {
                 vst1q_s32(exact + offset, a[j]);
                 vst1q_s32(exact + n_ + offset, b[j]);
@@ -113,7 +116,7 @@ void PackedWeights::multiply(const int8_t *rows, int32_t zero, float factor, con
             for (size_t j = 0; j < channels; ++j) {
                 int32_t value = sums_[column + j] * correction;
                 for (size_t i = 0; i < k_; ++i) {
-                    value += int32_t(rows[row * k_ + i]) *
+                    value += int32_t(rows[packed_activation_index(row, i)]) *
                              packed[(i / 4) * channels * 4 + j * 4 + i % 4];
                 }
                 const size_t offset = row * n_ + column + j;

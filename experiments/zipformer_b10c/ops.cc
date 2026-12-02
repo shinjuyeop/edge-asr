@@ -57,7 +57,7 @@ class Q2 {
                 return api_.CreateStatus(ORT_INVALID_ARGUMENT, "Zipformer Q2 requires [2,1,K]");
             }
             std::array<int8_t, 2 * b10c::maximum_k> rows;
-            const auto q = b10c::quantize(a.GetTensorData<float>(), 2 * k, rows.data());
+            const auto q = b10c::quantize(a.GetTensorData<float>(), k, rows.data());
             if (!q.finite) {
                 return api_.CreateStatus(ORT_INVALID_ARGUMENT,
                                          "Zipformer Q2 expects finite activation");

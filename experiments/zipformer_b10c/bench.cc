@@ -103,14 +103,15 @@ Audit audit(Case &test, const Ort::Env &env, const fs::path &dir, const Ort::Mem
             continue;
         const auto oracle = run(reference, input, probes.data(), probes.size());
         const double quant_cpu = b10c::cpu_us(), quant_start = b10c::wall_us();
-        const auto q = b10c::quantize(data, 2 * k, rows.data());
+        const auto q = b10c::quantize(data, k, rows.data());
         report.quant.wall.push_back(b10c::wall_us() - quant_start);
         report.quant.cpu.push_back(b10c::cpu_us() - quant_cpu);
         report.quantization_differences += q.scale != *oracle[2].GetTensorData<float>();
         report.quantization_differences += q.zero != *oracle[3].GetTensorData<uint8_t>();
         const auto *expected_q = oracle[1].GetTensorData<uint8_t>();
         for (size_t i = 0; i < 2 * k; ++i)
-            report.quantization_differences += rows[i] + 128 != expected_q[i];
+            report.quantization_differences +=
+                rows[b10c::packed_activation_index(i / k, i % k)] + 128 != expected_q[i];
         const double dot_cpu = b10c::cpu_us(), dot_start = b10c::wall_us();
         packed->multiply(rows.data(), q.zero, 1, bias.data(), 0, n, output.data());
         report.dot.wall.push_back(b10c::wall_us() - dot_start);

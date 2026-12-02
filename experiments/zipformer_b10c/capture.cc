@@ -51,7 +51,7 @@ int main(int argc, char **argv) try {
     constexpr std::array<const char *, 4> corpus{"normal", "low-volume", "natural",
                                                  "silence-resume"};
     constexpr std::array<int64_t, 3> xshape{1, 45, 80};
-    std::cout << "{\"capture_scope\":\"RP5_deployed_ORT_with_added_graph_outputs\",\"chunks\":{";
+    std::cout << "{\"capture_scope\":\"deployed_ORT_with_added_graph_outputs\",\"chunks\":{";
     for (size_t index = 0; index < corpus.size(); ++index) {
         const auto label = corpus[index];
         auto features_data = b10c::binary<float>(features / (std::string(label) + ".f32"));
