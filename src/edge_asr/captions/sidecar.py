@@ -17,15 +17,21 @@ class CaptionSidecar:
         if not self.previous or not previous or previous["segment_id"] != row["segment_id"]:
             return row
         text = row["hypothesis"]
-        prefix = commonprefix((previous["hypothesis"], text))
+        before = previous["hypothesis"]
+        if text.startswith(before):
+            length = len(before)
+        elif before.startswith(text):
+            length = len(text)
+        else:
+            length = len(commonprefix((before, text)))
         # Keep short records self-contained and offset the extra JSON keys.
-        if len(prefix.encode("utf-8")) < 80:
+        if length < 80 and len(text[:length].encode("utf-8")) < 80:
             return row
         return {
             **{key: value for key, value in row.items() if key != "hypothesis"},
             "prefix_job_id": previous["job_id"],
-            "prefix_chars": len(prefix),
-            "suffix": text[len(prefix) :],
+            "prefix_chars": length,
+            "suffix": text[length:],
         }
 
     def decode(self, row):
