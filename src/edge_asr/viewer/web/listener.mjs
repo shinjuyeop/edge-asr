@@ -469,7 +469,7 @@ export function createListener(browser=globalThis) {
       isHybrid(run)||isHybrid(peer)?'저장 자막':'원본 전사';
     if($('captionViewStatus').textContent!==formatNote)$('captionViewStatus').textContent=formatNote;
     const formatted=formatEnabled&&$('captionView').value;
-    const timeline=captionPresentation(reviewing()&&review?review.events:events,horizon,formatted&&formattedRun);
+    const timeline=captionPresentation(reviewing()&&review?review.events:events,horizon,formattedRun?formatted:false);
     const candidates=timeline.filter(e=>e.published_s<=horizon&&isCaptionEvent(e)),shown=candidates.filter(e=>e.displayed);
     const runningContext=run?.settings?.partial_mode==='continuous';
     const transducer=run?.kind==='transducer_paced_replay';
@@ -496,7 +496,7 @@ export function createListener(browser=globalThis) {
       $('captionState').textContent='확정 전사';$('captionState').dataset.state='final';
       $('captionTarget').textContent=`원음 ${review.index+1}의 확정 결과${review.crossesBoundary?' · 원음 경계를 걸친 구간 포함':''}`;
     }
-    renderPeer(horizon,formatted&&formattedPeer);
+    renderPeer(horizon,formattedPeer?formatted:false);
     const domText=$('hypothesis').textContent;
     if(run&&changed&&domText!==lastDomText){
       observations.push({type:'dom_caption',mode,review_source:reviewing()?review?.index:null,

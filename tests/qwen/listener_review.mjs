@@ -106,6 +106,18 @@ test('transport stops audio at boundary, waits for final, then advances on Next 
  pollRun();await new Promise(resolve=>setImmediate(resolve));frame(500);
  assert.equal(get('play').textContent,'추론 종료');assert.equal(get('hypothesis').textContent,'다음 문장');assert.equal(get('referenceText').textContent,'다음 문장');
 
+ await get('replayTab').onclick();
+ const partial=event(6,0,16000,1,'오늘은날씨가',{kind:'partial',revision:1});
+ const spaced={...partial,type:'caption_display',spacing_scope:'recent',
+               raw_published_s:1,published_s:1.08,hypothesis:'오늘은 날씨가'};
+ Object.assign(state,{kind:'transducer_paced_replay',settings:{},events:[partial,spaced],cursor:2});
+ await listener.selectRun('fixture');
+ get('seek').value=1.1;get('seek').oninput();
+ assert.equal(get('captionView').value,'live');
+ assert.equal(get('hypothesis').textContent,'오늘은 날씨가');
+ get('captionView').value='formatted';get('captionView').onchange();
+ assert.equal(get('hypothesis').textContent,'오늘은날씨가');
+
 });
 
 test('continuous captions keep completed context, accept corrections and reject stale/empty updates',()=>{
