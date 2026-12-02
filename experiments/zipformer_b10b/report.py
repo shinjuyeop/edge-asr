@@ -180,7 +180,9 @@ def heap_probe(root):
     if receipt["status"] != "completed" or not origin:
         return {"status": receipt["status"], "sha256": digest(path)}
     rows = read_jsonl(path)
-    live = [row for row in rows if row["monotonic_s"] >= origin / 1e9]
+    start = origin / 1e9
+    end = start + receipt["telemetry"]["replay_elapsed_s"]
+    live = [row for row in rows if start <= row["monotonic_s"] <= end]
     return {
         "scope": "lab_no_caption_tracemalloc_and_glibc_overlapping_allocations",
         "sha256": digest(path),
@@ -189,6 +191,7 @@ def heap_probe(root):
         "samples": len(rows),
         "process_start": rows[0],
         "first_during_input": live[0] if live else None,
+        "last_during_input": live[-1] if live else None,
         "before_process_exit": rows[-1],
         "replay_rss_mib": receipt["replay_resources"]["resources"]["rss_observed_max_mib"],
     }
