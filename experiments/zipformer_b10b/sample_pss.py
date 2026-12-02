@@ -1,7 +1,7 @@
 """별도 프로세스에서 실제 재생 워커의 smaps_rollup을 10초마다 표본화한다."""
 
+import argparse
 import json
-import sys
 import time
 from pathlib import Path
 
@@ -10,7 +10,7 @@ from edge_asr.artifacts import write_event
 FIELDS = ("Rss", "Pss", "Pss_Anon", "Pss_File", "Pss_Shmem", "Private_Dirty", "Anonymous", "Swap")
 
 
-def main(run, output):
+def main(run, output, *, system_cpu=False):
     stop_at = time.monotonic() + 2130
     with output.open("x") as stream:
         while time.monotonic() < stop_at:
@@ -29,6 +29,12 @@ def main(run, output):
                 for name in ("jobs", "captions"):
                     path = run / f"{name}.jsonl"
                     fields[f"{name}_bytes"] = path.stat().st_size if path.is_file() else 0
+                if system_cpu:
+                    fields["system_cpu_ticks"] = {
+                        row[0]: [int(x) for x in row[1:9]]
+                        for row in map(str.split, Path("/proc/stat").read_text().splitlines())
+                        if row[0].startswith("cpu") and row[0][3:].isdecimal()
+                    }
                 write_event(
                     stream,
                     {
@@ -47,4 +53,9 @@ def main(run, output):
 
 
 if __name__ == "__main__":
-    main(*(Path(arg) for arg in sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--system-cpu", action="store_true")
+    args = parser.parse_args()
+    main(args.run, args.output, system_cpu=args.system_cpu)

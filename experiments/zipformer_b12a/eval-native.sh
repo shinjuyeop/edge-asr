@@ -21,7 +21,7 @@ scenario() {
     n160|n160feed20) profile=configs/zipformer/b12a-native-160-int8.toml ;;
     *) exit 2 ;;
   esac
-  local tag="$variant${5:-}"
+  local tag="$variant${5:-}${6:-}"
   B12_CONFIG="$profile" bash experiments/zipformer_b12a/run.sh "$mode" "$suite" "$period" "$tag" "${5:-}"
 }
 
@@ -36,6 +36,7 @@ done
 for variant in stock n160; do
   for seconds in 1 3 5; do
     # Role profile is a separate observation after the uninstrumented high-speed full tracks.
+    scenario profile long1 "$variant" 100 "$seconds" plain
     B12_TRACE=ort scenario profile long1 "$variant" 100 "$seconds"
   done
 done

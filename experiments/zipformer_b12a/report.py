@@ -5,7 +5,7 @@ import json
 from itertools import zip_longest
 from pathlib import Path
 
-from edge_asr.artifacts import iter_jsonl, read_jsonl
+from edge_asr.artifacts import digest, iter_jsonl, read_jsonl
 from edge_asr.metrics import distribution
 from edge_asr.tools.reports import stream_parity
 from edge_asr.viewer.boundary_errors import paired_word_display, word_display_delays
@@ -20,6 +20,21 @@ from experiments.zipformer_b10b.report import residency
 
 def timing(values):
     return distribution(values, include_p99=True)
+
+
+def system_core_usage(path, start_s, end_s):
+    samples = [
+        row["system_cpu_ticks"]
+        for row in iter_jsonl(path)
+        if start_s <= row["monotonic_s"] <= end_s and "system_cpu_ticks" in row
+    ]
+    if len(samples) < 2:
+        return None
+    utilization = {}
+    for cpu, last in samples[-1].items():
+        delta = [b - a for a, b in zip(samples[0][cpu], last, strict=True)]
+        utilization[cpu] = 100 * (sum(delta) - delta[3] - delta[4]) / sum(delta)
+    return {"scope": "system_busy_not_process_attribution", "busy_percent": utilization}
 
 
 def normalize_events(path, ignored_fields):
@@ -66,6 +81,7 @@ def view(path, gains, annotation):
         input_chunk_ms=worker["input_chunk_ms"],
         decode_per_s=worker["partial_scheduler"]["decode_steps"] / worker["audio"]["duration_s"],
         chunks_processed=tel["processed_chunks"],
+        pcm_producer_cpu_s=tel.get("producer_cpu_s"),
         capture_lag_s=timing(tel.get("capture_lag_s_values", [])),
         queue_wait_s=timing(tel.get("queue_wait_s_values", [])),
         backlog_max_audio_s=tel.get("backlog", {}).get("event_max_audio_s"),
@@ -98,6 +114,8 @@ def view(path, gains, annotation):
         pss = path.parent / f"{path.name}.pss.jsonl"
         if pss.is_file():
             stats["memory"] = residency(pss, worker)
+            start = tel["t0_monotonic_ns"] / 1e9
+            stats["system_core_usage"] = system_core_usage(pss, start, start + stats["elapsed_s"])
     return worker, stats, raw, words
 
 
@@ -118,8 +136,34 @@ def screen(root, gains, annotation):
     return result
 
 
+def quality_deltas(root, rows, gains):
+    contrasts = {
+        "smoke": ("r320fp", "r320i8", "n160"),
+        "pilot": ("r320fp", "r320i8", "n160"),
+        **dict.fromkeys(("endpoint", "onset", "silence", "low-volume"), ("n160", "feed20")),
+    }
+    for suite, variants in contrasts.items():
+        base = root / f"{suite}-fast-100-stock"
+        if not rows.get(base.name, {}).get("pipeline_complete"):
+            continue
+        original = scoring.load_worker(base)
+        reference = scoring.compact(base, original, gains, summarize)
+        for variant in variants:
+            period = 20 if variant == "feed20" else 100
+            candidate = root / f"{suite}-fast-{period}-{variant}"
+            if not rows.get(candidate.name, {}).get("pipeline_complete"):
+                continue
+            worker = scoring.load_worker(candidate)
+            for key in ("sources", "audio", "input_pacing", "input_manifest_sha256"):
+                if worker[key] != original[key]:
+                    raise ValueError(f"Unmatched quality run {candidate.name}: {key}")
+            new = scoring.compact(candidate, worker, gains, summarize)
+            rows[candidate.name]["quality_delta_vs_stock"] = scoring.compare(reference, new)
+
+
 def shorter(root, gains, annotation):
     rows = {}
+    word_pairs = {}
     for path in sorted(root.iterdir()):
         if not (path / "worker.json").is_file():
             continue
@@ -132,7 +176,9 @@ def shorter(root, gains, annotation):
             continue
         label = path.name.split("-")[0]
         # Natural and paired probe records have the same single authoritative word annotation.
-        worker, row, _, _ = view(path, gains, annotation if label == "paired" else None)
+        worker, row, _, words = view(path, gains, annotation if label == "paired" else None)
+        if words:
+            word_pairs[path.name] = worker, words
         rows[path.name] = {
             **row,
             "quality": [
@@ -140,15 +186,14 @@ def shorter(root, gains, annotation):
                 for r in summarize(path, gains, worker=worker)["rows"]
             ],
         }
-    for suite in ("smoke", "pilot", "paired", "endpoint", "onset", "silence", "low-volume"):
-        base = root / f"{suite}-fast-100-stock"
-        candidate = root / f"{suite}-fast-100-n160"
-        if all(rows.get(p.name, {}).get("pipeline_complete") for p in (base, candidate)):
-            reference, new = [
-                scoring.compact(p, scoring.load_worker(p), gains, summarize)
-                for p in (base, candidate)
-            ]
-            rows[candidate.name]["quality_delta_vs_stock"] = scoring.compare(reference, new)
+    quality_deltas(root, rows, gains)
+    control = word_pairs.get("paired-paced-100-stock")
+    if control:
+        for name, (worker, words) in word_pairs.items():
+            for key in ("sources", "audio", "input_pacing", "input_manifest_sha256"):
+                if worker[key] != control[0][key]:
+                    raise ValueError(f"Unmatched paired run {name}: {key}")
+            rows[name]["same_day_words"] = paired_word_display(control[1], words)
     return rows
 
 
@@ -156,31 +201,69 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--native", type=Path)
+    parser.add_argument("--profile-archive", type=Path)
+    parser.add_argument("--sustained", type=Path)
+    parser.add_argument("--plain-profile-archive", type=Path)
     parser.add_argument("--models", type=Path)
     args = parser.parse_args()
     gains = {r["id"]: r["gain_db"] for r in read_jsonl(E0 / "low-volume.jsonl")}
     annotation = E0 / "natural-extra.jsonl"
+    roots = [
+        x
+        for x in (
+            args.archive,
+            args.profile_archive,
+            args.native,
+            args.sustained,
+            args.plain_profile_archive,
+        )
+        if x is not None
+    ]
     reports = {
-        p.parent.name: {
-            **profile(p.parent),
-            "first_decode_input_pcm_s": next(
-                row["pcm_end"] / 16000
-                for row in iter_jsonl(p.parent / "steps.jsonl")
-                if row.get("decode_calls")
-            ),
-        }
-        for p in sorted(args.archive.glob("*/profile.json"))
+        p.parent.name: profile_timings(p.parent)
+        for root in roots
+        for p in sorted(root.glob("*/profile.json"))
     }
     result = {
         "schema_version": 1,
         "screen": screen(args.archive, gains, annotation),
         "profiles": reports,
+        "raw_archives": [
+            {
+                "id": root.parent.name,
+                "sha256_manifest": digest(root.parent / "rp5-SHA256SUMS"),
+                "verified_files": len(
+                    (root.parent / "rp5-SHA256-verified.log").read_text().splitlines()
+                ),
+            }
+            for root in roots
+            if (root.parent / "rp5-SHA256-verified.log").exists()
+        ],
     }
     if args.native:
         result["native"] = shorter(args.native, gains, annotation)
+    if args.sustained:
+        paths = [args.sustained / f"stress-paced-{ms}-supply" for ms in (100, 80)]
+        result["sustained"] = {
+            str(ms): view(path, gains, None)[1] for ms, path in zip((100, 80), paths, strict=True)
+        }
+        result["sustained"]["parity"] = validate_supply(paths, read(paths[0] / "worker.json"))
     if args.models:
         result["models"] = read(args.models)
     print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
+
+
+def profile_timings(path):
+    steps = list(iter_jsonl(path / "steps.jsonl"))
+    detail = profile(path)
+    for key in ("encoder", "predictor", "joiner", "before_encoder", "after_last_ort"):
+        detail["ort_roles_ms"][key] = timing(
+            [r[key + "_ns"] / 1e6 for r in steps if r["phase"] == "input" and key + "_ns" in r]
+        )
+    detail["first_decode_input_pcm_s"] = next(
+        row["pcm_end"] / 16000 for row in steps if row.get("decode_calls")
+    )
+    return detail
 
 
 if __name__ == "__main__":
