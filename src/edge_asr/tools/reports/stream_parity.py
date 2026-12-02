@@ -2,12 +2,22 @@
 
 import argparse
 import json
+from itertools import zip_longest
 from pathlib import Path
 
-from edge_asr.artifacts import read_jsonl
+from edge_asr.artifacts import digest, iter_jsonl
 
 
-def compare(paths):
+def ordered_events(path):
+    for row in iter_jsonl(path):
+        yield {
+            k: v
+            for k, v in row.items()
+            if k not in {"published_s", "inference_s", "started_monotonic_s", "queue_wait_s"}
+        }
+
+
+def compare(paths, *, pacing_modes=("realtime", "unpaced")):
     workers = [json.loads((path / "worker.json").read_text()) for path in paths]
     reference, candidate = workers
     identity = (
@@ -21,31 +31,21 @@ def compare(paths):
         "source_commit",
         "source_dirty",
     )
-    events = [
-        [
-            {
-                k: v
-                for k, v in row.items()
-                if k
-                not in {
-                    "published_s",
-                    "inference_s",
-                    "started_monotonic_s",
-                    "queue_wait_s",
-                }
-            }
-            for row in read_jsonl(path / "jobs.jsonl")
-        ]
-        for path in paths
-    ]
+    event_counts = [0, 0]
+    same_events = True
+    for left, right in zip_longest(*(ordered_events(path / "jobs.jsonl") for path in paths)):
+        event_counts[0] += left is not None
+        event_counts[1] += right is not None
+        same_events &= left == right
     token_files = [path / "native-tokens.jsonl" for path in paths]
     tokens = (
-        read_jsonl(token_files[0]) == read_jsonl(token_files[1])
+        digest(token_files[0]) == digest(token_files[1])
+        or all(a == b for a, b in zip_longest(*(iter_jsonl(path) for path in token_files)))
         if all(path.is_file() for path in token_files)
         else None
     )
     checks = {
-        "pacing_modes": [w["input_pacing"] for w in workers] == ["realtime", "unpaced"],
+        "pacing_modes": tuple(w["input_pacing"] for w in workers) == pacing_modes,
         "trace_available_when_requested": all(
             not w["settings"].get("trace_native") or path.is_file()
             for w, path in zip(workers, token_files)
@@ -65,7 +65,7 @@ def compare(paths):
         ),
         "coverage": reference["telemetry"]["processed_chunks"]
         == candidate["telemetry"]["processed_chunks"],
-        "events": events[0] == events[1],
+        "events": same_events,
         "empty_endpoints_and_steps": all(
             reference["partial_scheduler"][key] == candidate["partial_scheduler"][key]
             for key in ("empty_endpoints", "decode_steps")
@@ -90,7 +90,7 @@ def compare(paths):
         "equivalent": all(checks.values()) and tokens is not False,
         "checks": checks,
         "native_tokens": tokens,
-        "events": list(map(len, events)),
+        "events": event_counts,
         "supply_and_drain_s": elapsed,
         "saved_s": elapsed[0] - elapsed[1],
     }
