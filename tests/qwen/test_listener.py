@@ -516,6 +516,41 @@ class ListenerTests(unittest.TestCase):
         self.assertIn("--caption-runtime", command)
         self.assertNotIn("LD_PRELOAD", " ".join(command))
 
+    def test_curated_picker_keeps_an_explicit_representative_and_separate_history(self):
+        for name, worker in (
+            ("run", self.worker),
+            ("earlier", self.worker),
+            ("failed", {**self.worker, "status": "failed"}),
+            ("fast", {**self.worker, "input_pacing": "unpaced"}),
+        ):
+            folder = self.root / name
+            folder.mkdir(exist_ok=True)
+            write_json(folder / "worker.json", worker)
+            write_jsonl(folder / "jobs.jsonl", [event(0, 0, 3200, 0.3, "가나다라")])
+        collection = self.root / "curated.toml"
+        collection.write_text(
+            '[recording_models.edge]\ntitle = "운영"\n'
+            '[datasets.pilot]\ntitle = "파일럿"\nmanifest = "manifest.jsonl"\n'
+            "[datasets.pilot.recordings]\n"
+            'official = "run"\nold = "earlier"\nfailed = "failed"\nfast = "fast"\n'
+            '[datasets.pilot.listen_models]\nedge = ["official", "old", "failed", "fast"]\n'
+        )
+        library = Library(self.root, [], [], [], collection=collection)
+        catalog = library.catalog()
+        self.assertEqual(len(catalog["runs"]), 4)
+        choice = catalog["datasets"][0]["recordings"]["edge"]
+        self.assertEqual(choice["representative"]["id"], self.run.id)
+        self.assertEqual([row["title"] for row in choice["history"]], ["old"])
+        self.assertEqual(choice["history"][0]["pcm"], choice["representative"]["pcm"])
+        self.assertEqual(choice["history"][0]["sources"], choice["representative"]["sources"])
+
+        collection.write_text(
+            collection.read_text().replace('"official", "old"', '"failed", "old"')
+        )
+        failed = Library(self.root, [], [], [], collection=collection).catalog()
+        self.assertEqual(failed["datasets"][0]["recordings"], {})
+        self.assertEqual(len(failed["runs"]), 4)
+
     def test_http_no_arbitrary_path_and_cross_origin_launch(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler(self.library))
         thread = threading.Thread(target=server.serve_forever, daemon=True)

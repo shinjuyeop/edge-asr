@@ -291,6 +291,7 @@ def evidence(run, entry, annotation=None):
     return {
         **entry,
         "status": receipt.get("status"),
+        "complete_input": bool(stats.get("complete")),
         "kind": kind,
         "mode": mode,
         "model": model.get("family"),
@@ -381,7 +382,7 @@ def build(root, collection):
     from edge_asr.viewer.runs import Library, digest_text
 
     library = Library(root, [], [], [], collection=collection)
-    items = library.catalog()
+    items = library.catalog(include_listening=False)
     metadata = tomllib.loads(collection.read_text()).get("studio", {})
     configured = metadata.get("runs", {})
     rows, details = [], {}

@@ -68,13 +68,33 @@
         <button id="micTab" role="tab" aria-selected="false" aria-controls="liveSetup" tabindex="-1">마이크</button>
       </div>
       <div id="replaySetup" role="tabpanel" aria-labelledby="replayTab">
-        <label id="recordDatasetLabel" for="recordDataset" hidden>자료</label>
-        <select id="recordDataset" hidden></select>
-        <label for="runSelect">저장된 실행</label>
-        <select id="runSelect"></select>
-        <p id="selectedRun" class="field-detail"></p>
-        <label for="peerSelect">동시에 볼 기록 <span class="optional">선택</span></label>
-        <select id="peerSelect"></select>
+        <div id="recordPicker">
+          <label id="recordDatasetLabel" for="recordDataset" hidden>자료</label>
+          <select id="recordDataset" hidden></select>
+          <label id="recordModelLabel" for="runSelect">인식 모델</label>
+          <select id="runSelect" aria-describedby="selectedRun"></select>
+          <p id="selectedRun" class="field-detail"></p>
+          <label id="recordResearchLabel" class="check-field" hidden>
+            <input id="recordResearch" type="checkbox"> 이전 연구 모델 표시
+          </label>
+          <label id="peerModelLabel" for="peerSelect">비교할 모델 <span class="optional">선택</span></label>
+          <select id="peerSelect" aria-describedby="peerDescription"></select>
+          <p id="peerDescription" class="field-detail" role="status"></p>
+          <details id="recordHistory" class="conditions" hidden>
+            <summary>세부 이력</summary>
+            <label id="historyRunLabel" for="historyRun">기준 모델 기록</label>
+            <select id="historyRun"></select>
+            <div id="peerHistoryField" hidden>
+              <label for="historyPeer">비교 모델 기록</label>
+              <select id="historyPeer"></select>
+            </div>
+          </details>
+        </div>
+        <div id="archiveSelection" hidden>
+          <p>실험 기록에서 선택한 실행</p>
+          <p id="archiveNames" class="field-detail"></p>
+          <button id="backToModels" type="button" class="full">대표 기록 목록으로</button>
+        </div>
         <button id="loadRun" class="primary full" disabled>기록 불러오기</button>
         <label for="replayStyle">재생 방식</label>
         <select id="replayStyle">
@@ -85,7 +105,11 @@
       </div>
       <div id="liveSetup" role="tabpanel" aria-labelledby="liveTab" hidden>
         <label for="profileSelect">실행 구성</label>
-        <select id="profileSelect"></select>
+        <select id="profileSelect" aria-describedby="profileDescription hailoStatus"></select>
+        <p id="profileDescription" class="field-detail"></p>
+        <label id="liveResearchLabel" class="check-field" hidden>
+          <input id="liveResearch" type="checkbox"> 이전 연구 프로필 표시
+        </label>
         <p id="hailoStatus" class="field-detail" role="status"></p>
         <label id="liveDatasetLabel" for="liveDataset" hidden>자료</label>
         <select id="liveDataset" hidden></select>
@@ -150,6 +174,7 @@
             <label id="captionViewLabel" class="caption-switch" hidden>확정 자막
               <select id="captionView"><option value="formatted">후처리 표시</option><option value="raw">원본 전사</option></select>
             </label>
+            <span id="captionViewStatus" class="optional" hidden>원본 전사</span>
             <span id="sourceTag" class="badge">—</span>
           </div>
           <p id="referenceText" class="caption-text muted" tabindex="0">음원을 불러오면 정답이 표시됩니다.</p>

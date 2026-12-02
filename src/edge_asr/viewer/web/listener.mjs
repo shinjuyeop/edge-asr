@@ -24,10 +24,17 @@ const phaseTitle = e => e?.display_phase === 'refine' ? 'REFINE 교정' :
 
 export function runConditions(run){
   const m=run.config?.model||{},s=run.settings||{};
+  const extra=[
+    ['양자화',run.quantization],['실험 단계',run.experiment?.stage],
+    ['실행 날짜',run.started_at?new Date(run.started_at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}):run.experiment?.date],
+    ['CPU 상한',run.experiment?.cpu_max_khz?`${run.experiment.cpu_max_khz/1e6}GHz`:null],
+    ['평균 실클럭',Number.isFinite(run.experiment?.clock_mhz)?`${run.experiment.clock_mhz.toFixed(0)}MHz`:null],
+    ['Git 커밋',run.source_commit],['실행 ID',run.name?.split('/').at(-1)||run.id],
+  ].filter(([,value])=>value!=null);
   if(run.kind==='hybrid_paced_replay')return [
     ['모델',m.family],['LIVE 공급',loggedSeconds(s.frame_s)],['스레드',String(m.num_threads)],
     ...(m.family==='hybrid-full'?[['REFINE',`${s.refine_chunk_s}초 / trim ${s.refine_trim_s}초 · ${s.refine_context}`]]:[]),
-    ['원음 간격',loggedSeconds(s.gap_s)],['시점','전체 연속 전사의 발행 시각']
+    ['원음 간격',loggedSeconds(s.gap_s)],['시점','전체 연속 전사의 발행 시각'],...extra
   ];
   let partial;
   if(s.partial_mode==='continuous'){
@@ -46,7 +53,7 @@ export function runConditions(run){
     ['고정 KV',loggedFlag(m.cache_text_prefix,'사용','미사용')],['부분 요청',partial],
     ['짧은 첫 결과 후속',loggedFlag(s.protect_short_followup,'4자 미만·1회 비용 예산 예외','사용 안 함')],
     ['구간',loggedSeconds(s.max_segment_s)],['VAD',`${s.vad_preprocess||'—'} / ${s.vad_threshold??'—'}`],
-    ['표시',loggedFlag(s.token_stream,'생성 중 토큰','완성 문자열')],['소스',(run.source_commit||'—').slice(0,8)]];
+    ['표시',loggedFlag(s.token_stream,'생성 중 토큰','완성 문자열')]];
   if(s.first_snapshot_cap_s!=null)fields.push(['첫 부분 PCM 상한',loggedSeconds(s.first_snapshot_cap_s)]);
   if(s.partial_after_display_s!=null)fields.push(['부분 결과 뒤 후속 대기',loggedSeconds(s.partial_after_display_s)]);
   if(s.vad_min_silence_s!=null)fields.push(['VAD 최소 무음',loggedSeconds(s.vad_min_silence_s)]);
@@ -60,6 +67,7 @@ export function runConditions(run){
   if(run.caption_display){
     const d=run.caption_display,p95=d.raw_to_display_s?.p95;
     fields.push(['확정 후처리',d.unavailable?'원본 표시 · 모델 불러오기 실패':
+      run.hasFormattedCaptions===false&&run.terminal?'후처리 이벤트 없음 · 원본 전사':
       d.scope==='offline'?'저장 전사에 사후 적용 · 발행 지연 미측정':
       `Kiwi · 원본 확정→후처리 p95 ${p95==null?'미측정':(p95*1000).toFixed(1)+'ms'}`]);
   }
@@ -73,12 +81,14 @@ export function runConditions(run){
   if(m.family==='zipformer'){
     const method=m.decoding_method==='modified_beam_search'?`Beam ${m.max_active_paths}`:'Greedy';
     fields.push(['탐색',method],['무음 종료',loggedSeconds(m.endpoint_silence_s)]);
+    if(m.blank_penalty!=null)fields.push(['Blank penalty',String(m.blank_penalty)]);
+    if(m.encoder)fields.push(['Encoder',m.encoder]);
   }
   if(s.gap_s!=null)fields.push(['원음 간격',loggedSeconds(s.gap_s)]);
   if(m.family==='qwen3_gguf'){fields[0][0]='텍스트';fields.splice(1,0,['오디오',m.audio_quantization??'—']);}
   const windowSeconds=m.partial_audio_window_ms!=null?m.partial_audio_window_ms/1000:m.partial_audio_window_s;
   if(windowSeconds)fields.splice(3,0,['부분 음성 창',`${windowSeconds}초 / 캐시 ${loggedFlag(m.partial_audio_window_cache,'켬','끔')} / 확정은 전체 구간`]);
-  return fields;
+  return [...fields,...extra];
 }
 
 export function createListener(browser=globalThis) {
@@ -94,6 +104,7 @@ export function createListener(browser=globalThis) {
   let audioEnded=false, completionNotified=false, resultsShown=false;
   let review=null, reviewDone=false, historyKey=null, lastDomText=null;
   let peer=null, peerReview=null, peerKey='';
+  let archiveSelection=null, formattedRun=false, formattedPeer=false;
   const reviewing = () => mode==='replay' && !isMic() && $('replayStyle').value==='source';
   const isMic = () => run?.input?.kind==='microphone';
   const isLive = () => mode!=='replay';
@@ -116,7 +127,23 @@ export function createListener(browser=globalThis) {
   }
   function connection(connected){$('connection').textContent=connected?'연결됨':'연결 확인 필요';$('connection').dataset.state=connected?'connected':'error';}
   function option(value,label){const o=document.createElement('option');o.value=value;o.textContent=label;o.title=label;return o;}
-  function selectedRun(){const select=$('runSelect');$('selectedRun').textContent=select.value?select.selectedOptions[0]?.textContent||'':'';}
+  const curated=()=>Boolean(catalog?.recording_models);
+  const listenGroups=()=>catalog?.datasets.find(d=>d.id===$('recordDataset').value)?.recordings||{};
+  const modelInfo=key=>catalog?.recording_models?.[key];
+  function selectedRecord(group,historySelect){
+    return group?.history.find(e=>e.id===$(historySelect).value)||group?.representative;
+  }
+  function replaySelection(){
+    if(archiveSelection)return archiveSelection;
+    if(!curated())return {id:$('runSelect').value,other:$('peerSelect').value};
+    const groups=listenGroups();
+    return {
+      id:selectedRecord(groups[$('runSelect').value],'historyRun')?.id,
+      other:selectedRecord(groups[$('peerSelect').value],'historyPeer')?.id,
+    };
+  }
+  const profileModel=id=>Object.values(catalog?.recording_models||{}).find(model=>model.profile===id);
+  const profileBlocked=profile=>profile?.requires_hailo&&catalog?.hailo?.status==='unavailable';
   function audioContext(){if(!context){context=new AudioContext();gain=context.createGain();gain.gain.value=Number($('volume').value);gain.connect(context.destination);}return context;}
   function outputTime(){const stamp=context?.getOutputTimestamp?.();return stamp?.contextTime>0 ? stamp.contextTime : context?.currentTime || 0;}
   function nowPosition(){if(mode==='mic'&&run?.terminal)return Math.max(run.audio?.duration_s||0,run.end_s||0);if(mode==='mic'&&follow&&calibration){const t0=run?.clock?.t0_monotonic_s||run?.scheduled?.start_monotonic_s;return t0?Math.max(0,performance.now()/1000+calibration.offset-t0):0;}return playing ? Math.max(0,baseOffset+outputTime()-baseContext) : position;}
@@ -152,10 +179,10 @@ export function createListener(browser=globalThis) {
   }
   async function calibrate(){for(let i=0;i<4;i++)await synchronize();}
   function updateControls(){
-    for(const id of ['replayTab','liveTab','micTab','runSelect','profileSelect','recordDataset','liveDataset','sourceSelect','joinSelect','joinRun','deviceSelect','micDuration','micReference','refreshDevices'])$(id).disabled=busy;
-    $('loadRun').disabled=busy||!$('runSelect').value;
+    for(const id of ['replayTab','liveTab','micTab','runSelect','profileSelect','recordDataset','recordResearch','liveResearch','historyRun','historyPeer','backToModels','liveDataset','sourceSelect','joinSelect','joinRun','deviceSelect','micDuration','micReference','refreshDevices'])$(id).disabled=busy;
+    $('loadRun').disabled=busy||!replaySelection().id;
     $('runSelect').disabled=busy||!$('runSelect').value;
-    $('joinSelect').disabled=busy||!catalog?.runs.length;$('joinRun').disabled=$('joinSelect').disabled;
+    $('joinSelect').disabled=busy||(curated()?!$('joinSelect').value:!catalog?.runs.length);$('joinRun').disabled=$('joinSelect').disabled;
     $('profileSelect').disabled=busy||!catalog?.profiles.length;
     $('sourceSelect').disabled=busy||!catalog?.profiles.length;
     $('sort').disabled=busy||!run?.sources?.length;
@@ -166,6 +193,7 @@ export function createListener(browser=globalThis) {
     $('micReference').disabled=busy||(mode==='mic'&&run&&!run.terminal);
     $('prepare').disabled=busy||!catalog?.profiles.length||Boolean(catalog?.active)||(mode==='mic'&&!$('deviceSelect').value);
     const profile=catalog?.profiles.find(row=>row.id===$('profileSelect').value);
+    $('prepare').disabled ||= curated()&&(!profile||Boolean(profileBlocked(profile)));
     $('prepare').disabled ||= Boolean(profile?.requires_hailo && catalog?.hailo?.status==='unavailable');
     $('peerSelect').disabled=busy||mode!=='replay';
     $('play').disabled=busy||selectionDirty||(mode==='mic'&&follow&&run?.status==='replaying')||(mode==='mic'?(!run||(!run.terminal&&!['ready','replaying'].includes(run.status))||(run.terminal&&!buffer)):(!buffer||(mode==='live'&&(run?.terminal||!['ready','replaying'].includes(run?.status)))));
@@ -178,6 +206,7 @@ export function createListener(browser=globalThis) {
     stopAudio();epoch++;run=null;events=[];historyKey=null;lastDomText=null;buffer=null;cursor=0;position=0;lastEventKey='';tableKey='';
     review=null;reviewDone=false;$('seek').min=0;
     peer=null;peerReview=null;peerKey='';$('peerCaption').hidden=true;
+    formattedRun=formattedPeer=false;$('captionView').value='formatted';
     $('primaryCaptionTitle').textContent='인식 자막';
     currentSource=-2;loadingAudio=false;follow=false;selectionDirty=false;observations=[];lastArrival=null;calibration=null;clockSamples=[];
     audioEnded=false;completionNotified=false;resultsShown=false;$('finalResult').open=false;$('finalTranscript').textContent='확정 결과 대기';
@@ -212,6 +241,48 @@ export function createListener(browser=globalThis) {
   }
   function recordingOptions(){
     const select=$('runSelect'),selected=select.value,dataset=$('recordDataset').value;
+    if(curated()){
+      const groups=listenGroups();
+      const models=Object.keys(catalog.recording_models).filter(key=>groups[key]);
+      $('recordResearchLabel').hidden=!models.some(key=>modelInfo(key).research);
+      const shown=models.filter(key=>!modelInfo(key).research||$('recordResearch').checked);
+      select.replaceChildren(...(shown.length?shown.map(key=>option(key,modelInfo(key).title)):
+        [option('','사용할 수 있는 대표 기록 없음')]));
+      select.value=shown.includes(selected)?selected:shown.includes('edge')?'edge':shown[0]||'';
+      $('selectedRun').textContent=modelInfo(select.value)?.description||'';
+      const primary=groups[select.value];
+      const historyOptions=(group,id,match=()=>true)=>{
+        const field=$(id),previous=field.value;
+        const choices=group?[group.representative,...group.history].filter(match):[];
+        field.replaceChildren(...choices.map(record=>option(record.id,
+          record===group.representative?`대표 · ${record.title}`:record.title)));
+        if(choices.some(r=>r.id===previous))field.value=previous;
+      };
+      historyOptions(primary,'historyRun');
+      const first=selectedRecord(primary,'historyRun');
+      const matches=record=>first&&first.pcm===record.pcm&&first.sources===record.sources;
+      const alternate=$('peerSelect'),previous=alternate.value;
+      const peers=shown.filter(key=>key!==select.value).map(key=>{
+        const choice=option(key,modelInfo(key).title);
+        choice.disabled=!matches(groups[key].representative);
+        if(choice.disabled)choice.textContent+=' · 원음 조건 다름';
+        return choice;
+      });
+      alternate.replaceChildren(option('','단일 기록'),...peers);
+      alternate.value=peers.some(o=>o.value===previous&&!o.disabled)?previous:'';
+      const second=groups[alternate.value];
+      $('peerDescription').textContent=modelInfo(alternate.value)?.description||
+        (peers.some(o=>o.disabled)?'원음 순서나 파일 사이 무음이 다른 기록은 함께 재생할 수 없습니다.':'');
+      historyOptions(second,'historyPeer',matches);
+      const hasPrimaryHistory=Boolean(primary?.history.length);
+      const hasPeerHistory=Boolean(second&&[second.representative,...second.history].filter(matches).length>1);
+      $('historyRun').hidden=$('historyRunLabel').hidden=!hasPrimaryHistory;
+      $('peerHistoryField').hidden=!hasPeerHistory;
+      $('recordHistory').hidden=!hasPrimaryHistory&&!hasPeerHistory;
+      return;
+    }
+    $('recordModelLabel').textContent='저장된 실행';
+    $('peerModelLabel').textContent='동시에 볼 기록';
     const runs=catalog.runs.filter(r=>!dataset||r.dataset===dataset);
     const name=r=>{
       const title=r.title||r.name.replace('results/optimization/opt3/','');
@@ -223,26 +294,50 @@ export function createListener(browser=globalThis) {
     const alternate=$('peerSelect'), previous=alternate.value;
     alternate.replaceChildren(option('','단일 기록'),...runs.filter(r=>r.id!==select.value).map(r=>option(r.id,name(r))));
     alternate.value=runs.some(r=>r.id===previous&&r.id!==select.value)?previous:'';
-    selectedRun();
+    $('selectedRun').textContent=select.selectedOptions[0]?.textContent||'';
+  }
+  function profileOptions(preferred=$('profileSelect').value){
+    const profiles=catalog.profiles;
+    const showResearch=$('liveResearch').checked;
+    const ordinary=profiles.filter(p=>!profileModel(p.id)?.research);
+    const visible=curated()?profiles.filter(p=>showResearch||ordinary.includes(p)||p.id===catalog.active?.profile):profiles;
+    $('liveResearchLabel').hidden=!curated()||ordinary.length===profiles.length;
+    const select=$('profileSelect');
+    select.replaceChildren(...(visible.length?visible.map(p=>{
+      const item=option(p.id,profileModel(p.id)?.title||p.title);
+      if(curated()&&profileBlocked(p)){
+        item.disabled=p.id!==catalog.active?.profile;
+        item.textContent+=' · 장치 없음';
+      }else if(curated()&&p.id==='listener_zipformer_b4_h0'&&catalog.hailo?.status==='last_failed'){
+        item.textContent+=' · 최근 실행 실패';
+      }
+      return item;
+    }):[option('','등록된 구성 없음')]));
+    if(visible.some(p=>p.id===preferred&&(!curated()||!profileBlocked(p)||p.id===catalog.active?.profile))){
+      select.value=preferred;
+    }
+    profileChanged();
   }
   async function refreshCatalog(){
     catalog=await api('/api/catalog');
     const datasets=catalog.datasets||[];
     const liveDatasets=datasets.filter(d=>d.live!==false);
     $('micTab').hidden=catalog.allow_microphone===false;
-    $('recordDataset').hidden=$('recordDatasetLabel').hidden=!datasets.length;
+    const replayDatasets=curated()?datasets.filter(d=>Object.keys(d.recordings).length):datasets;
+    $('recordDataset').hidden=$('recordDatasetLabel').hidden=!replayDatasets.length;
     $('liveDataset').hidden=$('liveDatasetLabel').hidden=!liveDatasets.length||mode==='mic';
     for(const id of ['recordDataset','liveDataset']){
       const select=$(id),value=select.value;
-      const options=(id==='recordDataset'?datasets:liveDatasets).map(d=>option(d.id,d.title));
-      if(id==='recordDataset')options.unshift(option('','전체 자료'));
+      const options=(id==='recordDataset'?replayDatasets:liveDatasets)
+        .map(d=>option(d.id,curated()?d.listening_title||d.title:d.title));
+      if(id==='recordDataset'&&!curated())options.unshift(option('','전체 자료'));
       select.replaceChildren(...options);
       if([...select.options].some(o=>o.value===value))select.value=value;
     }
     recordingOptions();
-    $('joinSelect').replaceChildren(...(catalog.runs.length?catalog.runs.slice().reverse().map(r=>option(r.id,r.title||r.name.replace('results/optimization/opt3/',''))):[option('','참여할 실행 없음')]));
-    if(!$('profileSelect').value)$('profileSelect').replaceChildren(...(catalog.profiles.length?catalog.profiles.map(p=>option(p.id,p.title)):[option('','등록된 구성 없음')]));
-    profileChanged();
+    const joinable=curated()?catalog.runs.filter(r=>r.id===catalog.active?.id||r.id===run?.id):catalog.runs;
+    $('joinSelect').replaceChildren(...(joinable.length?joinable.slice().reverse().map(r=>option(r.id,r.title||r.name.replace('results/optimization/opt3/',''))):[option('','참여할 실행 없음')]));
+    profileOptions();
     updateControls();
     connection(true);
   }
@@ -253,24 +348,34 @@ export function createListener(browser=globalThis) {
     select.replaceChildren(option('six','앞 6개 · 빠른 확인'),option('all','전체 목록 · 연속 입력'),...(dataset?.sources||profile?.sources||[]).map((s,i)=>option(s.id,`${i+1}. ${s.reference.slice(0,36)}`)));
     if([...select.options].some(o=>o.value===selected))select.value=selected;
     const hailo=$('hailoStatus'), hw=catalog?.hailo;
-    hailo.textContent=profile?.requires_hailo&&hw?hw.reason:'';
+    $('profileDescription').textContent=profileModel(profile?.id)?.description||'';
+    const failure=hw?.reason?.match(/Hailo infer \d+/)?.[0]||hw?.reason;
+    hailo.textContent=hw&&(profile?.requires_hailo||curated()&&$('liveResearch').checked)?
+      (hw.status==='last_failed'?`Hailo H0 최근 실패 · ${failure}`:hw.reason):'';
+    hailo.title=hailo.textContent?hw.reason:'';
     hailo.dataset.state=hw?.status||'';
   }
   async function selectRun(id, peerId){
     clearRun();run={id};
-    notice('실행 정보와 원음을 불러오는 중입니다.');await poll();
+    if(curated()&&!archiveSelection&&mode==='replay'){
+      $('primaryCaptionTitle').textContent=modelInfo($('runSelect').value)?.title||'인식 자막';
+    }
+    notice('실행 정보와 원음을 불러오는 중입니다.');await poll(!peerId||mode!=='replay');
     if(mode!=='replay'||!peerId)return;
     const other=await api(`/api/state?id=${encodeURIComponent(peerId)}`);
     if(!synchronizedAudio(run,other))throw Error('연결 PCM·음원 범위 또는 1배속 조건이 달라 동시 재생할 수 없습니다.');
     peer=other;
-    $('primaryCaptionTitle').textContent=catalog.runs.find(r=>r.id===id)?.title||'기준 자막';
-    $('peerTitle').textContent=catalog.runs.find(r=>r.id===peerId)?.title||'비교 자막';
+    formattedPeer=peer.events.some(e=>e.type==='caption_display');
+    $('primaryCaptionTitle').textContent=(!archiveSelection&&modelInfo($('runSelect').value)?.title)||catalog.runs.find(r=>r.id===id)?.title||'기준 자막';
+    $('peerTitle').textContent=(!archiveSelection&&modelInfo($('peerSelect').value)?.title)||catalog.runs.find(r=>r.id===peerId)?.title||'비교 자막';
     $('peerCaption').hidden=false;
+    await loadAudio(epoch);
     if(isHybrid(run)||isHybrid(peer)){
       $('replayStyle').value='continuous';$('replayStyle').onchange();
       notice('연속 문맥이 포함된 두 실행을 실제 발행 시간축에 표시합니다.');
     }else if(reviewing())selectReview(Math.max(0,currentSource));
     $('seek').max=reviewing()&&review?review.end:playbackEnd();
+    renderConditions();
     renderCaption(position);
   }
   async function loadAudio(myEpoch){
@@ -289,7 +394,11 @@ export function createListener(browser=globalThis) {
     }catch(e){if(epoch===myEpoch)notice(e.message,true);}finally{if(epoch===myEpoch)loadingAudio=false;}
   }
   function renderConditions(){
-    if(!run)return;const fields=runConditions(run);
+    if(!run)return;const fields=runConditions({...run,hasFormattedCaptions:formattedRun});
+    if(peer){
+      fields.unshift(['기준',$('primaryCaptionTitle').textContent]);
+      fields.push(['비교',$('peerTitle').textContent],...runConditions({...peer,hasFormattedCaptions:formattedPeer}));
+    }
     $('conditions').replaceChildren(...fields.flatMap(([k,v])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;return[dt,dd];}));
   }
   function renderMetrics(){
@@ -341,10 +450,15 @@ export function createListener(browser=globalThis) {
     }
     if(isMic()){$('referenceText').textContent=run.input.reference||'자유 발화 · 정답 미입력';$('sourceName').textContent=`RP5 · ${run.input.device}`;$('sourceTag').textContent='마이크';}
     const horizon=isLive()&&follow?Infinity:at;
-    const formatEnabled=[run,peer].some(row=>row?.caption_display&&!row.caption_display.unavailable);
+    const formatEnabled=formattedRun||formattedPeer;
     $('captionViewLabel').hidden=!formatEnabled;
+    const mixed=peer&&formattedRun!==formattedPeer;
+    $('captionViewStatus').hidden=!run?.audio||(formatEnabled&&!mixed);
+    const formatNote=mixed?(formattedRun?'비교는 저장 자막':'기준은 저장 자막'):
+      isHybrid(run)||isHybrid(peer)?'저장 자막':'원본 전사';
+    if($('captionViewStatus').textContent!==formatNote)$('captionViewStatus').textContent=formatNote;
     const formatted=formatEnabled&&$('captionView').value!=='raw';
-    const timeline=captionPresentation(reviewing()&&review?review.events:events,horizon,formatted);
+    const timeline=captionPresentation(reviewing()&&review?review.events:events,horizon,formatted&&formattedRun);
     const candidates=timeline.filter(e=>e.published_s<=horizon&&isCaptionEvent(e)),shown=candidates.filter(e=>e.displayed);
     const runningContext=run?.settings?.partial_mode==='continuous';
     const transducer=run?.kind==='transducer_paced_replay';
@@ -371,7 +485,7 @@ export function createListener(browser=globalThis) {
       $('captionState').textContent='확정 전사';$('captionState').dataset.state='final';
       $('captionTarget').textContent=`원음 ${review.index+1}의 확정 결과${review.crossesBoundary?' · 원음 경계를 걸친 구간 포함':''}`;
     }
-    renderPeer(horizon,formatted);
+    renderPeer(horizon,formatted&&formattedPeer);
     const domText=$('hypothesis').textContent;
     if(run&&changed&&domText!==lastDomText){
       observations.push({type:'dom_caption',mode,review_source:reviewing()?review?.index:null,
@@ -405,12 +519,13 @@ export function createListener(browser=globalThis) {
     $('peerStage').textContent=phaseTitle(event);
     $('peerTiming').textContent=event?`발행 +${sec(event.display_published_s??event.published_s)}`:'';
   }
-  async function poll(){
+  async function poll(withAudio=true){
     if(!run)return;const myEpoch=epoch,id=run.id,requestedCursor=cursor;
     try{
       const state=await api(`/api/state?id=${encodeURIComponent(id)}&cursor=${cursor}`);
       if(epoch!==myEpoch||requestedCursor!==cursor)return;
       const received=performance.now()/1000;for(const e of state.events){
+        if(e.type==='caption_display')formattedRun=true;
         if(e.displayed){const t0=state.clock?.t0_monotonic_s;
           const extra=isLive()&&t0&&calibration?received+calibration.offset-t0-e.published_s:null;
           if(extra!=null)lastArrival=extra;
@@ -425,7 +540,7 @@ export function createListener(browser=globalThis) {
       if(!run.terminal&&['blocked','failed'].includes(run.guard))notice('평가가 중단되었습니다. 실행 기록과 제한 상태를 확인하세요.',true);
       renderConditions();renderMetrics();if(run.error)notice(run.error.message||String(run.error),true);
       const key=`${run.sources.length}:${Boolean(run.summary)}:${$('sort').value}`;if(key!==tableKey){tableKey=key;renderTable();}
-      if(run.audio&&!buffer&&!selectionDirty&&(!isMic()||run.terminal))await loadAudio(myEpoch);
+      if(withAudio&&run.audio&&!buffer&&!selectionDirty&&(!isMic()||run.terminal))await loadAudio(myEpoch);
       if(isLive()&&run.terminal&&follow&&!completionNotified){completionNotified=true;notice(isMic()?'입력이 종료되었습니다. 결과를 확인하거나 녹음 재생을 누르세요.':'추론이 종료되었습니다. 확정 전사와 측정값을 확인하세요.');await refreshCatalog();}
       if(mode==='mic')$('play').textContent=run.terminal?'녹음 재생':run.status==='ready'?'마이크 시작':'마이크 입력 중';
     }catch(e){if(epoch===myEpoch){connection(false);notice(e.message,true);}}
@@ -480,6 +595,43 @@ export function createListener(browser=globalThis) {
     if(busy)return;busy=true;updateControls();
     try{await fn(...args);}catch(e){notice(e.message,true);}finally{busy=false;updateControls();}
   };}
+  function showArchive(selection){
+    archiveSelection=selection;
+    $('archiveSelection').hidden=!selection;
+    $('recordPicker').hidden=Boolean(selection);
+    if(selection){
+      $('archiveNames').textContent=[selection.id,selection.other].filter(Boolean).map(id=>{
+        const record=catalog.runs.find(r=>r.id===id);
+        return record?.title||record?.name||id;
+      }).join(' / ');
+    }
+  }
+  function openRepresentatives(id,other){
+    for(const dataset of catalog.datasets){
+      const keyFor=runId=>Object.keys(dataset.recordings).find(key=>dataset.recordings[key].representative.id===runId);
+      const primary=keyFor(id),secondary=other&&keyFor(other);
+      if(!primary||other&&(!secondary||secondary===primary))continue;
+      if(secondary){
+        const before=dataset.recordings[primary].representative,after=dataset.recordings[secondary].representative;
+        if(before.pcm!==after.pcm||before.sources!==after.sources)continue;
+      }
+      showArchive(null);$('recordDataset').value=dataset.id;
+      $('recordResearch').checked ||= Boolean(modelInfo(primary).research||modelInfo(secondary)?.research);
+      for(const field of ['historyRun','historyPeer'])$(field).value='';
+      recordingOptions();
+      $('runSelect').value=primary;
+      recordingOptions();
+      $('peerSelect').value=secondary||'';
+      recordingOptions();
+      return true;
+    }
+    return false;
+  }
+  function changeRecording(){
+    if(curated())clearRun();
+    recordingOptions();
+    updateControls();
+  }
   $('replayTab').onclick=action(()=>changeMode('replay'));
   $('liveTab').onclick=action(async()=>{
     changeMode('live');await refreshCatalog();
@@ -500,14 +652,26 @@ export function createListener(browser=globalThis) {
     const target=event.key==='ArrowRight'?(index+1)%tabs.length:event.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:event.key==='Home'?0:event.key==='End'?tabs.length-1:null;
     if(target===null)return;event.preventDefault();for(const tab of tabs)$(tab).tabIndex=tab===tabs[target]?0:-1;$(tabs[target]).focus();
   };
-  $('runSelect').onchange=recordingOptions;
-  $('captionView').onchange=()=>{lastEventKey='';historyKey=null;renderCaption(Number($('seek').value));};
-  $('recordDataset').onchange=()=>{recordingOptions();updateControls();};
+  $('runSelect').onchange=()=>{$('historyRun').value='';$('historyPeer').value='';changeRecording();};
+  $('captionView').onchange=()=>{lastEventKey='';peerKey='';historyKey=null;renderCaption(nowPosition());};
+  $('recordDataset').onchange=()=>{
+    if(curated()){
+      for(const id of ['runSelect','peerSelect','historyRun','historyPeer'])$(id).value='';
+      $('recordHistory').open=false;
+    }
+    changeRecording();
+  };
+  $('recordResearch').onchange=changeRecording;
+  $('peerSelect').onchange=()=>{if(curated()){$('historyPeer').value='';changeRecording();}};
+  $('historyRun').onchange=changeRecording;
+  $('historyPeer').onchange=changeRecording;
+  $('backToModels').onclick=()=>{showArchive(null);changeRecording();};
+  $('liveResearch').onchange=()=>profileOptions(catalog.active?.profile||$('profileSelect').value);
   $('profileSelect').onchange=action(async()=>{profileChanged();await resetSelection();});
   $('liveDataset').onchange=action(async()=>{profileChanged();await resetSelection();});
   $('sourceSelect').onchange=action(resetSelection);
-  $('loadRun').onclick=action(()=>selectRun($('runSelect').value,$('peerSelect').value));$('play').onclick=action(play);
-  $('joinRun').onclick=action(async()=>{await selectRun($('joinSelect').value);if(run.terminal){const id=run.id;changeMode('replay');await selectRun(id);}});
+  $('loadRun').onclick=action(()=>{const {id,other}=replaySelection();return selectRun(id,other);});$('play').onclick=action(play);
+  $('joinRun').onclick=action(async()=>{await selectRun($('joinSelect').value);if(run.terminal){const id=run.id;changeMode('replay');if(curated())showArchive({id});await selectRun(id);}});
   $('prepare').onclick=action(async()=>{const request={profile:$('profileSelect').value,selection:$('sourceSelect').value};if(mode==='mic')request.microphone={device:$('deviceSelect').value,seconds:Number($('micDuration').value),reference:$('micReference').value};else if($('liveDataset').value)request.dataset=$('liveDataset').value;const r=await api('/api/launch',request);await refreshCatalog();await selectRun(r.id);});
   $('refreshDevices').onclick=action(refreshDevices);
   for(const id of ['deviceSelect','micDuration','micReference'])$(id).onchange=action(resetSelection);
@@ -533,7 +697,10 @@ export function createListener(browser=globalThis) {
     open: action(async (id, other, sourceId) => {
     changeMode('replay');
     if(!id)return;
-    $('recordDataset').value='';recordingOptions();$('runSelect').value=id;recordingOptions();$('peerSelect').value=other||'';
+    if(curated()){
+      if(!openRepresentatives(id,other))showArchive({id,other});
+    }
+    else{$('recordDataset').value='';recordingOptions();$('runSelect').value=id;recordingOptions();$('peerSelect').value=other||'';}
     await selectRun(id,other);
     const index=sourceId?run.sources.findIndex(row=>row.id===sourceId):-1;
     if(index>=0&&reviewing())selectReview(index);

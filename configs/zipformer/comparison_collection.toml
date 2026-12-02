@@ -11,10 +11,74 @@ profiles = [
   "configs/listener_hailo_boundary.toml",
 ]
 
+[recording_models.edge]
+title = "Edge ASR · 최종 버전"
+description = "빠르게 자막을 표시하고, 확정되면 띄어쓰기와 문장부호를 다듬습니다."
+profile = "listener_zipformer_cpu_efficient_blank025"
+
+[recording_models.baseline]
+title = "Zipformer · 최적화 전"
+description = "최적화를 적용하기 전의 자막과 반응 속도를 확인할 수 있습니다."
+profile = "listener_zipformer_b0"
+
+[recording_models.hybrid_live]
+title = "Hybrid · 실시간 인식"
+description = "말하는 동안 인식한 내용을 바로 표시합니다."
+
+[recording_models.hybrid_full]
+title = "Hybrid · 실시간 + 정확도 보정"
+description = "실시간 자막을 먼저 보여 주고, 뒤이어 별도 인식 결과로 교정합니다."
+
+[recording_models.beam]
+title = "Zipformer · 정확도 우선 (Beam 8)"
+description = "여러 인식 후보를 검토해 가장 가능성 높은 문장을 고릅니다."
+profile = "listener_zipformer_b1_c"
+research = true
+
+[recording_models.h0]
+title = "Zipformer · Hailo 가속 (H0)"
+description = "음성 특징을 처리하는 일부 계산을 Hailo에 맡깁니다."
+profile = "listener_zipformer_b4_h0"
+research = true
+
+[recording_models.h4]
+title = "Zipformer · Hailo 확장 가속 (H4)"
+description = "기본 Hailo 가속 구성보다 더 많은 계산을 장치에 맡깁니다."
+research = true
+
+[recording_models.qwen_t]
+title = "Qwen · 속도 우선 (T)"
+description = "짧은 구간으로 나눠 자막을 더 자주 갱신합니다."
+profile = "listener_hailo_continuity"
+research = true
+
+[recording_models.qwen_p8]
+title = "Qwen · 정확도 우선 (P8)"
+description = "앞뒤 문맥을 더 활용해 구간 경계의 오류를 줄이는 구성입니다."
+profile = "listener_hailo_boundary"
+research = true
+
+[recording_models.greedy_control]
+title = "Zipformer · 탐색 설정 대조"
+description = "최종 버전과 탐색 설정의 차이를 확인하는 연구 구성입니다."
+profile = "listener_zipformer_cpu_efficient"
+research = true
+
 [datasets.pilot]
 title = "파일럿 17개"
 manifest = "data/evaluation/zipformer-e0-20261130-01/pilot.jsonl"
 gap_s = 2
+
+[datasets.pilot.listen_models]
+edge = ["Edge ASR V1 · B9 · 1.5GHz", "Edge ASR V1 · B9 예비 · 1.5GHz"]
+baseline = ["Zipformer B0 · CPU Greedy"]
+hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz", "Hybrid LIVE · B9 예비 · 1.5GHz"]
+hybrid_full = ["Hybrid FULL · B9 · 1.5GHz", "Hybrid FULL · B9 예비 · 1.5GHz"]
+beam = ["Zipformer B1-C · CPU Beam 8"]
+h0 = ["Zipformer B4-H0 · CPU + Hailo A3n"]
+h4 = ["Zipformer H4 · CPU + Hailo A3n·FFN1 · 연구"]
+qwen_t = ["Qwen T"]
+qwen_p8 = ["Qwen P8"]
 
 [datasets.pilot.recordings]
 "Edge ASR V1 · B9 예비 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-01/pilot-edge-paced"
@@ -35,6 +99,16 @@ title = "고정 100개 · Zeroth/FLEURS"
 manifest = "data/evaluation/zipformer-e0-20261130-01/fixed100.jsonl"
 gap_s = 2
 
+[datasets.fixed100.listen_models]
+edge = ["Edge ASR V1 · B9 · 1.5GHz"]
+baseline = ["Zipformer B0 · CPU Greedy"]
+hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
+hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
+beam = ["Zipformer B1-C · CPU Beam 8"]
+h0 = ["Zipformer B4-H0 · CPU + Hailo A3n"]
+qwen_t = ["Qwen T · 간격 0초"]
+qwen_p8 = ["Qwen P8 · 간격 0초"]
+
 [datasets.fixed100.recordings]
 "Edge ASR V1 · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/fixed100-edge-paced"
 "Hybrid LIVE · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/fixed100-live-paced"
@@ -49,6 +123,16 @@ gap_s = 2
 title = "서울 자연발화 8개"
 manifest = "data/evaluation/zipformer-e0-20261130-01/seoul8.jsonl"
 gap_s = 2
+
+[datasets.seoul8.listen_models]
+edge = ["Edge ASR V1 · B9 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B6-B 2.4GHz"]
+baseline = ["Zipformer B0 · CPU Greedy"]
+hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
+hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
+beam = ["Zipformer B1-C · CPU Beam 8"]
+h0 = ["Zipformer B4-H0 · CPU + Hailo A3n"]
+qwen_t = ["Qwen T · 간격 0초"]
+qwen_p8 = ["Qwen P8 · 간격 0초"]
 
 [datasets.seoul8.recordings]
 "Edge ASR V1 · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/seoul8-edge-paced"
@@ -67,6 +151,16 @@ title = "연속 낭독 4개"
 manifest = "data/evaluation/zipformer-e0-20261130-01/reading4.jsonl"
 gap_s = 2
 
+[datasets.reading4.listen_models]
+edge = ["Edge ASR V1 · B9 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B6-B 2.4GHz"]
+baseline = ["Zipformer B0 · CPU Greedy"]
+hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
+hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
+beam = ["Zipformer B1-C · CPU Beam 8"]
+h0 = ["Zipformer B4-H0 · CPU + Hailo A3n"]
+qwen_t = ["Qwen T · 간격 0초"]
+qwen_p8 = ["Qwen P8 · 간격 0초"]
+
 [datasets.reading4.recordings]
 "Edge ASR V1 · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/reading4-edge-paced"
 "Hybrid LIVE · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/reading4-live-paced"
@@ -81,8 +175,14 @@ gap_s = 2
 
 [datasets.paired]
 title = "B7 표기·저음량 대조 5개"
+listening_title = "저음량·자연발화 5개"
 manifest = "results/optimization/zipformer-b5-2-20261201-01/inputs/paced.jsonl"
 gap_s = 2
+
+[datasets.paired.listen_models]
+edge = ["Edge ASR V1 · B9 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B7 원본 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B7 후처리 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B8 클럭 대조 · 1.5GHz"]
+hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
+hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
 
 [datasets.paired.recordings]
 "Edge ASR V1 · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/paired-edge-paced"
@@ -107,9 +207,13 @@ gap_s = 2
 
 [datasets.holdout_seoul]
 title = "B8 독립 · 서울 자연발화 13개"
+listening_title = "서울 자연발화 13개 · 독립 자료"
 manifest = "results/optimization/zipformer-b8-20261201-01/inputs/holdout-seoul.jsonl"
 gap_s = 2
 live = false
+
+[datasets.holdout_seoul.listen_models]
+edge = ["CPU Efficient · Greedy 0.25 · 1.5GHz · 운영"]
 
 [datasets.holdout_seoul.recordings]
 "CPU Efficient · Greedy 0.25 · 1.5GHz · 운영" = "results/optimization/zipformer-b8-20261201-01/holdout-seoul-1500000-p0.25-kiwi-paced-validation"
@@ -117,9 +221,13 @@ live = false
 
 [datasets.holdout_cv]
 title = "B8 독립 · Common Voice 36개"
+listening_title = "Common Voice 36개 · 독립 자료"
 manifest = "results/optimization/zipformer-b8-20261201-01/inputs/holdout-cv.jsonl"
 gap_s = 2
 live = false
+
+[datasets.holdout_cv.listen_models]
+edge = ["CPU Efficient · Greedy 0.25 · 1.5GHz · 운영"]
 
 [datasets.holdout_cv.recordings]
 "CPU Efficient · Greedy 0.25 · 1.5GHz · 운영" = "results/optimization/zipformer-b8-20261201-01/holdout-cv-1500000-p0.25-kiwi-paced-validation"
@@ -127,9 +235,13 @@ live = false
 
 [datasets.stress]
 title = "B8 지속 30분 · 12초 무음 뒤 재개"
+listening_title = "30분 지속·재개"
 manifest = "data/evaluation/zipformer-e0-20261130-01/stress.jsonl"
 gap_s = 0
 live = false
+
+[datasets.stress.listen_models]
+edge = ["CPU Efficient · Greedy 0.25 · 1.5GHz · 운영"]
 
 [datasets.stress.recordings]
 "CPU Efficient · Greedy 0.25 · 1.5GHz · 운영" = "results/optimization/zipformer-b8-20261201-01/stress-1500000-p0.25-kiwi-paced-sustained"
@@ -147,9 +259,15 @@ live = false
 
 [datasets.cv24]
 title = "B9 Common Voice 개발 24개"
+listening_title = "Common Voice 24개"
 manifest = "data/evaluation/zipformer-e0-20261130-01/cv24.jsonl"
 gap_s = 2
 live = false
+
+[datasets.cv24.listen_models]
+edge = ["Edge ASR V1 · B9 · 1.5GHz"]
+hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
+hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
 
 [datasets.cv24.recordings]
 "Edge ASR V1 · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/cv24-edge-paced"
@@ -158,9 +276,15 @@ live = false
 
 [datasets.long5]
 title = "B9 연속 입력 약 5분"
+listening_title = "5분 연속 입력"
 manifest = "data/evaluation/zipformer-e0-20261130-01/long5.jsonl"
 gap_s = 0
 live = false
+
+[datasets.long5.listen_models]
+edge = ["Edge ASR V1 · B9 · 1.5GHz"]
+hybrid_live = ["Hybrid LIVE · B9 · 1.5GHz"]
+hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
 
 [datasets.long5.recordings]
 "Edge ASR V1 · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/long5-edge-paced"

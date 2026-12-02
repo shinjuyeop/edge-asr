@@ -123,6 +123,8 @@ class Run:
                 "native_decode_steps": (w.get("partial_scheduler") or {}).get("decode_steps"),
                 "caption_display": w.get("caption_display"),
                 "source_commit": w.get("source_commit"),
+                "started_at": guard.get("started_at_utc"),
+                "quantization": (w.get("model_metadata") or {}).get("quantization"),
                 "cursor": len(self.events),
                 "events": self.events[cursor:],
                 "summary": self.summary,
@@ -219,6 +221,8 @@ class Library:
         self.datasets, self.run_labels = {}, {}
         self.collection_id = collection.name if collection else None
         settings = tomllib.loads(collection.read_text()) if collection else {}
+        self.recording_models = settings.get("recording_models")
+        self.recording_receipts = {}
         self.allow_microphone = settings.get("allow_microphone", True)
         studio = settings.get("studio", {})
         self.studio_path = self.root / studio.get("index", "results/listener/studio-index.json")
@@ -290,10 +294,69 @@ class Library:
         value["can_stop"] = run.id == self.active_id and bool(
             self.process and self.process.poll() is None
         )
+        if self.recording_models is not None and value["terminal"]:
+            indexed = next((row for row in self.studio()["items"] if row["id"] == run_id), {})
+            value["experiment"] = {
+                "stage": indexed.get("stage"),
+                "date": indexed.get("date"),
+                "cpu_max_khz": indexed.get("conditions", {}).get("cpu_max_khz"),
+                "clock_mhz": indexed.get("metrics", {}).get("clock", {}).get("value"),
+            }
+            value["quantization"] = value["quantization"] or indexed.get("quantization")
         return value
 
-    def catalog(self):
-        return {
+    def recording_choices(self, models, recordings, indexed):
+        from edge_asr.viewer.indexer import scope_hash
+
+        def entry(label):
+            path = (self.root / recordings[label]).resolve()
+            run_id = digest_text(str(path))[:16]
+            if run_id not in self.runs or not (path / "jobs.jsonl").is_file():
+                return None
+            row = indexed.get(run_id)
+            if row is None:
+                if run_id not in self.recording_receipts:
+                    worker = read(path / "worker.json", {})
+                    audio, sources = worker.get("audio") or {}, worker.get("sources") or []
+                    self.recording_receipts[run_id] = {
+                        "status": worker.get("status")
+                        if worker.get("telemetry", {}).get("complete")
+                        else None,
+                        "mode": worker.get("input_pacing", "realtime"),
+                        "conditions": {
+                            "pcm": audio.get("sha256"),
+                            "sources": scope_hash(sources) if sources else None,
+                        },
+                    }
+                row = self.recording_receipts[run_id]
+            conditions = row["conditions"]
+            if (
+                row["status"] != "completed"
+                or row["mode"] != "realtime"
+                or row.get("complete_input") is False
+            ):
+                return None
+            if not (conditions.get("pcm") and conditions.get("sources")):
+                return None
+            return {
+                "id": run_id,
+                "title": label,
+                "pcm": conditions["pcm"],
+                "sources": conditions["sources"],
+            }
+
+        choices = {}
+        for model, labels in models.items():
+            representative, *history = labels
+            if record := entry(representative):
+                choices[model] = {
+                    "representative": record,
+                    "history": [other for label in history if (other := entry(label))],
+                }
+        return choices
+
+    def catalog(self, *, include_listening=True):
+        catalog = {
             "active": self.active if self.process and self.process.poll() is None else None,
             "allow_microphone": self.allow_microphone,
             "hailo": self.hailo_status(),
@@ -329,6 +392,16 @@ class Library:
                 for key, p in self.profiles.items()
             ],
         }
+        if include_listening and self.recording_models is not None:
+            indexed = {row["id"]: row for row in self.studio()["items"]}
+            catalog["recording_models"] = self.recording_models
+            for dataset in catalog["datasets"]:
+                value, _ = self.datasets[dataset["id"]]
+                dataset["listening_title"] = value.get("listening_title", value["title"])
+                dataset["recordings"] = self.recording_choices(
+                    value.get("listen_models", {}), value.get("recordings", {}), indexed
+                )
+        return catalog
 
     def samples_for_profile(self, key, profile):
         if key not in self.profile_sources:
