@@ -421,15 +421,29 @@ class Library:
             return self.studio_cache
 
     def hailo_status(self):
-        if not os.access("/dev/hailo0", os.R_OK | os.W_OK):
-            return {"status": "unavailable", "reason": "Hailo 장치에 접근할 수 없습니다."}
-        if self.active and self.profiles[self.active["profile"]].get("zipformer_hailo"):
+        available = os.access("/dev/hailo0", os.R_OK | os.W_OK)
+        if (
+            available
+            and self.active
+            and self.profiles[self.active["profile"]].get("zipformer_hailo")
+        ):
             state = self.runs[self.active["id"]].worker
             if state.get("status") in {"ready", "replaying", "completed", "failed"}:
                 self.hailo_last = {"status": state["status"], "error": state.get("error")}
-        if self.hailo_last and self.hailo_last.get("status") == "failed":
-            error = self.hailo_last.get("error") or {}
-            return {"status": "last_failed", "reason": error.get("message", "최근 A3n 실행 실패")}
+        last = self.hailo_last or {}
+        failure = (
+            (last.get("error") or {}).get("message", "최근 A3n 실행 실패")
+            if last.get("status") == "failed"
+            else None
+        )
+        if not available:
+            return {
+                "status": "unavailable",
+                "reason": "Hailo 장치에 접근할 수 없습니다.",
+                "last_failure": failure,
+            }
+        if failure:
+            return {"status": "last_failed", "reason": failure}
         if self.hailo_last:
             return {"status": "ready", "reason": "최근 A3n 초기화 확인"}
         return {"status": "detected", "reason": "장치 접근 확인 · 추론 상태 미확인"}

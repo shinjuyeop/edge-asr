@@ -355,10 +355,12 @@ export function createListener(browser=globalThis) {
     if([...select.options].some(o=>o.value===selected))select.value=selected;
     const hailo=$('hailoStatus'), hw=catalog?.hailo;
     $('profileDescription').textContent=profileModel(profile?.id)?.description||'';
-    const failure=hw?.reason?.match(/Hailo infer \d+/)?.[0]||hw?.reason;
+    const failed=hw?.last_failure||(hw?.status==='last_failed'?hw.reason:null);
+    const failure=failed?.match(/Hailo infer \d+/)?.[0]||failed;
+    const recent=failure?`Hailo H0 최근 실패 · ${failure}`:'';
     hailo.textContent=hw&&(profile?.requires_hailo||curated()&&$('liveResearch').checked)?
-      (hw.status==='last_failed'?`Hailo H0 최근 실패 · ${failure}`:hw.reason):'';
-    hailo.title=hailo.textContent?hw.reason:'';
+      (hw.status==='last_failed'?recent:[hw.reason,recent].filter(Boolean).join(' ')):'';
+    hailo.title=hailo.textContent?[hw.reason,hw.last_failure].filter(Boolean).join(' '):'';
     hailo.dataset.state=hw?.status||'';
   }
   async function selectRun(id, peerId){
@@ -694,7 +696,7 @@ export function createListener(browser=globalThis) {
     stopAudio();follow=false;epoch++;loadingAudio=false;selectionDirty=true;notice('평가 종료 중입니다.');
     await api('/api/stop',{id:run.id});await refreshCatalog();await poll();notice('평가가 종료되었습니다. 기록은 보존되며 다시 준비할 수 있습니다.');
   });
-  $('replayStyle').onchange=()=>{if(!buffer)return;if(isHybrid(run)||isHybrid(peer))$('replayStyle').value='continuous';const index=Math.max(0,currentSource);stopAudio();if(reviewing())selectReview(index);else{review=null;reviewDone=false;$('play').textContent='재생';$('seek').min=0;$('seek').max=playbackEnd();lastEventKey='';renderCaption(position);updateControls();}};
+  $('replayStyle').onchange=()=>{if(!buffer)return;if(isHybrid(run)||isHybrid(peer))$('replayStyle').value='continuous';const index=Math.max(0,currentSource);stopAudio();if(reviewing())selectReview(index);else{review=null;reviewDone=false;$('play').textContent='재생';$('seek').min=0;$('seek').max=playbackEnd();lastEventKey='';renderCaption(position);updateControls();notice('원래 발행 시간축으로 연속 재생합니다.');}};
   $('nextSource').onclick=action(async()=>{if(!review||review.index+1>=run.sources.length)return;await audioContext().resume();selectReview(review.index+1);playAudio(position);});
   $('rewind').onclick=()=>{if(reviewing()&&review){selectReview(review.index);return;}stopAudio();position=0;lastEventKey='';renderCaption(0);$('play').textContent='재생';};
   $('seek').oninput=()=>{if(mode!=='replay')return;const was=playing;stopAudio();position=Number($('seek').value);reviewDone=false;lastEventKey='';if(was)playAudio(position);else $('play').textContent='재생';$('clockText').textContent=`${clock(Math.min(position,buffer?.duration||0))} / ${clock(buffer?.duration||0)}`;renderCaption(position);drawWave();};

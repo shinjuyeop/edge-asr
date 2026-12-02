@@ -10040,5 +10040,48 @@
     "manifest_sha256": "9f14dc470d81a8f1ab1c4dcfde9a627c4839cede429b7080736ce58853ad3454",
     "clocks_restored_khz": 2400000,
     "governor_restored": "ondemand"
+  },
+  "browser": {
+    "port": 8765,
+    "scenarios": [
+      {
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "models": "public and research",
+        "same_wav_requests": 1,
+        "three_policies": true,
+        "long_final_chars": 1770,
+        "archive_fast_hidden_from_play": true
+      },
+      {
+        "viewport": {
+          "width": 1920,
+          "height": 1080
+        },
+        "models": "public and research",
+        "same_wav_requests": 1,
+        "three_policies": true,
+        "long_final_chars": 1770,
+        "archive_fast_hidden_from_play": true
+      },
+      {
+        "actual_live_run": "/home/deepet/projects/edge-asr/results/optimization/opt3/listen-20261202-130028-7b3fc8",
+        "actual_live_id": "49b95b4813b1439e",
+        "cpu_spacing_profile": "listener_zipformer_realtime_spacing",
+        "completed": true
+      }
+    ],
+    "live": {
+      "partial_count": 9,
+      "final_count": 1,
+      "dropped_chunks": 0,
+      "failed_calls": 0,
+      "drain_timeout": 0,
+      "recovered_files": 16,
+      "manifest_sha256": "a9412c87589256cdff66aabb1d6ae92c4ea576fe65f265a9f46bc0426ea3172b"
+    },
+    "hailo_live": "device_unavailable"
   }
 }

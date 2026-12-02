@@ -45,6 +45,16 @@ def event(job, start, end, published, text, *, kind="final", status="success", t
 
 
 class ListenerTests(unittest.TestCase):
+    def test_hailo_device_availability_keeps_the_last_execution_failure(self):
+        note = "Hailo infer 4"
+        self.library.hailo_last = {"status": "failed", "error": {"message": note}}
+        with patch.object(os, "access", return_value=False):
+            status = self.library.hailo_status()
+            self.assertEqual(status["status"], "unavailable")
+            self.assertEqual(status["last_failure"], note)
+        with patch.object(os, "access", return_value=True):
+            self.assertEqual(self.library.hailo_status(), {"status": "last_failed", "reason": note})
+
     def test_shared_profiles_parse_with_tracked_model_configs_without_local_assets(self):
         root = Path(__file__).resolve().parents[2]
         tracked = set(
