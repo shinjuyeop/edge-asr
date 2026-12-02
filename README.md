@@ -38,6 +38,7 @@ edge-asr/
 ├── experiments/                 초기 실험, Zipformer Hailo 파티션 및 선택 실행
 │   ├── hybrid_b9/              Hybrid ASR와 V1 직접 비교
 │   ├── zipformer_b10a/         ONNX Encoder와 실시간 띄어쓰기 측정
+│   ├── zipformer_b10b/         Encoder 상태 이동, 지속 띄어쓰기, ARM MatMul 진단
 │   ├── zipformer_b5_1/          저음량·첫 토큰 대조 실행과 채점
 │   ├── zipformer_b5_2/          탐색·선행 문맥·환경 잡음 대조
 │   ├── zipformer_b6b/           CPU 런타임·스레드·Encoder 진단

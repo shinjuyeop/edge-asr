@@ -10,7 +10,7 @@ from pathlib import Path
 
 from edge_asr.artifacts import digest, read_jsonl
 from edge_asr.captions.incremental import skeleton
-from edge_asr.captions.sidecar import iter_caption_events
+from edge_asr.captions.sidecar import CaptionSidecar, iter_caption_events
 from edge_asr.metrics import distribution
 from edge_asr.tools.reports.stream_parity import compare
 from edge_asr.viewer.analysis import source_metrics
@@ -153,6 +153,23 @@ def native_trace(path, run):
     return {"sha256": digest(path), "units": "counts, bytes, or milliseconds", "fields": result}
 
 
+def audit_compaction(path):
+    encoder, decoder = CaptionSidecar(), CaptionSidecar()
+    count, encoded_bytes = 0, 0
+    for row in iter_caption_events(path):
+        compact = encoder.encode(row)
+        if decoder.decode(compact) != row:
+            raise ValueError(f"접두부 복원 후 발행 기록이 다릅니다. {path}, {row['job_id']}")
+        count += "prefix_job_id" in compact
+        encoded_bytes += len(json.dumps(compact, ensure_ascii=False).encode()) + 1
+    return {
+        "scope": "host_offline_exact_roundtrip_of_archived_display_events",
+        "full_bytes": path.stat().st_size,
+        "compact_bytes": encoded_bytes,
+        "referenced_rows": count,
+    }
+
+
 def long_arm(run, worker):
     stats = worker["telemetry"]
     samples = worker["replay_resources"]
@@ -248,6 +265,7 @@ def main():
             ],
         },
         "admission": (root / "sustained/admission.txt").read_text().splitlines(),
+        "caption_compaction": audit_compaction(sustained[1] / "captions.jsonl"),
     }
     for policy, run, arm, worker in zip(
         ("s0", "s1"), sustained, result["sustained"]["runs"], sustained_workers, strict=True
