@@ -11,7 +11,7 @@ RP5 CPU 단독으로 한국어 Zipformer 174M INT8 320ms를 운영한다. CPU Ef
 | 30분 28초 실제 1배속 | 4코어 CPU 9.43%, Decode p95 69.79ms, 최고 68.3°C |
 | 30분 지속과 재개 | 열 제한·입력 드롭·실패·확정 유실 0건, 재생 프로세스 RSS 약 843→1,158MiB |
 
-Kiwi 0.25.1과 cong 모델 0.25.0을 확정 자막에 적용한다. 원전사가 즉시 발행되고 비동기 후처리가 200ms 안에 끝나면 표시를 갱신한다. 512자를 넘는 확정, 기한 초과 또는 오류는 원문을 유지한다. B7 대조에서 원본 확정→후처리 발행 p95는 39.8ms였고 최대 RSS가 448MiB 늘었다. [B7 실측](../results/summaries/zipformer-b7-20261201.md)
+Kiwi 0.25.1과 cong 모델 0.25.0으로 최근 80자와 앞 문맥 24자를 사용해 0.5초 정책으로 실시간 띄어쓰기를 적용한다. 원전사는 먼저 발행한다. 비동기 후처리의 기한은 200ms이며 오류 또는 기한 초과 시 원전사를 표시한다. 짧은 확정은 띄어쓰기와 문말 부호를 처리하고, 512자를 넘는 확정은 이미 적용한 띄어쓰기와 최근 문맥을 이어 쓴다. 확정 전용 S0는 비교 및 fallback 프로필로 제공한다. [B7 실측](../results/summaries/zipformer-b7-20261201.md) · [B10-B 장시간 대조](../results/summaries/zipformer-b10b-20261202.md)
 
 ## 비교 구성과 검증
 
@@ -21,13 +21,14 @@ Kiwi 0.25.1과 cong 모델 0.25.0을 확정 자막에 적용한다. 원전사가
 - Qwen T·P8과 Hybrid LIVE·FULL은 시스템 수준 비교에 사용한다. Benchmark Studio에서 측정 조건·시계를 확인하고 같은 원음의 저장 자막을 함께 재생할 수 있다. [Studio 사용법](guides/listener.md) · [실험 색인](../results/summaries/README.md)
 - E0 개발 자료로 후보를 좁힌다. B8의 L4는 보존된 회귀 증거로 사용한다. 모델·탐색 변경의 일반화 평가는 새 독립 자료를 확보한다. [E0 절차](guides/zipformer-e0.md)
 
-## B10-A 그래프와 B7-2 표시
+## B10-A~B10-B
 
 - ONNX 단일 스트림 배치 축 후보는 RP5 고속 파일럿 Decode p95가 67.25→67.01ms로 변했습니다. 부분 native 토큰과 일부 최종 오류가 달라져 운영 Encoder는 V1을 유지합니다. [ONNX 실측](../results/summaries/zipformer-b10a-20261202.md)
-- 실시간 띄어쓰기 0.5초 연구 후보는 표기·저음량 5개에서 원전사와 CER가 같았고, 부분 표시 추가 p95 7.47ms, 4코어 CPU 약 +0.14%p를 기록했습니다. Studio에서 확정 전용 및 원본과 비교할 수 있습니다. [자막 실측](../results/summaries/zipformer-b7-2-20261202.md)
+- 실시간 띄어쓰기는 표기·저음량 5개와 동일한 30분 28초의 지속 입력 대조를 거쳐 운영 표시로 채택했다. S0→S1의 4코어 CPU 점유율은 9.21→9.52%, Decode p95는 68.28→67.81ms였으며 원전사와 CER는 같았다. Studio에서 이전 확정 전용 및 원본과 비교한다. [짧은 자막 실측](../results/summaries/zipformer-b7-2-20261202.md) · [지속 입력 및 캐시 대조](../results/summaries/zipformer-b10b-20261202.md)
+- 단일 스트림 캐시 소유권 이전은 청크당 할당 232건·복사 약 5.25MB를 없앴다. 5분 고속 대조에서 처리 시간은 약 1.1% 줄었고 최대 RSS가 낮아지지 않아 기존 배포 wheel을 운영에 유지한다. [캐시 실측](../results/summaries/zipformer-b10b-20261202.md)
 
 ## 다음 개발 순서
 
-B10-B의 cache 복사·버퍼 개선과 B10-C의 ARM64 INT8 연산 경로를 다음 순서로 검토한다. B11은 대체 실행 엔진 연구로 둔다. 각 단계에서 같은 PCM의 토큰·확정 경계, 실제 1배속 표시 지연, 장문 자원 비용을 V1과 대조한다. [단계별 검증 기준](research/zipformer-hailo.md#b10b11-검증-순서)
+B10-C는 Stack 3~5의 M=2를 중심으로 기존 MLAS INT8 패킹과 작은 활성값에서의 커널 분배를 대조한다. FFN의 SwooshL 경계에는 중간 배열을 줄일 여지가 있어 별도 수치 검증 대상으로 둔다. B11은 대체 실행 엔진 연구로 둔다. 각 단계에서 같은 PCM의 토큰·확정 경계, 실제 1배속 표시 지연, 장문 자원 비용을 V1과 대조한다. [단계별 검증 기준](research/zipformer-hailo.md#b10b11-검증-순서)
 
 이전 Qwen·Zipformer 단계의 당시 판정과 기술 수치는 개별 보고서에 연결되어 있다. [B8 시점 상태 기록](https://github.com/shinjuyeop/edge-asr/blob/zipformer-v1-b8/docs/status.md) · [Qwen 기록](../results/summaries/optimization/README.md)

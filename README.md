@@ -4,7 +4,7 @@ Raspberry Pi 5(RP5)에서 한국어 음성을 받아 부분 자막을 갱신하�
 
 ## V1 운영과 평가
 
-**V1 운영 구성은 CPU Efficient Greedy 0.25 · 2스레드 · ORT 스핀 대기 비활성화 · 1.5GHz 상한**입니다. 확정 자막은 Kiwi로 표기를 개선하고 원전사를 보존합니다. B8 독립 49개에서 CER 7.74%, 30분 28초 실제 1배속에서 CPU 점유율 9.43%, Decode p95 69.79ms, 최고 68.3°C를 기록했습니다. 열 제한·드롭·실패·확정 유실은 0건입니다. [설치](docs/guides/setup.md) · [배포 명령](docs/guides/zipformer.md#b8-운영-실행) · [B8 실측](results/summaries/zipformer-b8-20261201.md)
+**V1 운영 구성은 CPU Efficient Greedy 0.25 · 2스레드 · ORT 스핀 대기 비활성화 · 1.5GHz 상한**입니다. Kiwi가 말하는 동안 최근 자막의 띄어쓰기를 다듬으며 원전사는 즉시 표시하고 보존합니다. B8 독립 49개의 CER는 7.74%였습니다. B10-B의 30분 28초 실제 1배속에서 실시간 띄어쓰기를 켜면 4코어 CPU 점유율은 9.52%, Decode p95는 67.81ms였습니다. 열 제한·드롭·실패·확정 유실은 0건이었습니다. [설치](docs/guides/setup.md) · [배포 명령](docs/guides/zipformer.md#b8-운영-실행) · [B10-B 실측](results/summaries/zipformer-b10b-20261202.md)
 
 **[Benchmark Studio](http://127.0.0.1:8765)**에서 CPU Efficient의 실제 추론과 Qwen·Zipformer·Hailo·Hybrid의 저장 실측을 확인합니다. 성능 비교에서 동일한 PCM의 실행 두 개를 선택하면 원음 한 번에 두 자막을 실제 발행 시각으로 볼 수 있습니다. [실행·색인·청취 방법](docs/guides/listener.md)
 
@@ -28,7 +28,8 @@ edge-asr/
 │   ├── listener_hailo_continuity.toml
 │   ├── listener_zipformer_b0.toml
 │   ├── listener_zipformer_cpu_efficient.toml
-│   └── listener_zipformer_cpu_efficient_blank025.toml
+│   ├── listener_zipformer_cpu_efficient_blank025.toml
+│   └── listener_zipformer_final_spacing.toml
 ├── data/                        로컬 평가 음원·정답
 ├── docs/
 │   ├── guides/                  설치·청취·동기화
@@ -68,4 +69,4 @@ edge-asr/
 
 ## 현재 상태와 다음 작업
 
-V1을 유지합니다. ONNX 배치 축 후보 검증에 이어 Encoder 상태 이동과 ARM64 INT8 연산을 조사합니다. Studio에서 실시간 띄어쓰기의 연구 기록과 확정 전용 V1을 비교할 수 있습니다. CPU B0, Beam 8, Hailo와 Qwen의 원시 기록과 재현 설정은 비교에 사용합니다. [현재 상태](docs/status.md) · [로드맵](docs/research/zipformer-hailo.md) · [실측 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)
+V1 추론을 기준으로 Stack 3~5의 작은 입력 행을 가진 ARM64 INT8 MatMul을 조사합니다. Studio에서 이미 저장된 시연 자료의 실제 발행 시각으로 실시간 띄어쓰기와 확정 전용 표시를 비교할 수 있습니다. CPU B0, Beam 8, Hailo와 Qwen의 원시 기록과 재현 설정은 비교에 사용합니다. [현재 상태](docs/status.md) · [로드맵](docs/research/zipformer-hailo.md) · [실측 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)

@@ -1,0 +1,10 @@
+title = "Edge ASR · 확정 시 띄어쓰기"
+config = "configs/zipformer/cpu-efficient-blank025.toml"
+manifest = "data/evaluation/zipformer-e0-20261130-01/pilot.jsonl"
+vad_model = "models/silero-vad-k2-20261029/silero_vad.onnx"
+cpu_max_khz = 1500000
+
+[replay]
+gap_s = 2
+warmup_max_s = 2.5
+caption_runtime = "runtimes/zipformer-caption-kiwi-0.25/python"

@@ -64,7 +64,7 @@ B5_CPU_MAX_KHZ=1500000 bash experiments/zipformer_b5_1/run.sh guarded \
   --config configs/zipformer/cpu-efficient-blank025.toml --manifest "$manifest" --output "$run" \
   --gap-s 2 --warmup-max-s 2.5 \
   --warmup-manifest data/evaluation/zipformer-e0-20261130-01/pilot.jsonl \
-  --caption-runtime runtimes/zipformer-caption-kiwi-0.25/python
+  --caption-runtime runtimes/zipformer-caption-kiwi-0.25/python +  --caption-partial 0.5 --compact-caption-log
 ```
 
-장시간 검증의 `stress` 명세는 내장 무음을 포함하므로 `--gap-s 0`으로 실행합니다. B0와 두 탐색 정책의 재현 대조는 각각의 모델 설정과 [B8 평가 절차](../../experiments/zipformer_b8/README.md)를 사용합니다.
+확정 전용 S0로 실행할 때는 마지막 두 옵션을 빼거나 [Studio 확정 전용 프로필](../../configs/listener_zipformer_final_spacing.toml)을 선택합니다. 장시간 검증의 `stress` 명세는 내장 무음을 포함하므로 `--gap-s 0`으로 실행합니다. [B10-B 표시·메모리 검증](../../results/summaries/zipformer-b10b-20261202.md) · [B8 평가 절차](../../experiments/zipformer_b8/README.md)
