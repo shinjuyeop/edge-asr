@@ -71,4 +71,4 @@ edge-asr/
 
 ## 현재 상태와 다음 작업
 
-기존 인식 엔진을 기준으로 ARM64 INT8 커널을 실측했습니다. B11은 연속 FFN과 cache 경계에서 다른 실행 엔진의 적용 범위를 검토합니다. Studio에서 Edge ASR V1.1과 INT8 연구 커널을 동일 원음으로 비교하고, B0·Beam 8·Hailo·Qwen의 저장 결과도 확인할 수 있습니다. [현재 상태](docs/status.md) · [로드맵](docs/research/zipformer-hailo.md) · [실측 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)
+기존 인식 엔진을 기준으로 ARM64 INT8 커널을 실측했습니다. B11의 연속 FFN과 상태 유지 스택 대조 결과 운영은 기존 ORT를 유지합니다. 다음 가속 검토 대상은 더 작은 스트리밍 모델과 native 청크가 짧은 모델입니다. Studio에서 Edge ASR V1.1과 INT8 연구 커널을 동일 원음으로 비교하고, B0·Beam 8·Hailo·Qwen의 저장 결과도 확인할 수 있습니다. [B11 실측](results/summaries/zipformer-b11-20261202.md) · [현재 상태](docs/status.md) · [로드맵](docs/research/zipformer-hailo.md) · [실측 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)

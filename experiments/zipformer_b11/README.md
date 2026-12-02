@@ -5,7 +5,7 @@ V1.1에 사용하는 RP5 ORT 1.28.2의 최적화 그래프와 배포 INT8 ONNX�
 - `graphs.py`는 Stack 4의 FFN2·FFN3에서 최대 활성 두 행의 FFN 8개를 뽑습니다. 실제 두 투영과 SwooshL을 한 호출 경계에서 비교합니다. ncnn 변환 검사는 융합 이전의 원래 ONNX를 사용합니다.
 - `stack.cc`는 전체 Encoder에서 같은 청크의 중간 활성과 마스크를 읽습니다. 세 스택은 각각 이전 청크의 자체 cache를 전달합니다. 경계 활성, processed length, 캐시 30개를 전체 Encoder의 값과 비트로 비교합니다. 비교 대상은 ONNX와 미리 할당한 분리 입출력 버퍼, 같은 ORT의 직렬화된 ORT 형식입니다. 타이밍은 중간 경계의 view와 상태 전달을 포함합니다. PMU와 독립 메모리 결과를 얻는 FFN 시험과 범위가 다릅니다.
 - `ffn.cc`는 ORT와 XNNPACK의 W8A8 투영 2개를 비교합니다. XNNPACK 경로는 B10-C의 활성 양자화를 사용하고, signed 행으로 바꾸는 비용과 ORT SwooshL 호출·출력 전달도 잽니다. XNNPACK은 하나의 입력 scale·zero point를 두 행에 전달합니다. 같은 가중치 반복과 실제 FFN 8개 순환을 분리합니다.
-- `run.sh`는 배포 ORT의 SHA-256을 기록합니다. 2스레드, 1.5GHz 상한에서 무계측 반복과 별도 Cortex-A76 PMU를 수집합니다. 모든 팔의 반복에서 워밍업이 동일합니다. 비교 스택의 ORT 파일은 생성한 장비에서 사용합니다.
+- `run.sh`는 배포 ORT의 SHA-256을 기록합니다. 2스레드, 1.5GHz 상한에서 무계측 반복과 별도 Cortex-A76 PMU를 수집합니다. 모든 구성의 반복에서 워밍업이 동일합니다. 비교 스택의 ORT 파일은 생성한 장비에서 사용합니다.
 
 ## ARM 실험 자산 준비
 
@@ -41,3 +41,26 @@ bash experiments/zipformer_b11/run.sh "$assets" "$raw_out" "$perf_usr"
 ```
 
 변환 호환성은 격리한 작업 폴더에서 pnnx 20261020으로 `pnnx original.onnx 'inputshape=[2,1,768]'`를 실행하고 출력 param의 두 양자화 투영을 확인합니다. ncnn 20261020의 `ncnnoptimize original.ncnn.param original.ncnn.bin checked.ncnn.param checked.ncnn.bin 0` 로그에서 로드 오류도 확인합니다. 종료 코드와 별도로 로그 및 생성 그래프를 보존합니다.
+
+## Host 호환성 검사와 보고서
+
+게시자 체크포인트와 배포된 투영의 대응은 CPU PyTorch 환경에서 확인합니다. ExecuTorch 실험에는 별도 경로에 설치한 ExecuTorch 1.4.0, torchao 0.18.0, flatbuffers, tabulate, ruamel.yaml을 사용합니다. 운영 가상환경과 분리합니다. 기존 Python이 공용 라이브러리를 내장한 배포판이면 해당 Python의 LIBDIR을 실험 실행에만 연결합니다.
+
+```bash
+PYTHONPATH=src "$torch_python" -B -m experiments.zipformer_b11.checkpoint \
+  "$checkpoint" "$assets/graphs/ffn-0" "$taps/ffn-0-x.f32"
+PYTHONPATH="src:$et_overlay" "$torch_python" -B -m experiments.zipformer_b11.executorch_probe \
+  "$checkpoint" "$taps" "$new_pte"
+```
+
+Per-channel PT2E는 새 PTE 경로와 함께 `--per-channel`을 지정합니다. Host 호환성 결과에서 내보내기 상태, delegate, fallback, 배포 ORT의 RP5 출력과 같은 활성의 수치 차이를 확인합니다. RP5 지연·자원은 별도 C++ 실측을 사용합니다.
+
+회수 폴더 `archive`에는 RP5 원시 결과와 검증 목록, Host 변환 결과와 가중치·생성 그래프를 둡니다. `role_trace`는 ORT API 호출을 켠 별도 5초 원시 실행의 SHA-256 검증 폴더입니다. 기준의 1·3·5초 고속 반복에는 ORT hook을 사용하지 않습니다.
+
+```bash
+PYTHONPATH=src .venv/bin/python -B -m experiments.zipformer_b11.report "$archive" \
+  --engine-run engines-02 --ort-role-trace "$role_trace" \
+  --live-archive "$studio_archive" \
+  --executorch-result "$archive/host/executorch-tensor.json" \
+  --executorch-result "$archive/host/executorch-channel.json"
+```

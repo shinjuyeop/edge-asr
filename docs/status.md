@@ -30,6 +30,8 @@ Kiwi 0.25.1과 cong 모델 0.25.0으로 최근 80자와 앞 문맥 24자를 사�
 
 ## 다음 개발 순서
 
-B11은 현재 ORT와 대체 실행 엔진을 비교하는 연구 단계다. 먼저 연속 FFN 경계와 상태 유지 stack에서 cache 입출력, 실제 backend 지원과 weight 접근 비용을 확인한다. 후보는 같은 PCM의 토큰·확정 경계, 1배속 표시 지연, 장문 자원을 Edge ASR V1.1과 대조한다. [단계별 검증 기준](research/zipformer-hailo.md#b10b11-검증-순서)
+B11 비교 후에도 Edge ASR V1.1의 ONNX Runtime 1.28.2를 유지한다. 실제 가중치 여덟 개를 교대하면 XNNPACK 투영을 사용한 FFN의 p95가 두 반복 모두 증가했다. Stack 4의 사전 할당은 1,071청크의 출력·상태를 보존했고 5분 입력의 스택 p95를 1.10% 줄였다. 실제 1배속 5분 V1.1은 Decode p95 67.26ms, CPU 8.56%였고 접두부 표시 로그는 같은 이벤트의 전체 행에서 85.8% 줄었다. [B11 실측](../results/summaries/zipformer-b11-20261202.md)
+
+다음 가속 연구에서는 더 작은 한국어 스트리밍 모델과 native 청크가 짧은 모델을 1.5GHz에서 검토한다. 배포 크기 제약에는 축소 ORT와 초기화를 별도로 평가한다. [단계별 근거](research/zipformer-hailo.md#b10b11-검증-순서)
 
 이전 Qwen·Zipformer 단계의 당시 판정과 기술 수치는 개별 보고서에 연결되어 있다. [B8 시점 상태 기록](https://github.com/shinjuyeop/edge-asr/blob/zipformer-v1-b8/docs/status.md) · [Qwen 기록](../results/summaries/optimization/README.md)

@@ -6,6 +6,7 @@ Qwen OPT 연구는 [optimization/](optimization/README.md)에서 확인할 수 �
 
 | 기록 | 내용 |
 | --- | --- |
+| [Edge ASR V1.1과 B11 엔진 비교](zipformer-b11-20261202.md) | 운영 프로필, 실제 FFN 및 상태 유지 Stack 4, 대체 엔진 보류 |
 | [Zipformer B10-C ARM64 INT8 커널](zipformer-b10c-20261202.md) | 실제 활성값·UDOT/SDOT·Swoosh 비교, Encoder cache와 1배속 RP5 검증 |
 | [Zipformer B10-B 캐시·메모리와 실시간 띄어쓰기](zipformer-b10b-20261202.md) | RP5 상태 복사, S0/S1 지속 대조, PSS와 표시 로그, ARM INT8 연산 진단 |
 | [Zipformer B10-A ONNX Encoder](zipformer-b10a-20261202.md) | 실제 ORT 최적화 그래프, 같은 cache의 수치 및 RP5 반복 실측 |
