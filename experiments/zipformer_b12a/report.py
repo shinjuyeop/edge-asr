@@ -282,9 +282,25 @@ def main():
             }
     if args.sustained:
         paths = [args.sustained / f"stress-paced-{ms}-supply" for ms in (100, 80)]
-        result["sustained"] = {
-            str(ms): view(path, gains, None)[1] for ms, path in zip((100, 80), paths, strict=True)
-        }
+        result["sustained"] = {}
+        for ms, path in zip((100, 80), paths, strict=True):
+            worker, stats, raw, _ = view(path, gains, None)
+            guard = read(path / "execution.json")
+            result["sustained"][str(ms)] = {
+                **stats,
+                "before_temperature_c": guard["before"]["temperature_mc"] / 1000,
+                "trace_native": bool(worker["settings"].get("trace_native")),
+                "sources": [
+                    {
+                        "id": row["id"],
+                        "first_text_s": row["first_text_s"],
+                        "final_present": bool(row["hypothesis"]),
+                        "ambiguous": row["ambiguous"],
+                        "score": row["score"],
+                    }
+                    for row in raw["rows"]
+                ],
+            }
         result["sustained"]["parity"] = validate_supply(paths, read(paths[0] / "worker.json"))
     if args.models:
         result["models"] = read(args.models)
