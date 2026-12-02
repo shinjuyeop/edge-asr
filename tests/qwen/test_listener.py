@@ -510,21 +510,24 @@ class ListenerTests(unittest.TestCase):
         self.assertEqual(again.catalog()["runs"][-1]["id"], run_id)
 
     def test_cpu_wav_profile_runs_under_clock_guard_without_hailo(self):
-        self.library.profiles["cpu"] = {
-            "config": "configs/zipformer/cpu-efficient.toml",
-            "manifest": "manifest.jsonl",
-            "vad_model": "vad.onnx",
-            "cpu_max_khz": 1800000,
-            "replay": {"caption_runtime": "kiwi"},
-        }
-        with patch("edge_asr.viewer.runs.subprocess.Popen") as popen:
-            self.library.launch("cpu", "a")
-        command = popen.call_args.args[0]
-        self.assertEqual(command[:2], ["env", "B5_CPU_MAX_KHZ=1800000"])
-        self.assertIn("guarded", command)
-        self.assertIn("2100", command)
-        self.assertIn("--caption-runtime", command)
-        self.assertNotIn("LD_PRELOAD", " ".join(command))
+        for config in ("cpu-efficient.toml", "b12a-native-160-int8.toml"):
+            with self.subTest(config=config):
+                self.library.profiles["cpu"] = {
+                    "config": f"configs/zipformer/{config}",
+                    "manifest": "manifest.jsonl",
+                    "vad_model": "vad.onnx",
+                    "cpu_max_khz": 1800000,
+                    "replay": {"caption_runtime": "kiwi"},
+                }
+                with patch("edge_asr.viewer.runs.subprocess.Popen") as popen:
+                    popen.return_value.poll.return_value = 0
+                    self.library.launch("cpu", "a")
+                command = popen.call_args.args[0]
+                self.assertEqual(command[:2], ["env", "B5_CPU_MAX_KHZ=1800000"])
+                self.assertIn("guarded", command)
+                self.assertIn("2100", command)
+                self.assertIn("--caption-runtime", command)
+                self.assertNotIn("LD_PRELOAD", " ".join(command))
 
     def test_curated_picker_keeps_an_explicit_representative_and_separate_history(self):
         for name, worker in (

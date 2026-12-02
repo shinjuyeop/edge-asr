@@ -540,13 +540,12 @@ class Library:
                     or microphone is not None
                     or profile["config"]
                     not in {
+                        "configs/zipformer/b12a-native-160-int8.toml",
                         "configs/zipformer/cpu-efficient.toml",
                         "configs/zipformer/cpu-efficient-blank025.toml",
                     }
                 ):
-                    raise ValueError(
-                        "CPU 상한은 지원하는 Zipformer CPU Efficient WAV에만 적용합니다."
-                    )
+                    raise ValueError("CPU 상한은 지원하는 Zipformer CPU WAV에만 적용합니다.")
                 gap_s = None
                 if dataset is None:
                     samples, _ = load_manifest(self.root / profile["manifest"], self.root)
