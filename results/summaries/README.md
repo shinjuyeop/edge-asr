@@ -6,6 +6,7 @@ Qwen OPT 연구는 [optimization/](optimization/README.md)에서 확인할 수 �
 
 | 기록 | 내용 |
 | --- | --- |
+| [Zipformer B10-C ARM64 INT8 커널](zipformer-b10c-20261202.md) | 실제 활성값·UDOT/SDOT·Swoosh 비교, Encoder cache와 1배속 RP5 검증 |
 | [Zipformer B10-B 캐시·메모리와 실시간 띄어쓰기](zipformer-b10b-20261202.md) | RP5 상태 복사, S0/S1 지속 대조, PSS와 표시 로그, ARM INT8 연산 진단 |
 | [Zipformer B10-A ONNX Encoder](zipformer-b10a-20261202.md) | 실제 ORT 최적화 그래프, 같은 cache의 수치 및 RP5 반복 실측 |
 | [Zipformer B7-2 실시간 띄어쓰기](zipformer-b7-2-20261202.md) | 저장 기록 기반 정책 선별과 RP5 실제 자막 비용, Studio |

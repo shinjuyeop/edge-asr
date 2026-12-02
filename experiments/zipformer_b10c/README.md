@@ -12,3 +12,32 @@
 `encoder.py`는 실제 trace에서 한 가지 차원으로 관측된 노드와, 독립 검증한 네 가지 M/N/K를 대조한다. 스칼라 scale, INT8 weight zero point 0, 상수 bias가 일치하는 노드만 교체한다. shape나 가중치 이외의 조건이 지켜지지 않으면 그대로 ORT 연산자를 유지한다. 교체한 노드에 다른 활성 shape 또는 유한 범위를 벗어난 입력이 도착하면 같은 ORT의 DynamicQuantizeMatMul을 호출한다.
 
 `run-encoder.sh`의 `screen`은 116개 cache와 Encoder 출력 및 L0 음향 좌표·토큰을 먼저 대조한다. 그다음 1·3·5초의 반복 고속 실행을 수집한다. `studio`는 같은 표기·저음량 자료로 S1과 접두부 로그를 고정한 1배속 대조를 만든다. `run-pmu.sh`의 24초 V1 실행은 별도 계측이며 순수 Encoder·자막 표시 지연과 직접 비교하지 않는다.
+
+## 재현 명령
+
+Host에서 `ort_headers`는 API 28 헤더 디렉터리, `saved_encoder`는 RP5에서 저장한 V1 최적화 그래프, `arm_assets`는 새 빌드 경로다. `onnx_python`은 ONNX를 설치한 기존 진단 환경을 사용한다.
+
+```bash
+exp=experiments/zipformer_b10c
+b10b=results/summaries/zipformer-b10b-20261202.json
+PYTHONPATH=src "$onnx_python" -m experiments.zipformer_b10c.graphs "$saved_encoder" "$b10b" "$arm_assets/graphs"
+PYTHONPATH=src "$onnx_python" -m experiments.zipformer_b10c.encoder "$saved_encoder" "$b10b" "$arm_assets/encoder"
+flags=(-std=c++17 -O3 -mcpu=cortex-a76 -ffp-contract=off -I"$ort_headers")
+aarch64-linux-gnu-g++ "${flags[@]}" "$exp/capture.cc" -ldl -o "$arm_assets/capture-arm"
+aarch64-linux-gnu-g++ "${flags[@]}" "$exp/bench.cc" "$exp/kernels.cc" -ldl -o "$arm_assets/bench-arm"
+aarch64-linux-gnu-g++ "${flags[@]}" -isystem /usr/include/eigen3 -fPIC -shared -fvisibility=hidden \
+  "$exp"/{ops,kernels,swoosh,preload}.cc -ldl -o "$arm_assets/libb10c-arm.so"
+```
+
+RP5의 독립/통합 자산은 별도 경로로 보낸다. 독립 경로에는 `graphs/`, 통합 경로에는 생성한 `encoder-b10c.int8.onnx`와 `candidate.json`을 둔다. 각 경로에서 실행 파일·라이브러리·모델의 상대 경로별 SHA-256을 `SHA256SUMS`로 작성한다. 아래의 `out_*`은 서로 다른 새 결과 경로다.
+
+```bash
+B10_OUT="$out_ops" bash "$exp/run-screen.sh" "$operator_assets"
+B10_OUT="$out_encoder" bash "$exp/run-encoder.sh" "$encoder_assets" "$out_ops" screen
+B10_OUT="$out_replay" bash "$exp/run-encoder.sh" "$encoder_assets" "$out_ops" replay
+B10_OUT="$out_pmu" bash "$exp/run-pmu.sh" "$perf_usr"
+B10_OUT="$out_pmu_q2" bash "$exp/run-pmu.sh" "$perf_usr" "$out_encoder/q2.toml" \
+  "$encoder_assets/libb10c-arm.so"
+```
+
+PSS는 B10-B의 `sample_pss.py`로 별도 프로세스에서 읽는다. 각 `paired-paced-*` 실행의 워커 PID와 실제 입력 시계를 대응한다. 원시 기록 회수 뒤 각 결과의 SHA-256을 대조하고, 당시 표준 경로에서 `PYTHONPATH=src .venv/bin/python -m experiments.zipformer_b10c.report results/optimization`으로 구조화된 자료를 다시 만든다.
