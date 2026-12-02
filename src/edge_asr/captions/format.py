@@ -108,6 +108,7 @@ class CaptionFormatter:
         self.partial_queue_wait = []
         self.wake = threading.Event()
         self.closing = threading.Event()
+        self.drained = threading.Event()
         self.discard = threading.Event()
         self.thread = None
         self.metadata = {
@@ -203,6 +204,8 @@ class CaptionFormatter:
                         self._format(formatter, row, log, spacer, epoch)
         except OSError:
             self.counts["log_error"] += 1
+        finally:
+            self.drained.set()
 
     def _format(self, formatter, row, log, spacer, epoch):
         is_partial = row["kind"] == "partial"
@@ -263,11 +266,10 @@ class CaptionFormatter:
     def finish(self):
         self.closing.set()
         self.wake.set()
-        if self.thread is not None:
-            self.thread.join(MAX_DELAY_S + 0.05)
-            if self.thread.is_alive():
-                self.discard.set()
-                self.counts["drain_timeout"] += 1
+        if self.thread is not None and not self.drained.wait(MAX_DELAY_S + 0.05):
+            self.discard.set()
+            self.wake.set()
+            self.counts["drain_timeout"] += 1
         report = {
             **self.metadata,
             "counts": dict(self.counts),
