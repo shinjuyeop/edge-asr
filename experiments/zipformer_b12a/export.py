@@ -158,9 +158,13 @@ def main():
     model.load_state_dict(checkpoint["model"], strict=True)
     model.eval()
     recipe.convert_scaled_to_non_scaled(model, inplace=True)
-    encoder = recipe.OnnxEncoder(model.encoder, model.encoder_embed, model.joiner.encoder_proj)
-    decoder = recipe.OnnxDecoder(model.decoder, model.joiner.decoder_proj)
-    joiner = recipe.OnnxJoiner(model.joiner.output_linear)
+    # The exporter restores the wrapper's previous mode recursively. Start in eval mode
+    # so the eager and traced checks after export keep the same inference behavior.
+    encoder = recipe.OnnxEncoder(
+        model.encoder, model.encoder_embed, model.joiner.encoder_proj
+    ).eval()
+    decoder = recipe.OnnxDecoder(model.decoder, model.joiner.decoder_proj).eval()
+    joiner = recipe.OnnxJoiner(model.joiner.output_linear).eval()
     args.output.mkdir(parents=True, exist_ok=False)
     paths = {}
     with torch.no_grad():

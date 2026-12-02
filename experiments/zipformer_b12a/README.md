@@ -13,3 +13,35 @@ RP5에서 새 출력 폴더를 지정하고 다른 추론과 겹치지 않게 �
 B12_OUT="$new_results" bash experiments/zipformer_b12a/run.sh paced paired 100 baseline
 B12_OUT="$new_results" bash experiments/zipformer_b12a/run.sh paced paired 40 experiment
 ```
+
+## 모델 규격과 재수출
+
+고정 체크포인트를 CPU PyTorch에서 strict로 읽습니다. 모델 정보는 널리 공개된 설정과 실제 체크포인트·배포 ONNX 텐서의 모양을 대조한 값입니다. [174M 명세](model-174m.json) · [게시자 릴리스](https://huggingface.co/kangkyu/icefall-asr-ko-streaming-zipformer-174m/tree/f0e73b1653c3ea75898c6d949dd71c690c9121da)
+
+위치가 다른 작업 폴더의 icefall을 사용합니다. PyTorch 2.13.0+cu130에 연결한 k2와 ONNX Runtime 1.32.0의 양자화 도구는 개발 PC 전용입니다. 보드에서는 기존 sherpa-onnx 2.0.1의 내장 ORT 1.28.2로 실행합니다. 설치한 wheel과 버전은 Host 원시 기록에 저장합니다. [고정 icefall exporter](https://github.com/k2-fsa/icefall/blob/380850824ac01049cedcc6cd667fdbc6fd372496/egs/librispeech/ASR/zipformer/export-onnx-streaming.py) · [k2 wheel](https://k2-fsa.github.io/k2/installation/from_wheels.html)
+
+```bash
+PYTHONPATH="src:$export_deps" CUDA_VISIBLE_DEVICES='' "$torch_python" -B \
+  -m experiments.zipformer_b12a.export "$icefall" experiments/zipformer_b12a/model-174m.json \
+  "$checkpoint" "$tokens" "$b10c_rp5/features/natural.f32" "$export320" --chunk 16
+```
+
+320ms의 재수출·상태·출력 검사를 먼저 완료합니다. 같은 절차의 `--chunk 8`은 160ms를 생성합니다. 대조 도구는 실제 Fbank 창에서 PyTorch trace와 FP32 ONNX의 자체 cache를 매 호출 전달하고 feature hop, processed length, 출력 프레임을 확인합니다. 배포 FP32 입력·출력과 맞닿는 ONNX INT8은 Encoder·Joiner의 MatMul, Predictor의 MatMul·Gather만 원래 방식으로 양자화합니다.
+
+```bash
+PYTHONPATH=src "$onnx_python" -B -m experiments.zipformer_b12a.models \
+  "$deployed320" "$export320" "$export160"
+```
+
+체크포인트 left context 128은 50Hz의 128프레임입니다. 각 stack의 장치 상태는 자기 다운샘플링 비율에 맞춰 과거 2.56초를 유지합니다. 174M 스택 비율 8에 대해 4프레임 청크는 나누어떨어지지 않으므로 80ms의 export를 거부합니다.
+
+RP5의 native 실험 구성은 `models/zipformer-b12a-20261202-01/export-320/`과 `export-160/`을 참조합니다. 기존 배포 자산 옆에 별도 배치하고 SHA-256 대조 뒤 연구 설정을 실행합니다.
+
+```bash
+B12_OUT="$new_results" B12_CONFIG=configs/zipformer/b12a-native-160-int8.toml \
+  bash experiments/zipformer_b12a/run.sh fast smoke 100 n160
+B12_OUT="$new_results" B12_TRACE=ort bash experiments/zipformer_b12a/run.sh \
+  profile long1 20 roles 5
+```
+
+고속 프로파일에서 feed는 PCM view와 Fbank 공급, role은 별도 ORT API 계측입니다. 실제 자막 지연은 동일 PCM의 1배속 기록으로 검산합니다.
