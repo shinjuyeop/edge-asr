@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections import Counter
 from itertools import zip_longest
 from pathlib import Path
 
@@ -41,9 +42,31 @@ def normalize_events(path, ignored_fields):
     return ({k: v for k, v in row.items() if k not in ignored_fields} for row in iter_jsonl(path))
 
 
-def validate_supply(paths, worker):
+def native_coordinates(path):
+    reasons = Counter()
+    max_grid_error_s = 0.0
+    unordered = 0
+    max_trace_end = 0
+    for row in iter_jsonl(path):
+        reasons[row["reason"]] += 1
+        timestamps = row["timestamps"]
+        for value in (row["start_time"], *timestamps):
+            max_grid_error_s = max(max_grid_error_s, abs(value - 0.04 * round(value / 0.04)))
+        unordered += any(b < a for a, b in zip(timestamps, timestamps[1:]))
+        max_trace_end = max(max_trace_end, row["end_frame"])
+    return {
+        "sha256": digest(path),
+        "reason_counts": reasons,
+        "timestamp_grid_s": 0.04,
+        "max_timestamp_grid_error_s": max_grid_error_s,
+        "events_with_decreasing_token_timestamps": unordered,
+        "last_pcm_bucket_end_frame": max_trace_end,
+    }
+
+
+def validate_supply(paths, worker, *, pacing="realtime"):
     excluded = {"start_frame", "end_frame"}
-    raw = stream_parity.compare(paths, pacing_modes=("realtime", "realtime"))
+    raw = stream_parity.compare(paths, pacing_modes=(pacing, pacing))
     comparable = (
         "pacing_modes",
         "audio",
@@ -56,10 +79,13 @@ def validate_supply(paths, worker):
     )
     if not all(raw["checks"][name] for name in comparable):
         raise ValueError(f"Unmatched supply comparison: {paths}")
-    native = (normalize_events(path / "native-tokens.jsonl", excluded) for path in paths)
+    traces = [path / "native-tokens.jsonl" for path in paths]
+    if not all(path.is_file() for path in traces):
+        return {**raw, "same_native_token_events_ignoring_pcm_bucket_bounds": None}
+    native = (normalize_events(path, excluded) for path in traces)
     deltas = [
         (b["end_frame"] - a["end_frame"]) / worker["audio"]["sample_rate_hz"]
-        for a, b in zip_longest(*(iter_jsonl(p / "native-tokens.jsonl") for p in paths))
+        for a, b in zip_longest(*(iter_jsonl(p) for p in traces))
         if a and b and a["reason"] == b["reason"] and a["segment_id"] == b["segment_id"]
     ]
     return {
@@ -181,6 +207,7 @@ def shorter(root, gains, annotation):
             word_pairs[path.name] = worker, words
         rows[path.name] = {
             **row,
+            "native_coordinates": native_coordinates(path / "native-tokens.jsonl"),
             "quality": [
                 {k: r[k] for k in ("id", "score", "ambiguous")}
                 for r in summarize(path, gains, worker=worker)["rows"]
@@ -205,6 +232,7 @@ def main():
     parser.add_argument("--sustained", type=Path)
     parser.add_argument("--plain-profile-archive", type=Path)
     parser.add_argument("--models", type=Path)
+    parser.add_argument("--decoder-check", type=Path)
     args = parser.parse_args()
     gains = {r["id"]: r["gain_db"] for r in read_jsonl(E0 / "low-volume.jsonl")}
     annotation = E0 / "natural-extra.jsonl"
@@ -242,6 +270,16 @@ def main():
     }
     if args.native:
         result["native"] = shorter(args.native, gains, annotation)
+    if args.native and args.plain_profile_archive:
+        result["feed80_regression"] = {}
+        for suite in ("smoke", "endpoint"):
+            control = args.native / f"{suite}-fast-100-stock"
+            feed80 = args.plain_profile_archive / f"{suite}-fast-80-feed80"
+            worker, stats, _, _ = view(feed80, gains, None)
+            result["feed80_regression"][suite] = {
+                **stats,
+                "parity": validate_supply((control, feed80), worker, pacing="unpaced"),
+            }
     if args.sustained:
         paths = [args.sustained / f"stress-paced-{ms}-supply" for ms in (100, 80)]
         result["sustained"] = {
@@ -250,6 +288,8 @@ def main():
         result["sustained"]["parity"] = validate_supply(paths, read(paths[0] / "worker.json"))
     if args.models:
         result["models"] = read(args.models)
+    if args.decoder_check:
+        result["predictor_embedding"] = read(args.decoder_check)
     print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
 
 

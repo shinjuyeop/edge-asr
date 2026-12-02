@@ -46,4 +46,4 @@ B12_OUT="$new_results" B12_TRACE=ort bash experiments/zipformer_b12a/run.sh \
 
 고속 프로파일에서 feed는 PCM view와 Fbank 공급, role은 별도 ORT API 계측입니다. 실제 자막 지연은 동일 PCM의 1배속 기록으로 검산합니다.
 
-같은 30분 지속·재개 PCM에 대한 V1.1 100ms와 80ms 공급 대조는 `B12_OUT="$new_results" bash experiments/zipformer_b12a/eval-sustained.sh`로 실행합니다. worker의 PSS와 코어별 시스템 CPU tick을 외부에서 10초마다 표본화합니다. 코어 tick은 전체 시스템 사용량이며 추론 프로세스에만 귀속되는 수치는 별도로 기록합니다.
+같은 30분 지속·재개 PCM에 대한 V1.1 100ms와 80ms 공급 대조는 `B12_OUT="$new_results" bash experiments/zipformer_b12a/eval-sustained.sh`로 실행합니다. 실제 운영과 같은 압축 자막 기록을 사용하고 진단용 전체 토큰열 trace는 끕니다. worker의 PSS와 코어별 시스템 CPU tick을 외부에서 10초마다 표본화합니다. 코어 tick은 전체 시스템 사용량이며 추론 프로세스에만 귀속되는 수치는 별도로 기록합니다.

@@ -35,8 +35,9 @@ case "$kind" in
     fi
     ;;
   fast|paced)
-    cmd+=(replay-asr "${common[@]}" --trace-native
+    cmd+=(replay-asr "${common[@]}"
       --warmup-manifest "$e0/pilot.jsonl" --warmup-max-s 2.5)
+    if [[ ${B12_TRACE_NATIVE:-1} == 1 ]]; then cmd+=(--trace-native); fi
     if [[ $kind == fast ]]; then
       cmd+=(--fast)
     else

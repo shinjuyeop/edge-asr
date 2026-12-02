@@ -27,7 +27,7 @@ for period in 100 80; do
     "$out" "$out.pss.jsonl" --system-cpu 8>&- &
   sampler=$!
   rc=0
-  bash experiments/zipformer_b12a/run.sh paced stress "$period" supply || rc=$?
+  B12_TRACE_NATIVE=0 bash experiments/zipformer_b12a/run.sh paced stress "$period" supply || rc=$?
   if ((rc)); then
     kill "$sampler" 2>/dev/null || true
     wait "$sampler" 2>/dev/null || true
