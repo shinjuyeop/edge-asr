@@ -47,6 +47,7 @@ edge-asr/
 │   ├── zipformer_b12a/         PCM 공급과 native 청크 재수출 검증
 │   ├── zipformer_b12b/         냉각·클럭 대조와 소형 스트리밍 모델 검증
 │   ├── zipformer_b12c/         320ms INT4·Static INT8 변환과 실제 FFN 대조
+│   ├── zipformer_b13/          한국어 화자 분리, GPU 학습과 RP5 스트리밍 검증
 │   ├── zipformer_b5_1/          저음량·첫 토큰 대조 실행과 채점
 │   ├── zipformer_b5_2/          탐색·선행 문맥·환경 잡음 대조
 │   ├── zipformer_b6b/           CPU 런타임·스레드·Encoder 진단
