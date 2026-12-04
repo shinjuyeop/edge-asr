@@ -2,6 +2,7 @@
 allow_microphone = false
 warmup_manifest = "data/evaluation/zipformer-e0-20261130-01/pilot.jsonl"
 profiles = [
+  "configs/listener_zipformer_b14.toml",
   "configs/listener_zipformer_cpu_efficient_blank025.toml",
   "configs/listener_zipformer_b12a_feed80.toml",
   "configs/listener_zipformer_b12a_native160.toml",
@@ -15,10 +16,17 @@ profiles = [
   "configs/listener_hailo_boundary.toml",
 ]
 
+[recording_models.edge_v12]
+title = "Edge ASR V1.2"
+description = "원래 인식 모델을 사용하면서 자막과 띄어쓰기를 더 자주 갱신합니다."
+profile = "listener_zipformer_b14"
+preferred = true
+
 [recording_models.edge]
 title = "Edge ASR V1.1"
 description = "말하는 동안 띄어쓰기를 다듬고, 확정할 때 짧은 자막에 문장부호를 붙입니다."
 profile = "listener_zipformer_cpu_efficient_blank025"
+live_research = true
 
 [recording_models.edge_spacing]
 title = "Edge ASR · 전체 표시 기록"
@@ -243,7 +251,8 @@ manifest = "results/optimization/zipformer-b5-2-20261201-01/inputs/paced.jsonl"
 gap_s = 2
 
 [datasets.paired.listen_models]
-edge = ["Edge ASR V1.1 · 새 냉각 1.5GHz", "Edge ASR V1.1 · 새 냉각 2.4GHz", "Edge ASR V1.1 · 재학습 당일 기준", "Edge ASR V1.1 · 양자화 당일 기준", "Edge ASR V1.1 · 공급 주기 당일 기준 A", "Edge ASR V1.1 · 공급 주기 당일 기준 B", "Edge ASR V1.1 · 160ms 당일 기준", "Edge ASR V1 · B10-C 당일 기준", "Edge ASR V1.1 · B11 · 띄어쓰기 비교"]
+edge_v12 = ["Edge ASR V1.2 · 띄어쓰기 비교"]
+edge = ["Edge ASR V1.1 · B14 당일 기준", "Edge ASR V1.1 · 새 냉각 1.5GHz", "Edge ASR V1.1 · 새 냉각 2.4GHz", "Edge ASR V1.1 · 재학습 당일 기준", "Edge ASR V1.1 · 양자화 당일 기준", "Edge ASR V1.1 · 공급 주기 당일 기준 A", "Edge ASR V1.1 · 공급 주기 당일 기준 B", "Edge ASR V1.1 · 160ms 당일 기준", "Edge ASR V1 · B10-C 당일 기준", "Edge ASR V1.1 · B11 · 띄어쓰기 비교"]
 int4 = ["Zipformer · INT4 경량화 · 1배속"]
 retrained = ["Zipformer · 한국어 재학습 · T2 48스텝 · 320ms INT8"]
 feed80 = ["Zipformer · 80ms 공급 A", "Zipformer · 80ms 공급 B"]
@@ -258,6 +267,8 @@ hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
 kernel_q2 = ["Zipformer Q2 · B10-C · 1배속"]
 
 [datasets.paired.recordings]
+"Edge ASR V1.2 · 띄어쓰기 비교" = "results/optimization/zipformer-b14-20261204-01/integrated-paired/paired-paced-80-integrated"
+"Edge ASR V1.1 · B14 당일 기준" = "results/optimization/zipformer-b14-20261204-01/paired-main/paired-paced-100-stock"
 "Edge ASR V1.1 · 재학습 당일 기준" = "results/optimization/zipformer-b13-20261204-01/paired/paired-paced-100-stock"
 "Zipformer · 한국어 재학습 · T2 48스텝 · 320ms INT8" = "results/optimization/zipformer-b13-20261204-01/paired/paired-paced-100-t2-320-int8"
 "Edge ASR V1.1 · 양자화 당일 기준" = "results/optimization/zipformer-b12c-20261204-01/paired/paired-paced-100-stock"
@@ -334,10 +345,14 @@ gap_s = 0
 live = false
 
 [datasets.stress.listen_models]
+edge_v12 = ["Edge ASR V1.2 · 30분 지속"]
+edge = ["Edge ASR V1.1 · B14 당일 지속 기준"]
 edge_spacing = ["Edge ASR V1 · B10-B · 실시간 띄어쓰기"]
 edge_final = ["Edge ASR V1 · B10-B · 확정 시 띄어쓰기", "CPU Efficient · Greedy 0.25 · 1.5GHz · 운영"]
 
 [datasets.stress.recordings]
+"Edge ASR V1.2 · 30분 지속" = "results/optimization/zipformer-b14-20261204-01/integrated-stress/stress-paced-80-integrated"
+"Edge ASR V1.1 · B14 당일 지속 기준" = "results/optimization/zipformer-b14-20261204-01/baseline/stress-paced-100-stock"
 "Edge ASR V1 · B10-B · 실시간 띄어쓰기" = "results/optimization/zipformer-b10b-20261202-01/stress-paced-s1"
 "Edge ASR V1 · B10-B · 확정 시 띄어쓰기" = "results/optimization/zipformer-b10b-20261202-01/stress-paced-s0"
 "CPU Efficient · Greedy 0.25 · 1.5GHz · 운영" = "results/optimization/zipformer-b8-20261201-01/stress-1500000-p0.25-kiwi-paced-sustained"
@@ -402,6 +417,23 @@ pilot = "data/evaluation/longform-20261117-01/natural.jsonl"
 seoul8 = "data/evaluation/longform-20261117-01/natural.jsonl"
 paired = "data/evaluation/zipformer-e0-20261130-01/natural-extra.jsonl"
 holdout_seoul = "data/evaluation/zipformer-e0-20261130-01/holdout-fixed.jsonl"
+
+[studio.summaries.zipformer-b14]
+stage = "B14"
+title = "실시간 표시·조회·기록 최적화와 30분 대조"
+report = "results/summaries/zipformer-b14-20261204.md"
+
+[studio.runs."results/optimization/zipformer-b14-20261204-01/paired-main/paired-paced-100-stock"]
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b14-20261204-01/integrated-paired/paired-paced-80-integrated"]
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b14-20261204-01/baseline/stress-paced-100-stock"]
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b14-20261204-01/integrated-stress/stress-paced-80-integrated"]
+cpu_max_khz = 1500000
 
 [studio.runs."results/optimization/zipformer-b11-20261202-01/pilot-paced-v11"]
 cpu_max_khz = 1500000

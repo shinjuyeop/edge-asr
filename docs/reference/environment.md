@@ -4,7 +4,7 @@
 
 ## 2026-12-04 팬 케이스와 CPU 단독 구성
 
-RP5의 외부 PCIe는 TS256GMTE110S NVMe SSD에 사용한다. ext4 루트 장치는 `/dev/nvme0n1p2`다. Hailo-8L은 제거됐으며 기본 청취 서버는 CPU 라이브와 이전 저장 결과를 제공한다. 보드 원래 설정은 2.4GHz 상한·ondemand이고 V1.1 라이브와 기본 평가는 실행 동안 1.5GHz 상한을 사용한다. 팬 RPM, NVMe 건강 상태와 새 케이스의 성능 범위는 B12-B에 기록했다. [장비 확인과 클럭 실측](../../results/summaries/zipformer-b12b-20261204.md)
+RP5의 외부 PCIe는 TS256GMTE110S NVMe SSD에 사용한다. ext4 루트 장치는 `/dev/nvme0n1p2`다. Hailo-8L은 제거됐으며 기본 청취 서버는 CPU 라이브와 이전 저장 결과를 제공한다. 보드 원래 설정은 2.4GHz 상한·ondemand이고 V1.2 라이브와 기본 평가는 실행 동안 1.5GHz 상한을 사용한다. 팬 RPM, NVMe 건강 상태와 새 케이스의 성능 범위는 B12-B에 기록했다. [장비 확인과 클럭 실측](../../results/summaries/zipformer-b12b-20261204.md)
 
 ## 2026-11-20 AI Kit 장착 후 확인
 

@@ -54,7 +54,7 @@ B5-2의 CPU Greedy `blank_penalty=0.25`는 [원래 ORT 설정](../../experiments
 
 ## B8 운영 실행
 
-현재 배포는 **Edge ASR V1.1**입니다. 아래의 동일한 ASR과 표시 설정은 [V1.1 운영 프로필](../../configs/listener_zipformer_cpu_efficient_blank025.toml) 하나로 [8765 Studio](listener.md)에서 실행할 수 있습니다.
+현재 배포는 **Edge ASR V1.2**입니다. 아래의 ASR과 표시 설정은 [V1.2 운영 프로필](../../configs/listener_zipformer_b14.toml)로 [8765 Studio](listener.md)에서 실행합니다.
 
 CPU Efficient Greedy 0.25와 1.5GHz 상한으로 WAV를 실제 1배속 처리합니다. `manifest`에는 음원과 순서가 있는 JSONL을, `run`에는 새 결과 경로를 지정합니다. 후처리 런타임은 별도 경로에 준비합니다. 클럭 가드는 종료 시 실행 전 상한과 governor를 복원합니다. [Kiwi 런타임 준비](../../experiments/zipformer_b7/README.md) · [B8 CPU 설정·상한](../../configs/zipformer/b8-validation.toml) · [청취 메뉴](listener.md)
 
@@ -67,7 +67,8 @@ B5_CPU_MAX_KHZ=1500000 bash experiments/zipformer_b5_1/run.sh guarded \
   --gap-s 2 --warmup-max-s 2.5 \
   --warmup-manifest data/evaluation/zipformer-e0-20261130-01/pilot.jsonl \
   --caption-runtime runtimes/zipformer-caption-kiwi-0.25/python \
-  --caption-partial 0.5 --compact-caption-log
+  --input-chunk-ms 80 --native-result-on-decode \
+  --caption-partial 0.28 --compact-caption-log --compact-decoder-log
 ```
 
-Edge ASR V1.0의 확정 전용 S0로 실행할 때는 마지막 두 옵션을 빼거나 [Studio 확정 전용 프로필](../../configs/listener_zipformer_final_spacing.toml)을 선택합니다. 장시간 검증의 `stress` 명세는 내장 무음을 포함하므로 `--gap-s 0`으로 실행합니다. [B10-B 표시·메모리 검증](../../results/summaries/zipformer-b10b-20261202.md) · [B8 평가 절차](../../experiments/zipformer_b8/README.md)
+V1.1 대조는 [기존 운영 프로필](../../configs/listener_zipformer_cpu_efficient_blank025.toml)의 100ms 공급·Kiwi 0.5초를 사용합니다. 확정 전용 S0는 [Studio 확정 전용 프로필](../../configs/listener_zipformer_final_spacing.toml)을 선택합니다. 장시간 검증의 `stress` 명세는 내장 무음을 포함하므로 `--gap-s 0`으로 실행합니다. [B14 실측](../../results/summaries/zipformer-b14-20261204.md) · [B8 평가 절차](../../experiments/zipformer_b8/README.md)

@@ -1,10 +1,10 @@
 # 실행 설정
 
-주력 Zipformer 배포는 [Edge ASR V1.1 운영 프로필](listener_zipformer_cpu_efficient_blank025.toml)과 [실행 안내](../docs/guides/zipformer.md#b8-운영-실행)를 사용합니다. Qwen CPU 회귀에는 `gguf_realtime.toml`과 [연속 입력 대표 명령](../docs/guides/qwen3_optimization.md#현재-개발용-대표-명령)을 함께 사용합니다. Qwen 청취 대조에는 T와 P8이 있으며 P5G와 P2는 경계 정책 대조용입니다. 상대 자산 경로는 저장소 루트, `asset_manifest`는 모델 폴더 기준입니다.
+주력 Zipformer 배포는 [Edge ASR V1.2 운영 프로필](listener_zipformer_b14.toml)과 [실행 안내](../docs/guides/zipformer.md#b8-운영-실행)를 사용합니다. Qwen CPU 회귀에는 `gguf_realtime.toml`과 [연속 입력 대표 명령](../docs/guides/qwen3_optimization.md#현재-개발용-대표-명령)을 함께 사용합니다. Qwen 청취 대조에는 T와 P8이 있으며 P5G와 P2는 경계 정책 대조용입니다. 상대 자산 경로는 저장소 루트, `asset_manifest`는 모델 폴더 기준입니다.
 
 CPU 운영은 2스레드·ORT 스핀 대기 비활성화·Greedy 0.25와 1.5GHz 상한으로 실행합니다. Greedy 0은 같은 CPU 옵션의 탐색 대조입니다. 원본 B0와 B1-C Beam 8은 이전 기준을 재현합니다. [운영 Greedy 0.25](zipformer/cpu-efficient-blank025.toml) · [Greedy 0 대조](zipformer/cpu-efficient.toml) · [B8 동결 조건](zipformer/b8-validation.toml) · [청취 목록](zipformer/comparison_collection.toml)
 
-공통 컬렉션은 Edge ASR V1.1·V1.0과 Zipformer B0·B1-C·B4-H0와 Qwen T·P8 라이브, Hybrid와 기존 저장 결과를 연결합니다. [설정](zipformer/comparison_collection.toml) · [8765 실행 방법](../docs/guides/listener.md#zipformer와-qwen-파일-청취-비교)
+공통 컬렉션은 V1.2·V1.1·V1.0과 Zipformer B0·B1-C·B4-H0, Qwen T·P8, Hybrid의 실제 청취 프로필 또는 저장 기록을 연결합니다. [설정](zipformer/comparison_collection.toml) · [8765 실행 방법](../docs/guides/listener.md#zipformer와-qwen-파일-청취-비교)
 
 ## 모델·평가 설정
 
@@ -43,6 +43,7 @@ CPU 운영은 2스레드·ORT 스핀 대기 비활성화·Greedy 0.25와 1.5GHz 
 
 | 프로필 | 모델·입력·용도 |
 | --- | --- |
+| [listener_zipformer_b14.toml](listener_zipformer_b14.toml) | V1.2 운영, PCM 80ms·Kiwi 0.28초·반복 공급 기록 압축 |
 | [listener_zipformer_b0.toml](listener_zipformer_b0.toml) | Zipformer 기준 청취·고정 100개·자연 endpoint와 EOF 확정 |
 | [listener_hailo_cnn.toml](listener_hailo_cnn.toml) | A · 이전 CNN 5초 대조, 생성 2·음성/Prefill 3스레드 |
 | [listener_hailo_continuity.toml](listener_hailo_continuity.toml) | T · 반응성 우선, CNN 묶음·4초 구간 |

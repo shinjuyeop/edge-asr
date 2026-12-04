@@ -1,8 +1,8 @@
 # 현재 상태와 다음 작업
 
-## Edge ASR V1.1 운영 구성
+## Edge ASR V1.2 운영 구성
 
-RP5 CPU 단독으로 한국어 Zipformer 174M INT8 320ms를 운영한다. CPU Efficient Greedy blank penalty 0.25, 2스레드, ORT 스핀 대기 비활성화, 1.5GHz 상한을 적용한다. 원음은 100ms씩 공급하며 1.2초 trailing blank와 EOF에서 확정한다. sherpa-onnx 2.0.1과 내장 ORT 1.28.2를 사용한다. [V1.1 청취 프로필](../configs/listener_zipformer_cpu_efficient_blank025.toml)은 실시간 띄어쓰기와 접두부 참조 자막 기록을 함께 켠다. 배포 시점은 `edge-asr-v1.1` 태그로 찾을 수 있다. 확정 전용 V1.0의 독립 검증은 태그 `zipformer-v1-b8`의 커밋 `fb50b0d`에 있다. [배포](guides/zipformer.md#b8-운영-실행) · [장비·런타임](reference/environment.md) · [B8 실측](../results/summaries/zipformer-b8-20261201.md)
+RP5 CPU 단독으로 한국어 Zipformer 174M INT8 320ms를 운영한다. CPU Efficient Greedy blank penalty 0.25, 2스레드, ORT 스핀 대기 비활성화, 1.5GHz 상한을 적용한다. 원음은 80ms씩 공급하며 1.2초 trailing blank와 EOF에서 확정한다. sherpa-onnx 2.0.1과 내장 ORT 1.28.2를 사용한다. [V1.2 청취 프로필](../configs/listener_zipformer_b14.toml)은 Decode 후 결과 조회, 공급 로그 압축, 실시간 띄어쓰기를 사용한다. V1.1 복구 시점은 `edge-asr-v1.1` 태그에 있다. 확정 전용 V1.0의 독립 검증은 태그 `zipformer-v1-b8`의 커밋 `fb50b0d`에 있다. [배포](guides/zipformer.md#b8-운영-실행) · [장비·런타임](reference/environment.md) · [B8 실측](../results/summaries/zipformer-b8-20261201.md)
 
 | 측정 자료 | V1.0 검증 결과 |
 | --- | --- |
@@ -11,7 +11,7 @@ RP5 CPU 단독으로 한국어 Zipformer 174M INT8 320ms를 운영한다. CPU Ef
 | 30분 28초 실제 1배속 | 4코어 CPU 9.43%, Decode p95 69.79ms, 최고 68.3°C |
 | 30분 지속과 재개 | 열 제한·입력 드롭·실패·확정 유실 0건, 재생 프로세스 RSS 약 843→1,158MiB |
 
-Kiwi 0.25.1과 cong 모델 0.25.0으로 최근 80자와 앞 문맥 24자를 사용해 0.5초 정책으로 실시간 띄어쓰기를 적용한다. 원전사는 먼저 발행한다. 비동기 후처리의 기한은 200ms이며 오류 또는 기한 초과 시 원전사를 표시한다. 짧은 확정은 띄어쓰기와 문말 부호를 처리하고, 512자를 넘는 확정은 이미 적용한 띄어쓰기와 최근 문맥을 이어 쓴다. V1.0의 확정 전용 S0는 비교 및 대체 표시 프로필로 제공한다. S0/S1과 B10-A/B/C는 각각 내부 표시 정책과 연구 단계 식별자로 사용한다. [B7 실측](../results/summaries/zipformer-b7-20261201.md) · [B10-B 장시간 대조](../results/summaries/zipformer-b10b-20261202.md)
+Kiwi 0.25.1과 cong 모델 0.25.0으로 최근 80자와 앞 문맥 24자를 사용해 0.28초 정책으로 실시간 띄어쓰기를 적용한다. 원전사는 먼저 발행한다. 비동기 후처리의 기한은 200ms이며 오류 또는 기한 초과 시 원전사를 표시한다. 짧은 확정은 띄어쓰기와 문말 부호를 처리하고, 512자를 넘는 확정은 이미 적용한 띄어쓰기와 최근 문맥을 이어 쓴다. V1.0의 확정 전용 S0와 V1.1의 0.5초 설정은 비교 및 복구 프로필로 제공한다. [B7 실측](../results/summaries/zipformer-b7-20261201.md) · [B14 장시간 대조](../results/summaries/zipformer-b14-20261204.md)
 
 ## 비교 구성과 검증
 
@@ -45,6 +45,12 @@ RP5의 내장 ORT 1.28.2에서 W4A8이 NEON dot-product를 사용하는 것을 �
 ## B13 · 한국어 자연발화 재학습
 
 RTX 3090에서 320ms 단독 학습과 160·320ms 혼합 학습을 비교했다. 혼합 학습의 320ms는 RP5 파일럿 전체 CER를 6.60→5.38%로 줄였고, 실제 1배속 5개에서는 4.15→5.90%였다. 160ms는 기존 160ms의 문두 오류를 줄였으나 파일럿에서 신규 문두 누락을 보였다. 빈 정답 클립을 추가한 T3는 잡음 허위 확정을 없앴고 문두 정확도는 기준을 넘지 못했다. 운영은 V1.1을 유지한다. [B13 재학습 및 RP5 검증](../results/summaries/zipformer-b13-20261204.md)
+
+## B14 · 실제 표시 지연과 기록 효율
+
+80ms 공급과 Kiwi 0.28초 정책을 통합한 실제 1배속 5개에서 CER 4.15%를 유지했다. 공통 단어 표시 p95는 0.819→0.790초, 실제 발화 중 갱신 공백 p95는 0.700→0.640초였다. 같은 가설을 반복 조회·직렬화하는 비용을 줄였다. 선택적 증폭은 RP5의 저음량 오류를 176→184자로 늘렸고, 0.8초와 1.0초 endpoint는 자연발화에 새 3자 단편을 만들어 보류했다. [B14 실측과 생성 방법](../results/summaries/zipformer-b14-20261204.md)
+
+새 독립 음원 35개의 CER는 두 구성 모두 8.36%였다. 같은 30분 28초 입력에서 최대 PSS가 1,122→967MiB, 공급 진단 로그가 205→52MiB로 줄었다. V1.2의 4코어 CPU는 9.49%, Decode p95는 67.80ms였고 열 제한·드롭·실패·확정 유실은 0건이었다. [B14 독립·지속 결과](../results/summaries/zipformer-b14-20261204.md)
 
 ## 다음 개발 순서
 

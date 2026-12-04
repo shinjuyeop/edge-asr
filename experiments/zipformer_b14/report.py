@@ -54,11 +54,25 @@ def retained_state(run, worker, sample_path):
     telemetry = worker["telemetry"]
     origin = telemetry["t0_monotonic_ns"] / 1e9
     end = telemetry["replay_elapsed_s"]
+    resume = next(
+        (row for row in worker["sources"] if row["id"] == "resume-after-12s-silence"), None
+    )
+    silence_end = resume["start"] / worker["audio"]["sample_rate_hz"] + 12 if resume else None
+    resumed = None
     lengths = {}
     for row in iter_jsonl(run / "jobs.jsonl"):
         if row.get("type") == "result" and row.get("kind") == "partial":
             window = int(row["published_s"] // 300) * 300
             lengths[window] = max(lengths.get(window, 0), len(row.get("hypothesis") or ""))
+        if (
+            silence_end is not None
+            and resumed is None
+            and row.get("type") == "result"
+            and row.get("displayed")
+            and row["published_s"] >= silence_end
+            and row["end_frame"] > resume["start"]
+        ):
+            resumed = row["published_s"] - silence_end
     fields = ("Pss_kib", "Pss_Anon_kib", "Pss_File_kib", "Rss_kib", "jobs_bytes", "captions_bytes")
     points = [
         {"at_s": row["monotonic_s"] - origin, **{key: row.get(key) for key in fields}}
@@ -67,6 +81,7 @@ def retained_state(run, worker, sample_path):
     ]
     return {
         "max_partial_chars_per_300s": lengths,
+        "first_body_from_end_of_12s_pcm_silence_s": resumed,
         "after_input_while_worker_alive": points[::3],
         "payload_bytes": {
             name: path.stat().st_size
@@ -150,6 +165,23 @@ def compare(base, trial):
                 a == b
                 for a, b in zip_longest(decoder_transcripts(first), decoder_transcripts(second))
             )
+    displays = [first / "captions.jsonl", second / "captions.jsonl"]
+    styled_finals = None
+    if all(p.is_file() for p in displays):
+        left, right = (
+            [
+                (r["segment_id"], r["hypothesis"])
+                for r in iter_caption_events(p)
+                if r["kind"] == "final"
+            ]
+            for p in displays
+        )
+        styled_finals = {
+            "stored_counts": [len(left), len(right)],
+            "exact_text_and_segment": left == right,
+            "same_normalized_body_and_segment": [(s, normalize(t)) for s, t in left]
+            == [(s, normalize(t)) for s, t in right],
+        }
     return {
         "baseline": first.parent.name + "/" + first.name,
         "quality_delta": quality,
@@ -158,6 +190,7 @@ def compare(base, trial):
         if words is not None and trial_words is not None
         else None,
         "parity": stages,
+        "styled_finals": styled_finals,
     }
 
 

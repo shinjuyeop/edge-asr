@@ -6,6 +6,7 @@ Qwen OPT 연구는 [optimization/](optimization/README.md)에서 확인할 수 �
 
 | 기록 | 내용 |
 | --- | --- |
+| [Edge ASR B14 실시간 경로](zipformer-b14-20261204.md) | 정확도 후보·80ms 공급·빠른 띄어쓰기·기록 최적화·독립 및 지속 대조 |
 | [Zipformer B13 한국어 재학습](zipformer-b13-20261204.md) | GPU 학습, 화자 분리, 160ms·320ms 재수출, RP5 정확도와 자막 대조 |
 | [Zipformer B12-C INT4와 Static INT8](zipformer-b12c-20261204.md) | ARM64 실행 경로, 실제 FFN과 혼합 양자화, 저음량 및 1배속 대조 |
 | [Zipformer B12-B 새 냉각과 저지연 후보](zipformer-b12b-20261204.md) | 실제 RP5 4클럭 비교, 72M 640/320/160ms, 174M 문두 점수와 탐색, Nemotron 160ms |
