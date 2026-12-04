@@ -27,6 +27,8 @@
 
 같은 자료의 **Zipformer · 소형 모델**과 **Zipformer · 저지연 다중 후보**는 새 팬 케이스에서 기록한 72M 320ms와 174M 160ms Beam 4입니다. 비교 기준으로 같은 날 1.5GHz의 **Edge ASR V1.1**이 기본 선택됩니다. 클럭 대조는 V1.1 **세부 이력**의 **새 냉각 2.4GHz**에서 들을 수 있습니다. [B12-B 실측](../../results/summaries/zipformer-b12b-20261204.md)
 
+**Zipformer · INT4 경량화**는 **띄어쓰기 비교 5개 → 이전 연구 모델 표시**에서 고릅니다. **세부 이력**에서 **Edge ASR V1.1 · 양자화 당일 기준**을 선택하면 같은 원음의 1배속 자막을 비교할 수 있습니다. [B12-C 실측](../../results/summaries/zipformer-b12c-20261204.md)
+
 **Zipformer · INT8 커널 연구**를 비교할 때는 **세부 이력**에서 **Edge ASR V1 · B10-C 당일 기준**을 선택합니다. 추론 시간은 성능 비교에서, 사용자 자막은 실제 발행 시각으로 확인합니다. [B10-C 실측](../../results/summaries/zipformer-b10c-20261202.md)
 
 현재 보드는 Hailo-8L을 제거한 CPU 단독 구성입니다. B4-H0·H4 저장 기록의 **오디오 가속**에서 당시 장치 호출 증거를 볼 수 있습니다. Hailo 라이브에는 정상 동작 중인 `/dev/hailo0`가 필요하며 장치가 없으면 실행 준비 단계에서 차단됩니다. [장비 기록](../reference/environment.md#2026-12-04-팬-케이스와-cpu-단독-구성) · [이전 Hailo 프로필과 실패 복구](zipformer-b4.md)
