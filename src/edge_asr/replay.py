@@ -149,6 +149,7 @@ def run(
     caption_runtime=None,
     caption_partial=None,
     compact_caption_log=False,
+    compact_decoder_log=False,
     input_chunk_ms=100,
     native_result_on_decode=False,
     trace_transducer_stages=False,
@@ -176,6 +177,8 @@ def run(
         raise ValueError("--caption-partial에는 --caption-runtime이 필요합니다.")
     if compact_caption_log and caption_partial is None:
         raise ValueError("--compact-caption-log에는 --caption-partial이 필요합니다.")
+    if compact_decoder_log and (family != "zipformer" or microphone_device or fast):
+        raise ValueError("--compact-decoder-log는 Zipformer WAV 1배속 전용입니다.")
     if fast and (not native or microphone_device or start_signal):
         raise ValueError("--fast는 예약 시작 없는 Transducer WAV 입력을 지원합니다.")
     if trace_native and not native:
@@ -520,7 +523,10 @@ def run(
                     chunk_handler=session.accept_at,
                     start_gate=start_gate if start_signal else None,
                     on_start=started if start_signal else None,
+                    compact_decoder_log=compact_decoder_log,
                 )
+                if compact_decoder_log:
+                    info["telemetry"]["decoder_log_encoding"] = "previous_partial_text_v1"
             if formatter is not None:
                 info["caption_display"] = formatter.finish()
                 formatter = None
@@ -583,6 +589,9 @@ def argument_parser():
     )
     parser.add_argument(
         "--compact-caption-log", action="store_true", help="부분 표시의 공통 접두부를 재사용해 기록"
+    )
+    parser.add_argument(
+        "--compact-decoder-log", action="store_true", help="공급 로그의 동일한 직전 전사를 참조"
     )
     parser.add_argument(
         "--trace-native", action="store_true", help="변경·endpoint·EOF의 native 토큰 기록"

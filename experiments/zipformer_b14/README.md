@@ -31,8 +31,10 @@ V1.1 `b7156e4`의 320ms INT8 모델, blank penalty 0.25, 스레드 2,
 
 `B14_OUT`은 새 결과 디렉터리다. Native 320ms 가중치는 공통이며 각
 구성은 기준으로부터 한 개의 정책을 바꾼다. `integrated`는 공급 80ms,
-Kiwi 0.28초, Decode 후 가설 조회를 함께 측정한다. 이 구성의 선택은
-개별 효과와 품질 게이트를 확인한 후 한다.
+Kiwi 0.28초, Decode 후 가설 조회, 반복 공급 로그 압축을 함께 측정한다.
+채택된 조건을 재현할 때는 `B14_INTEGRATED_INPUT`,
+`B14_INTEGRATED_CAPTION`, `B14_INTEGRATED_ENDPOINT`를 지정한다.
+이 구성의 선택은 개별 효과와 품질 게이트를 확인한 후 한다.
 
 ```bash
 B14_OUT="$new_run" bash experiments/zipformer_b14/run.sh fast endpoint stock endpoint10 endpoint08
@@ -44,3 +46,18 @@ B14_OUT="$new_run" bash experiments/zipformer_b14/run.sh paced paired stock feed
 PCM을 버리거나 별도 입력 지연을 추가하지 않는다. `arena`의 glibc
 설정은 자식 평가 프로세스에만 전달한다. `results`는 새 Decode가 없는
 공급 요청에서 반복적인 native 전체 가설 조회를 생략한다.
+
+`logs`는 동일한 긴 전사가 계속 반환되는 경우 직전 청크 번호를
+`stream/decoder.jsonl`에 기록한다. 일자와 원래 타이밍은 그대로 남는다.
+`edge_asr.streaming.iter_decoder_events`가 기존·새 로그의 각 행을 읽고
+원래 `text`를 복원한다. Studio의 `jobs.jsonl`, Kiwi 표시, native
+추적은 같은 계약을 유지한다. 이 실험은 `paced`에서 실행한다.
+
+근거 JSON은 RP5 사본을 SHA-256으로 검증한 뒤 생성한다.
+
+```bash
+PYTHONPATH=src:. .venv/bin/python -m experiments.zipformer_b14.report \
+  results/optimization/zipformer-b14-20261204-01 \
+  results/summaries/zipformer-b14-20261204.json \
+  --freeze data/evaluation/zipformer-b14-20261204-01/freeze.json
+```

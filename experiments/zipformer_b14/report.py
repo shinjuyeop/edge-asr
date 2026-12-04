@@ -1,19 +1,43 @@
 """Summarize B14 matched RP5 WAV runs, stage costs, and selection evidence."""
 
 import argparse
+import json
 import re
 from pathlib import Path
 
 from edge_asr.artifacts import digest, iter_jsonl, write_json
+from edge_asr.streaming import iter_decoder_events
 from edge_asr.tools.reports.stream_parity import compare as parity
 from edge_asr.viewer.boundary_errors import paired_word_display
-from experiments.zipformer_b10b.report import E0, audit_compaction, display_wait, read
+from experiments.zipformer_b10b.report import E0, audit_compaction, display_wait, read, residency
 from experiments.zipformer_b12a.report import timing, validate_supply
 from experiments.zipformer_b12b.report import matched, run_metrics
 from experiments.zipformer_b12c.report import score_totals
 from experiments.zipformer_b13.report import bootstrap, differences, host_screen, score_summary
 
 RUN = re.compile(r"(.+)-(fast|paced)-(80|100)-(.+)")
+
+
+def decoder_log(run, worker):
+    log = run / "stream/decoder.jsonl"
+    if not log.exists():
+        return None
+    receipt = {"bytes": log.stat().st_size}
+    encoding = worker["telemetry"].get("decoder_log_encoding")
+    if not encoding:
+        return receipt
+    n_partials, reconstructed = 0, 0
+    for row in iter_decoder_events(log):
+        n_partials += row["type"] == "partial"
+        reconstructed += len(json.dumps(row, ensure_ascii=False).encode()) + 1
+    if n_partials != worker["telemetry"]["processed_chunks"]:
+        raise ValueError(f"Decoded diagnostic rows and processed supply counts differ: {log}")
+    return {
+        **receipt,
+        "encoding": encoding,
+        "partial_rows": n_partials,
+        "expanded_bytes": reconstructed,
+    }
 
 
 def compare(base, trial):
@@ -72,14 +96,25 @@ def collect(root):
                 if variant == "stock":
                     baseline.setdefault((suite, mode), run)
                 row["scored"] = score_totals(raw["rows"])
+                if suite == "independent":
+                    row["scored_by_corpus"] = {
+                        corpus: score_totals([r for r in raw["rows"] if r["id"].startswith(label)])
+                        for corpus, label in (("seoul", "seoul-"), ("fleurs", "fleurs-"))
+                    }
                 row["track_score"] = score_summary(row.get("track_score"))
                 row["scheduler"] = worker["partial_scheduler"]
                 row["source_commit"] = worker["source_commit"]
                 row["model_sha256"] = raw["model_sha256"]
+                if worker.get("input_gain"):
+                    row["gain_metrics"] = worker["input_gain"]
+                sample_pss = folder / f"{run.name}.pss.jsonl"
+                if mode == "fast" and sample_pss.exists():
+                    row["memory"] = residency(sample_pss, worker)
                 row["audio"] = worker["audio"]
                 row["input_manifest_sha256"] = worker["input_manifest_sha256"]
                 row["model_load"] = worker.get("model_load")
                 row["raw_jobs_bytes"] = (run / "jobs.jsonl").stat().st_size
+                row["decoder_log"] = decoder_log(run, worker)
                 row["native_finals"] = {
                     "text": worker["final_count"],
                     "endpoint": sum(

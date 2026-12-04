@@ -19,7 +19,7 @@ from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import Audio
 from edge_asr.evaluation import evaluate, rescore
 from edge_asr.scoring import read_predictions, score_records
-from edge_asr.streaming import backlog_series, run_paced, run_unpaced
+from edge_asr.streaming import backlog_series, iter_decoder_events, run_paced, run_unpaced
 
 ROOT = Path(__file__).resolve().parents[2]
 SETTINGS = {
@@ -62,6 +62,23 @@ class FakeStreamingAdapter:
 
 
 class QueueMetricTests(unittest.TestCase):
+    def test_decoder_partial_reference_restores_text_and_time(self):
+        text = "오랫동안 유지된 부분 자막" * 4
+        rows = [
+            {"type": "partial", "index": 0, "at_s": 0.12, "text": text},
+            {"type": "dequeue", "index": 1, "at_s": 0.22},
+            {"type": "partial", "index": 1, "at_s": 0.23, "text_from_index": 0},
+            {"type": "partial", "index": 2, "at_s": 0.32, "text_from_index": 1},
+            {"type": "final", "at_s": 0.41, "text": text + " 끝"},
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "decoder.jsonl"
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            restored = list(iter_decoder_events(path))
+        self.assertEqual(restored[2], {"type": "partial", "index": 1, "at_s": 0.23, "text": text})
+        self.assertEqual(restored[3]["text"], text)
+        self.assertEqual(restored[-1], rows[-1])
+
     def test_unpaced_has_same_pcm_tail_and_one_flush_without_a_queue(self):
         adapter = FakeStreamingAdapter()
         observed = []

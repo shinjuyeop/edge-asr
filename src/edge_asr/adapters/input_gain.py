@@ -126,9 +126,9 @@ class InputGain:
         return {
             "policy": self.policy,
             "settings": {
-                **self.settings,
                 "floor_dbfs": FLOOR_DBFS,
                 "low_dbfs": LOW_DBFS,
+                **self.settings,
                 "peak_limit": PEAK_LIMIT,
                 "window_frames": WINDOW,
                 "ramp_frames": RAMP,

@@ -50,6 +50,7 @@ case "$kind" in
     else
       cmd+=(--caption-runtime runtimes/zipformer-caption-kiwi-0.25/python
         --caption-partial "${B12_CAPTION_PARTIAL:-0.5}" --compact-caption-log)
+      if [[ ${B12_COMPACT_DECODER_LOG:-0} == 1 ]]; then cmd+=(--compact-decoder-log); fi
     fi
     ;;
   *) exit 2 ;;

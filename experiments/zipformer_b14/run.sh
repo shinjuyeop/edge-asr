@@ -29,6 +29,7 @@ for variant; do
   on_decode=0
   arena=
   duration=
+  compact=0
   case "$variant" in
     stock) ;;
     gain) gain=speech_slew9 ;;
@@ -39,12 +40,14 @@ for variant; do
     feed80) period=80 ;;
     space028) spacing=0.28 ;;
     results) on_decode=1 ;;
+    logs) compact=1 ;;
     arena) arena=2 ;;
     integrated)
       period=${B14_INTEGRATED_INPUT:-80}
       spacing=${B14_INTEGRATED_CAPTION:-0.28}
       duration=${B14_INTEGRATED_ENDPOINT:-}
       on_decode=1
+      compact=1
       [[ "$period" == 80 || "$period" == 100 ]]
       [[ "$spacing" == 0.28 || "$spacing" == 0.5 ]]
       [[ -z "$duration" || "$duration" == 0.8 || "$duration" == 1.0 ]]
@@ -57,14 +60,15 @@ for variant; do
   fi
   path="$out/$suite-$mode-$period-$variant"
   observer=
-  if [[ "$mode" == paced ]]; then
+  if [[ "$mode" == paced || ${B14_MEMORY_FAST:-0} == 1 ]]; then
     PYTHONPATH=src .venv/bin/python -B experiments/zipformer_b10b/sample_pss.py \
-      "$path" "$path.pss.jsonl" --pmic 8>&- &
+      "$path" "$path.pss.jsonl" --pmic --system-cpu 8>&- &
     observer=$!
   fi
   rc=0
   B12_OUT="$out" B12_CPU_MAX_KHZ=1500000 B12_CONFIG="$cfg" B12_INPUT_GAIN="$gain" \
     B12_CAPTION_PARTIAL="$spacing" B12_RESULT_ON_DECODE="$on_decode" B12_ARENA_MAX="$arena" \
+    B12_COMPACT_DECODER_LOG="$compact" \
     bash experiments/zipformer_b12a/run.sh "$mode" "$suite" "$period" "$variant" || rc=$?
   if [[ -n "$observer" ]]; then
     if ((rc)); then kill "$observer" 2>/dev/null || true; fi

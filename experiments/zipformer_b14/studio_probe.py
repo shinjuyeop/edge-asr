@@ -65,6 +65,11 @@ def live(
     page.locator('#runStatus[data-state="ready"]').wait_for(timeout=120000)
     page.locator("#play").click()
     page.locator('#runStatus[data-state="completed"]').wait_for(timeout=45000)
+    page.wait_for_function(
+        "async () => !(await (await fetch('/api/catalog')).json()).active",
+        timeout=15000,
+        polling=250,
+    )
     with page.expect_download() as job:
         page.locator("#download").evaluate("button => button.click()")
     trace = json.loads(job.value.path().read_text())

@@ -10,7 +10,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-from edge_asr.artifacts import write_event
+from edge_asr.artifacts import iter_jsonl, write_event
 from edge_asr.metrics import distribution
 
 
@@ -135,6 +135,20 @@ def read_events(path):
     return events
 
 
+def iter_decoder_events(path):
+    """Expand repeated partials while preserving original per-supply timestamps."""
+    previous = None
+    for row in iter_jsonl(path):
+        if row["type"] == "partial":
+            if "text_from_index" in row:
+                index = row.pop("text_from_index")
+                if previous is None or previous[0] != index or "text" in row:
+                    raise ValueError("디코더 부분 전사의 이전 공급 번호가 일치하지 않습니다.")
+                row["text"] = previous[1]
+            previous = row["index"], row["text"]
+        yield row
+
+
 def backlog_series(produced, consumed, rate, elapsed, audio_duration):
     """실제 enqueue/dequeue 이벤트로 100ms 격자와 이벤트 최대를 재구성한다."""
     events = [(e["at_s"], 0, e) for e in produced if e["type"] == "enqueue"]
@@ -204,6 +218,7 @@ def run_paced(
     chunk_handler=None,
     start_gate=None,
     on_start=None,
+    compact_decoder_log=False,
 ) -> str:
     """chunk_handler는 선택적으로 (stream, PCM, 절대 시작, 절대 끝)을 받는다.
 
@@ -265,6 +280,8 @@ def run_paced(
         connection.send(t0)
         if on_start is not None:
             on_start(t0)
+        previous_text = None
+        previous_index = None
         with (directory / "decoder.jsonl").open("x", encoding="utf-8") as log:
             while True:
                 if (time.perf_counter_ns() - t0) / 1e9 > audio.duration_s + settings[
@@ -303,16 +320,19 @@ def run_paced(
                 durations.append(duration)
                 waits.append(at - enqueued)
                 capture_returns.append(returned - due)
-                write_event(
-                    log,
-                    {
-                        "type": "partial",
-                        "index": index,
-                        "at_s": returned,
-                        "processing_s": duration,
-                        "text": text,
-                    },
-                )
+                partial = {
+                    "type": "partial",
+                    "index": index,
+                    "at_s": returned,
+                    "processing_s": duration,
+                }
+                if compact_decoder_log and len(text) >= 40 and text == previous_text:
+                    partial["text_from_index"] = previous_index
+                else:
+                    partial["text"] = text
+                if compact_decoder_log:
+                    previous_text, previous_index = text, index
+                write_event(log, partial)
             final_text = timed(lambda: adapter.finish_stream(stream))
             finish = (time.perf_counter_ns() - t0) / 1e9
             finish_cpu = time.process_time()

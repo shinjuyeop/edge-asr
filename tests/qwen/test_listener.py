@@ -278,6 +278,25 @@ class ListenerTests(unittest.TestCase):
         self.assertEqual(self.run.snapshot(1)["events"], [])
         self.assertEqual(self.run.offset, path.stat().st_size)
 
+    def test_incremental_state_counts_results_once_for_all_cursors(self):
+        path = self.output / "jobs.jsonl"
+        failed = event(0, 0, 3200, 0.3, "", status="failed")
+        cancelled = event(1, 0, 3200, 0.6, "", kind="partial", status="cancelled")
+        write_jsonl(path, [failed])
+        self.assertEqual(self.run.snapshot()["failed_calls"], 1)
+        with path.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(cancelled) + "\n")
+        state = self.run.snapshot(1)
+        self.assertEqual(state["events"], [compact_event(cancelled)])
+        self.assertEqual(
+            (state["failed_calls"], state["cancelled_calls"], state["end_s"]), (1, 1, 0.6)
+        )
+        state = self.run.snapshot(2)
+        self.assertEqual(state["events"], [])
+        self.assertEqual(
+            (state["failed_calls"], state["cancelled_calls"], state["end_s"]), (1, 1, 0.6)
+        )
+
     def test_growth_gap_measures_silence_between_growth_and_includes_track_edges(self):
         source = {"id": "a", "start": 0, "end": 48000}
         rows = [
