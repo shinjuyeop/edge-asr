@@ -63,6 +63,14 @@ else
     if [[ "$variant" != stock ]]; then
       candidate="$assets/$variant.onnx"
       [[ -f "$candidate" ]]
+      if [[ "$mode" == profile ]]; then
+        # The pinned native trace identifies transducer roles from model filenames.
+        mkdir -p "$assets/encoder-profile"
+        alias="$assets/encoder-profile/encoder-$variant.onnx"
+        if [[ ! -e "$alias" ]]; then ln -L "$candidate" "$alias"; fi
+        [[ "$candidate" -ef "$alias" ]]
+        candidate=$alias
+      fi
       config="$B12_OUT/$variant.toml"
       sed "s|^encoder = .*|encoder = \"$candidate\"|" "$stock" > "$config"
     fi
