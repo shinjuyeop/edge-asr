@@ -1,0 +1,19 @@
+[model]
+family = "zipformer"
+path = "models/zipformer-b12b-20261204-01/72m-160"
+encoder = "encoder.int8.onnx"
+decoder = "decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx"
+joiner = "joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx"
+cpu_provider_config = "configs/zipformer/cpu-efficient.conf"
+num_threads = 2
+decoding_method = "greedy_search"
+blank_penalty = 0.25
+endpoint_silence_s = 1.2
+tail_padding_s = 0.64
+
+[audio]
+sample_rate_hz = 16000
+
+[evaluation]
+mode = "batch"
+warmup_runs = 1
