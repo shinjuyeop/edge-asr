@@ -13,6 +13,19 @@ from experiments.zipformer_b12a.report import profile_timings
 from experiments.zipformer_b12b.report import matched, run_metrics
 
 
+def encoder_operators(path):
+    result = defaultdict(lambda: {"names": set(), "calls": 0, "event_us": 0})
+    for trace in sorted(path.glob("node-2_*.json")):
+        for event in json.loads(trace.read_text()):
+            if event.get("cat") != "Node" or not (op := event.get("args", {}).get("op_name")):
+                continue
+            row = result[op]
+            row["names"].add(event["name"])
+            row["calls"] += 1
+            row["event_us"] += event["dur"]
+    return {op: {**row, "names": len(row["names"])} for op, row in sorted(result.items())}
+
+
 def score_totals(rows):
     scores = [row["score"] for row in rows if row["score"] is not None]
     result = {
@@ -143,12 +156,17 @@ def main():
         "replay": replay(args.archive, gains, args.independent),
         "micro": micro,
         "profiles": profiles,
+        "encoder_node_events": {
+            name: encoder_operators(args.archive / name)
+            for name in profiles
+            if name.startswith("ort-nodes/")
+        },
     }
     if args.host:
         payload["calibration"] = json.loads((args.host / "ranges.json").read_text())
         payload["assets"] = {
             p.stem: json.loads(p.read_text())
-            for folder in ("models", "expanded")
+            for folder in ("models", "expanded", "sensitivity")
             for p in sorted((args.host / folder).glob("*.json"))
         }
     write_json(args.output, payload)

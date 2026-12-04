@@ -38,8 +38,12 @@ B12-A에서 320ms 모델에 80ms 간격으로 PCM을 공급하면 같은 원음�
 
 RP5는 팬 케이스·PCIe NVMe의 CPU 단독 구성이다. V1.1의 2.4GHz 상한은 1.5GHz 대비 고속 RTF를 0.214→0.157로 줄였고, 실제 단어 표시 p95의 이득은 18ms였다. 운영 상한은 1.5GHz로 유지한다. 72M 320ms는 더 가볍게 실행됐으나 파일럿 CER가 12.59%였다. 174M 160ms의 Beam 4는 문두와 무음 회귀를 줄였고 문두 CER 9.74%로 320ms의 4.11%와 차이가 남았다. 새 후보는 Studio의 같은 원음 대조에 보존한다. [B12-B 실측](../results/summaries/zipformer-b12b-20261204.md)
 
+## B12-C · 320ms 양자화 대조
+
+RP5의 내장 ORT 1.28.2에서 W4A8이 NEON dot-product를 사용하는 것을 확인했다. Stack 3~5의 가중치를 4비트로 저장한 모델은 자산이 159.68→122.46MB로 줄었지만 저음량에서 문두 16자가 새로 누락됐다. Static INT8은 파일럿 인식률을 유지했고 유의미한 지연 개선은 없었다. 운영은 V1.1을 유지하고 Stack 4의 1배속 대조는 연구 기록에 둔다. [B12-C 실측](../results/summaries/zipformer-b12c-20261204.md)
+
 ## 다음 개발 순서
 
-B12-C에서 INT4 혼합 정밀도와 Static INT8의 품질·지연을 검증한다. 저지연 모델의 후속 학습은 160ms에 해당하는 8프레임과 기존 320ms 조건을 함께 다루며, 문두·저음량·무음 지표와 실제 1배속 coverage를 다시 확인한다. [B12-B 재현 도구](../experiments/zipformer_b12b/README.md)
+B13에서 160ms에 해당하는 8프레임과 기존 320ms 조건을 함께 사용하는 학습을 우선 검토한다. 소형 모델을 쓸 경우 문두와 저음량 회복을 별도 기준으로 두고, 원래 음원의 실제 1배속 단어 coverage를 확인한다. [짧은 청크의 문두 진단](../results/summaries/zipformer-b12b-20261204.md)
 
 이전 Qwen·Zipformer 단계의 당시 판정과 기술 수치는 개별 보고서에 연결되어 있다. [B8 시점 상태 기록](https://github.com/shinjuyeop/edge-asr/blob/zipformer-v1-b8/docs/status.md) · [Qwen 기록](../results/summaries/optimization/README.md)

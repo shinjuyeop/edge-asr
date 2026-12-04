@@ -48,9 +48,20 @@ RP5 실행은 별도 결과 경로를 사용하고 1.5GHz·2스레드에서 기�
 B12_OUT="$micro_run" bash experiments/zipformer_b12c/run.sh micro "$probes"
 B12_OUT="$pilot_run" bash experiments/zipformer_b12c/run.sh fast "$models" \
   pilot stock subset-w4a8 stack4-qdq
+B12_OUT="$paced_run" bash experiments/zipformer_b12c/run.sh paced "$models" \
+  paired stock stack4-w4a8
 ```
 
 Matrix와 FFN의 초기화는 graph 최적화 및 packing을 포함하는 합계로 기록한다.
 `prepared_memory`와 `steady_memory`는 해당 프로세스에서 FP32 대조를 만들기 전이다.
 타이밍은 같은 가중치 반복과 실제 가중치 순환으로 나눈다. 예측 결과의 MAE·RMSE는
 같은 입력의 FP32와 비교하며 profiler가 켜진 실행은 별도다.
+
+회수한 실행을 `archive/` 아래 실행 묶음별로 배치하고, 변환 영수증과 보정 기록이
+있는 `host` 경로를 전달해 비교표용 JSON을 다시 만든다. `ort-nodes/`에 둔
+추적은 Encoder 연산자 종류·호출 수를 함께 집계한다.
+
+```sh
+PYTHONPATH=src .venv/bin/python -B -m experiments.zipformer_b12c.report \
+  "$archive" "$summary" --host "$host"
+```
