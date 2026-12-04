@@ -128,6 +128,7 @@ def main():
     parser.add_argument("clock_archive", type=Path)
     parser.add_argument("--quality", type=Path)
     parser.add_argument("--paced", type=Path)
+    parser.add_argument("--additional-fast", type=Path)
     parser.add_argument("--onset-logits", type=Path)
     parser.add_argument("--onset-logits-fp32", type=Path)
     parser.add_argument("--model-assets", type=Path)
@@ -135,7 +136,7 @@ def main():
 
     gains = {r["id"]: r["gain_db"] for r in iter_jsonl(E0 / "low-volume.jsonl")}
     annotation = E0 / "natural-extra.jsonl"
-    archive = [p for p in (args.clock_archive, args.quality, args.paced) if p]
+    archive = [p for p in (args.clock_archive, args.quality, args.paced, args.additional_fast) if p]
     result = {
         "schema_version": 1,
         "clocks": clock_table(args.clock_archive, gains, annotation),
@@ -152,6 +153,8 @@ def main():
     }
     if args.quality:
         result["quality"] = quality_table(args.quality, gains, annotation)
+    if args.additional_fast:
+        result["additional_fast"] = quality_table(args.additional_fast, gains, annotation)
     if args.paced:
         base = args.clock_archive / "paired-paced-100-1500000"
         result["candidates_paced"] = quality_table(args.paced, gains, annotation, reference=base)

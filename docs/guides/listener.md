@@ -23,11 +23,13 @@
 
 **띄어쓰기 비교 5개**와 **5분 연속 입력**에서 V1.1과 **Edge ASR V1.0 · 확정 시 띄어쓰기**를 선택하면 같은 원음에서 두 정책을 비교할 수 있습니다. **30분 지속·재개**의 V1.0과 당시 전체 자막 행으로 기록한 실시간 띄어쓰기 대조는 각각 V1.0과 **이전 연구 모델 표시**에 있습니다. 라이브의 **이전 연구 프로필 표시**에서도 확정 전용 S0를 선택할 수 있습니다. [B7-2 최초 대조](../../results/summaries/zipformer-b7-2-20261202.md) · [B10-B 지속 대조](../../results/summaries/zipformer-b10b-20261202.md)
 
-**띄어쓰기 비교 5개 → 이전 연구 모델 표시**에서 **Zipformer · 입력 주기 최적화** 또는 **Zipformer · 160ms 저지연**을 비교할 모델로 고릅니다. 첫 후보는 V1.1의 320ms Encoder에 PCM을 80ms 간격으로 공급합니다. 두 번째는 160ms Encoder에 PCM을 100ms 간격으로 공급합니다. 160ms는 **세부 이력**의 **Edge ASR V1.1 · 160ms 당일 기준**과 대조할 수 있습니다. 둘 다 같은 WAV의 실제 1배속 기록이며 **실행 조건**에 PCM 공급 간격을 표시합니다. **라이브 → 이전 연구 프로필 표시**에서도 두 후보를 열 수 있습니다. [B12-A 실측](../../results/summaries/zipformer-b12a-20261202.md)
+**띄어쓰기 비교 5개 → 이전 연구 모델 표시**에서 **Zipformer · 입력 주기 최적화** 또는 **Zipformer · 160ms 저지연**을 비교할 모델로 고릅니다. 첫 후보는 V1.1의 320ms Encoder에 PCM을 80ms 간격으로 공급합니다. 두 번째는 160ms Encoder에 PCM을 100ms 간격으로 공급합니다. 기존 B12-A 당일 대조는 **세부 이력**에서 **Edge ASR V1.1 · 160ms 당일 기준**과 **Zipformer · 160ms native Encoder**를 선택합니다. 같은 WAV의 실제 1배속 기록이며 **실행 조건**에 PCM 공급 간격을 표시합니다. **라이브 → 이전 연구 프로필 표시**에서도 두 후보를 열 수 있습니다. [B12-A 실측](../../results/summaries/zipformer-b12a-20261202.md)
+
+같은 자료의 **Zipformer · 소형 모델**과 **Zipformer · 저지연 다중 후보**는 새 팬 케이스에서 기록한 72M 320ms와 174M 160ms Beam 4입니다. 비교 기준으로 같은 날 1.5GHz의 **Edge ASR V1.1**이 기본 선택됩니다. 클럭 대조는 V1.1 **세부 이력**의 **새 냉각 2.4GHz**에서 들을 수 있습니다. [B12-B 실측](../../results/summaries/zipformer-b12b-20261204.md)
 
 **Zipformer · INT8 커널 연구**를 비교할 때는 **세부 이력**에서 **Edge ASR V1 · B10-C 당일 기준**을 선택합니다. 추론 시간은 성능 비교에서, 사용자 자막은 실제 발행 시각으로 확인합니다. [B10-C 실측](../../results/summaries/zipformer-b10c-20261202.md)
 
-B4-H0는 기록으로 비교할 수 있는 연구 프로필입니다. Hailo를 사용하는 라이브 구성에는 보드의 정상 동작 중인 `/dev/hailo0`가 필요합니다. 기존 임시 장치 세션을 여는 경우 위 명령에 `--ssh-device-session results/maintenance/batch-litert-20261125-01/use-device.sh`를 추가합니다. 장치 초기화에 실패하면 위 기본 명령으로 CPU 라이브와 저장 기록을 열 수 있습니다. 라이브 연구 목록은 현재 장치 상태와 마지막 H0 실행 오류를 함께 표시합니다. B4-H0 실행 준비는 HailoRT·HEF·custom operator와 모델·런타임 SHA-256을 확인합니다. 실행 조건의 **오디오 가속**에는 장치 그룹 로딩 뒤 완료된 워밍업 A3n 호출 수가 나오며, 본 입력이 끝나면 성공한 native decode 호출 수도 표시됩니다. 고정 Encoder의 각 decode는 A3n을 동기 호출합니다. [프로필과 실패 복구](zipformer-b4.md) · [자료 및 기록 목록](../../configs/zipformer/comparison_collection.toml)
+현재 보드는 Hailo-8L을 제거한 CPU 단독 구성입니다. B4-H0·H4 저장 기록의 **오디오 가속**에서 당시 장치 호출 증거를 볼 수 있습니다. Hailo 라이브에는 정상 동작 중인 `/dev/hailo0`가 필요하며 장치가 없으면 실행 준비 단계에서 차단됩니다. [장비 기록](../reference/environment.md#2026-12-04-팬-케이스와-cpu-단독-구성) · [이전 Hailo 프로필과 실패 복구](zipformer-b4.md)
 
 ## 성능 비교와 실험 색인
 

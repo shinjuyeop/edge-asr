@@ -12,6 +12,23 @@ from edge_asr.artifacts import write_event
 FIELDS = ("Rss", "Pss", "Pss_Anon", "Pss_File", "Pss_Shmem", "Private_Dirty", "Anonymous", "Swap")
 
 
+def read_pmic():
+    try:
+        adc = subprocess.run(
+            ["vcgencmd", "pmic_read_adc"], capture_output=True, text=True, timeout=2, check=True
+        )
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    return {
+        key: float(value)
+        for key, value in re.findall(
+            r"^\s*(VDD_CORE_A|VDD_CORE_V|EXT5V_V)\s+\w+\(\d+\)=([\d.]+)",
+            adc.stdout,
+            re.MULTILINE,
+        )
+    }
+
+
 def main(run, output, *, system_cpu=False, pmic=False):
     stop_at = time.monotonic() + 2130
     with output.open("x") as stream:
@@ -38,21 +55,7 @@ def main(run, output, *, system_cpu=False, pmic=False):
                         if row[0].startswith("cpu") and row[0][3:].isdecimal()
                     }
                 if pmic:
-                    adc = subprocess.run(
-                        ["vcgencmd", "pmic_read_adc"],
-                        capture_output=True,
-                        text=True,
-                        timeout=2,
-                        check=False,
-                    )
-                    fields["pmic_adc"] = {
-                        key: float(value)
-                        for key, value in re.findall(
-                            r"^\s*(VDD_CORE_A|VDD_CORE_V|EXT5V_V)\s+\w+\(\d+\)=([\d.]+)",
-                            adc.stdout,
-                            re.MULTILINE,
-                        )
-                    }
+                    fields["pmic_adc"] = read_pmic()
                 write_event(
                     stream,
                     {

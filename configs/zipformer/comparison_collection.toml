@@ -102,6 +102,16 @@ description = "모델이 처리하는 음성 구간을 절반으로 줄여 표�
 profile = "listener_zipformer_b12a_native160"
 research = true
 
+[recording_models.small72]
+title = "Zipformer · 소형 모델"
+description = "가중치가 작은 한국어 모델의 표시 속도와 인식 차이를 확인합니다."
+research = true
+
+[recording_models.native160_beam]
+title = "Zipformer · 저지연 다중 후보"
+description = "160ms 모델에서 여러 인식 경로를 비교한 실제 자막입니다."
+research = true
+
 [datasets.pilot]
 title = "파일럿 17개"
 listening_title = "대표 음성 17개"
@@ -223,9 +233,11 @@ manifest = "results/optimization/zipformer-b5-2-20261201-01/inputs/paced.jsonl"
 gap_s = 2
 
 [datasets.paired.listen_models]
-edge = ["Edge ASR V1.1 · 공급 주기 당일 기준 A", "Edge ASR V1.1 · 공급 주기 당일 기준 B", "Edge ASR V1.1 · 160ms 당일 기준", "Edge ASR V1 · B10-C 당일 기준", "Edge ASR V1.1 · B11 · 띄어쓰기 비교"]
+edge = ["Edge ASR V1.1 · 새 냉각 1.5GHz", "Edge ASR V1.1 · 새 냉각 2.4GHz", "Edge ASR V1.1 · 공급 주기 당일 기준 A", "Edge ASR V1.1 · 공급 주기 당일 기준 B", "Edge ASR V1.1 · 160ms 당일 기준", "Edge ASR V1 · B10-C 당일 기준", "Edge ASR V1.1 · B11 · 띄어쓰기 비교"]
 feed80 = ["Zipformer · 80ms 공급 A", "Zipformer · 80ms 공급 B"]
-native160 = ["Zipformer · 160ms native Encoder"]
+native160 = ["Zipformer · 160ms · 새 냉각", "Zipformer · 160ms native Encoder"]
+small72 = ["Zipformer 72M · 320ms · 새 냉각"]
+native160_beam = ["Zipformer 174M · 160ms · Beam 4"]
 edge_spacing = ["Edge ASR V1 · B7-2 · 실시간 띄어쓰기"]
 edge_raw = ["CPU Efficient · Greedy 0.25 · B7 원본 · 1.5GHz"]
 edge_final = ["Edge ASR V1 · B7-2 · 확정 시 띄어쓰기", "Edge ASR V1 · B9 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B7 후처리 · 1.5GHz", "CPU Efficient · Greedy 0.25 · B8 클럭 대조 · 1.5GHz"]
@@ -234,6 +246,11 @@ hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
 kernel_q2 = ["Zipformer Q2 · B10-C · 1배속"]
 
 [datasets.paired.recordings]
+"Edge ASR V1.1 · 새 냉각 1.5GHz" = "results/optimization/zipformer-b12b-20261204-02/paired-paced-100-1500000"
+"Edge ASR V1.1 · 새 냉각 2.4GHz" = "results/optimization/zipformer-b12b-20261204-02/paired-paced-100-2400000"
+"Zipformer · 160ms · 새 냉각" = "results/optimization/zipformer-b12b-20261204-04/paired-paced-100-m174-160"
+"Zipformer 72M · 320ms · 새 냉각" = "results/optimization/zipformer-b12b-20261204-04/paired-paced-100-m72-320"
+"Zipformer 174M · 160ms · Beam 4" = "results/optimization/zipformer-b12b-20261204-04/paired-paced-100-m174-160-beam4"
 "Edge ASR V1.1 · 공급 주기 당일 기준 A" = "results/optimization/zipformer-b12a-20261202-01/paired-paced-100-a"
 "Edge ASR V1.1 · 공급 주기 당일 기준 B" = "results/optimization/zipformer-b12a-20261202-01/paired-paced-100-b"
 "Edge ASR V1.1 · 160ms 당일 기준" = "results/optimization/zipformer-b12a-20261202-03/paired-paced-100-stock"
@@ -398,6 +415,31 @@ report = "results/summaries/zipformer-b11-20261202.md"
 stage = "B12-A"
 title = "PCM 공급 주기와 160ms native 청크"
 report = "results/summaries/zipformer-b12a-20261202.md"
+
+[studio.summaries.zipformer-b12b]
+stage = "B12-B"
+title = "새 냉각 조건과 소형·저지연 모델"
+report = "results/summaries/zipformer-b12b-20261204.md"
+
+[studio.runs."results/optimization/zipformer-b12b-20261204-02/paired-paced-100-1500000"]
+stage = "B12-B"
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b12b-20261204-02/paired-paced-100-2400000"]
+stage = "B12-B"
+cpu_max_khz = 2400000
+
+[studio.runs."results/optimization/zipformer-b12b-20261204-04/paired-paced-100-m72-320"]
+stage = "B12-B"
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b12b-20261204-04/paired-paced-100-m174-160"]
+stage = "B12-B"
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b12b-20261204-04/paired-paced-100-m174-160-beam4"]
+stage = "B12-B"
+cpu_max_khz = 1500000
 
 [studio.runs."results/optimization/zipformer-b12a-20261202-01/paired-paced-100-a"]
 stage = "B12-A"

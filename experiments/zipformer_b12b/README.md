@@ -14,3 +14,20 @@ B12_OUT="$screen_results" bash experiments/zipformer_b12b/screen.sh decoder
 ```
 
 `clock.sh`의 10초 PMIC 표본은 VDD_CORE 전류·전압 및 5V 입력 전압이다. 전류와 전압을 곱한 CPU 코어 레일의 근사 전력과 총 입력 전력은 범위가 다르다. 공개 자산 배치와 분석 명령은 결과 보고서에서 연결한다.
+
+## 재수출과 배치
+
+72M 배포 파일과 `epoch-99.pt`는 게시자 고정 리비전의 `SHA256SUMS`를 대조한다. [B12-A의 작업 환경과 exporter](../zipformer_b12a/README.md)를 쓰고 모델 명세는 [model-72m.json](model-72m.json)으로 넘긴다. `--chunk 16`이 320ms, `--chunk 8`이 160ms다. 모델의 보조 CTC 파라미터는 strict 로딩에 필요하며 transducer 그래프의 출력에 포함하지 않는다.
+
+RP5의 신규 자산 루트는 `models/zipformer-b12b-20261204-01`이다. `72m-320`에 게시자 chunk 16의 Encoder·Predictor·Joiner·토큰을 둔다. `72m-160`에는 재수출 `encoder.int8.onnx`와 같은 게시자 Predictor·Joiner·토큰을 둔다. `174m-320`에는 B12-A 재수출 `encoder.int8.onnx`와 B12-A의 `deployed-{decoder,joiner}.int8.onnx`, `tokens.txt`를 둔다. `nemotron-160`은 보고서에 고정한 160ms INT8 배포본이다. 각 하위 디렉터리의 SHA-256을 상대 경로 기준으로 검증한다. 기존 `models/asr-comparison-20261127-01`과 `models/zipformer-b12a-20261202-01`은 각 실험이 직접 참조한다.
+
+```bash
+B12_OUT="$replay_results" bash experiments/zipformer_b12b/paired.sh \
+  configs/zipformer/b12b-72m-320ms.toml m72-320
+B12_OUT="$replay_results" bash experiments/zipformer_b12b/paired.sh \
+  "$screen_results/decoder/configs/beam4.toml" m174-160-beam4
+PYTHONPATH=src .venv/bin/python -B -m experiments.zipformer_b12b.report "$clock_archive" \
+  --quality "$screen_archive" --paced "$replay_archive"
+```
+
+Host 문두 점수는 `first_token.py`로 계산한다. ORT와 `kaldi-native-fbank==1.22.4`를 별도 Host 환경에 준비하고 `--help`의 인자에 기존 문두 manifest, 선행 발화 ID, 배포 Predictor/Joiner 디렉터리, 320/160ms Encoder, 출력 경로 및 비교할 원음 ID를 넣는다. 두 모델의 FP32 Encoder를 사용한 대조에서도 Predictor와 Joiner는 같은 배포본을 사용한다.

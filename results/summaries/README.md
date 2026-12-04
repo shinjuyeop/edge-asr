@@ -6,6 +6,7 @@ Qwen OPT 연구는 [optimization/](optimization/README.md)에서 확인할 수 �
 
 | 기록 | 내용 |
 | --- | --- |
+| [Zipformer B12-B 새 냉각과 저지연 후보](zipformer-b12b-20261204.md) | 실제 RP5 4클럭 비교, 72M 640/320/160ms, 174M 문두 점수와 탐색, Nemotron 160ms |
 | [Zipformer B12-A 공급 주기와 native 청크](zipformer-b12a-20261202.md) | PCM 100/80/40/20ms, 320ms 재수출, RP5 160ms 정확도와 실제 자막 지연 |
 | [Edge ASR V1.1과 B11 엔진 비교](zipformer-b11-20261202.md) | 운영 프로필, 실제 FFN 및 상태 유지 Stack 4, 대체 엔진 보류 |
 | [Zipformer B10-C ARM64 INT8 커널](zipformer-b10c-20261202.md) | 실제 활성값·UDOT/SDOT·Swoosh 비교, Encoder cache와 1배속 RP5 검증 |

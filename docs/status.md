@@ -34,8 +34,12 @@ B11 비교 후에도 Edge ASR V1.1의 ONNX Runtime 1.28.2를 유지한다. 실�
 
 B12-A에서 320ms 모델에 80ms 간격으로 PCM을 공급하면 같은 원음의 두 1배속 대조에서 단어 표시 p95가 22~30ms, 발화 중 갱신 공백 p95가 55~60ms 줄었다. native 토큰과 확정은 보존했다. 160ms는 같은 체크포인트로 export하고 RP5에서 실행했으며 파일럿에서 문두 13자 누락이 새로 관측됐다. 기존 Encoder 구조의 다운샘플링은 80ms native 청크를 지원하지 않는다. 80ms 공급과 160ms Encoder는 Studio의 연구 구성으로 비교하며 운영은 V1.1을 유지한다. [B12-A 실측](../results/summaries/zipformer-b12a-20261202.md)
 
+## B12-B · 새 냉각 조건과 짧은 청크
+
+RP5는 팬 케이스·PCIe NVMe의 CPU 단독 구성이다. V1.1의 2.4GHz 상한은 1.5GHz 대비 고속 RTF를 0.214→0.157로 줄였고, 실제 단어 표시 p95의 이득은 18ms였다. 운영 상한은 1.5GHz로 유지한다. 72M 320ms는 더 가볍게 실행됐으나 파일럿 CER가 12.59%였다. 174M 160ms의 Beam 4는 문두와 무음 회귀를 줄였고 문두 CER 9.74%로 320ms의 4.11%와 차이가 남았다. 새 후보는 Studio의 같은 원음 대조에 보존한다. [B12-B 실측](../results/summaries/zipformer-b12b-20261204.md)
+
 ## 다음 개발 순서
 
-B12-B에서 더 작은 한국어 스트리밍 모델을 1.5GHz로 비교한다. 체크포인트·ONNX 상태·좌표 검증과 PCM 공급·발행·coverage 계측을 재사용하며, 짧은 native 청크에 맞춰 학습한 모델을 우선한다. B12-C에서는 INT4 혼합 정밀도와 Static INT8의 품질·지연을 비교한다. 배포 크기 제약에는 축소 ORT와 초기화를 별도로 평가한다. [B12-A 재현 도구](../experiments/zipformer_b12a/README.md)
+B12-C에서 INT4 혼합 정밀도와 Static INT8의 품질·지연을 검증한다. 저지연 모델의 후속 학습은 160ms에 해당하는 8프레임과 기존 320ms 조건을 함께 다루며, 문두·저음량·무음 지표와 실제 1배속 coverage를 다시 확인한다. [B12-B 재현 도구](../experiments/zipformer_b12b/README.md)
 
 이전 Qwen·Zipformer 단계의 당시 판정과 기술 수치는 개별 보고서에 연결되어 있다. [B8 시점 상태 기록](https://github.com/shinjuyeop/edge-asr/blob/zipformer-v1-b8/docs/status.md) · [Qwen 기록](../results/summaries/optimization/README.md)
