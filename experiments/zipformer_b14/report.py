@@ -3,12 +3,16 @@
 import argparse
 import json
 import re
+from itertools import zip_longest
 from pathlib import Path
 
 from edge_asr.artifacts import digest, iter_jsonl, write_json
+from edge_asr.captions.sidecar import iter_caption_events
+from edge_asr.metrics import normalize
 from edge_asr.streaming import iter_decoder_events
 from edge_asr.tools.reports.stream_parity import compare as parity
 from edge_asr.viewer.boundary_errors import paired_word_display
+from edge_asr.viewer.onsets import annotated_words
 from experiments.zipformer_b10b.report import E0, audit_compaction, display_wait, read, residency
 from experiments.zipformer_b12a.report import timing, validate_supply
 from experiments.zipformer_b12b.report import matched, run_metrics
@@ -40,6 +44,86 @@ def decoder_log(run, worker):
     }
 
 
+def decoder_transcripts(run):
+    for row in iter_decoder_events(run / "stream/decoder.jsonl"):
+        if row["type"] in ("partial", "final"):
+            yield row["type"], row.get("index"), row["text"]
+
+
+def retained_state(run, worker, sample_path):
+    telemetry = worker["telemetry"]
+    origin = telemetry["t0_monotonic_ns"] / 1e9
+    end = telemetry["replay_elapsed_s"]
+    lengths = {}
+    for row in iter_jsonl(run / "jobs.jsonl"):
+        if row.get("type") == "result" and row.get("kind") == "partial":
+            window = int(row["published_s"] // 300) * 300
+            lengths[window] = max(lengths.get(window, 0), len(row.get("hypothesis") or ""))
+    fields = ("Pss_kib", "Pss_Anon_kib", "Pss_File_kib", "Rss_kib", "jobs_bytes", "captions_bytes")
+    points = [
+        {"at_s": row["monotonic_s"] - origin, **{key: row.get(key) for key in fields}}
+        for row in iter_jsonl(sample_path)
+        if row["monotonic_s"] >= origin + end
+    ]
+    return {
+        "max_partial_chars_per_300s": lengths,
+        "after_input_while_worker_alive": points[::3],
+        "payload_bytes": {
+            name: path.stat().st_size
+            for name in (
+                "jobs.jsonl",
+                "captions.jsonl",
+                "stream/decoder.jsonl",
+                "native-tokens.jsonl",
+                "console.log",
+            )
+            if (path := run / name).is_file()
+        },
+    }
+
+
+def endpoint_events(run, worker, annotation):
+    sources = worker["sources"]
+    rate = worker["audio"]["sample_rate_hz"]
+    labels = annotated_words(annotation, sources, rate) if annotation else {}
+    callbacks = {
+        row["segment_id"]: row
+        for row in iter_jsonl(run / "jobs.jsonl")
+        if row["type"] == "result" and row.get("kind") == "final"
+    }
+    internal = []
+    for segment in worker["segments"]:
+        if segment.get("reason") != "native_endpoint":
+            continue
+        boundary = segment["owned_end_frame"]
+        source = next((r for r in sources if r["start"] < boundary < r["end"]), None)
+        if not source:
+            continue
+        row = callbacks[segment["segment_id"]]
+        words = labels.get(source["id"], ())
+        internal.append(
+            {
+                "source": source["id"],
+                "pcm_boundary_s": boundary / rate,
+                "characters": len(normalize(row.get("hypothesis") or "")),
+                "in_annotated_word": any(start < boundary < end for start, end, _ in words)
+                if words
+                else None,
+            }
+        )
+    styled = run / "captions.jsonl"
+    final_delays = (
+        [
+            row["published_s"] - row["raw_published_s"]
+            for row in iter_caption_events(styled)
+            if row.get("kind") == "final"
+        ]
+        if styled.is_file()
+        else []
+    )
+    return {"inside_source": internal, "raw_final_to_kiwi_s": timing(final_delays)}
+
+
 def compare(base, trial):
     first, (_, _, ref, words) = base
     second, (worker, _, raw, trial_words) = trial
@@ -61,6 +145,11 @@ def compare(base, trial):
         stages = validate_supply((first, second), worker, pacing=pace)
     else:
         stages = parity((first, second), pacing_modes=(pace, pace))
+        if worker["telemetry"].get("decoder_log_encoding"):
+            stages["decoder_text_and_supply_index"] = all(
+                a == b
+                for a, b in zip_longest(decoder_transcripts(first), decoder_transcripts(second))
+            )
     return {
         "baseline": first.parent.name + "/" + first.name,
         "quality_delta": quality,
@@ -110,6 +199,8 @@ def collect(root):
                 sample_pss = folder / f"{run.name}.pss.jsonl"
                 if mode == "fast" and sample_pss.exists():
                     row["memory"] = residency(sample_pss, worker)
+                if suite in {"long5", "stress"} and sample_pss.exists():
+                    row["retained_state"] = retained_state(run, worker, sample_pss)
                 row["audio"] = worker["audio"]
                 row["input_manifest_sha256"] = worker["input_manifest_sha256"]
                 row["model_load"] = worker.get("model_load")
@@ -125,6 +216,7 @@ def collect(root):
                 }
                 receipt = run / "execution.json"
                 row["execution_sha256"] = digest(receipt)
+                row["endpoint_events"] = endpoint_events(run, worker, annotation)
                 row["raw_to_readable"] = display_wait(run)
                 sidecar = run / "captions.jsonl"
                 if sidecar.exists():
@@ -148,10 +240,34 @@ def collect(root):
 def confidence(path):
     data = read(path)
     rows = data["samples"]
+    tokens = [token for row in rows for token in row["token_observations"]]
+    positives = [token for token in tokens if token["error"]]
+    negatives = [token for token in tokens if not token["error"]]
+    auc = {}
+    for metric, sign in (
+        ("margin", -1),
+        ("blank_margin", -1),
+        ("posterior_temperature2", -1),
+        ("entropy_temperature2", 1),
+    ):
+        pairs = [(a[metric] - b[metric]) * sign for a in positives for b in negatives]
+        auc[metric] = (
+            sum(1 if value > 0 else 0.5 if value == 0 else 0 for value in pairs) / len(pairs)
+            if pairs
+            else None
+        )
+    threshold = data["margin_gate"]
     return {
         **{k: v for k, v in data.items() if k != "samples"},
         "sha256": digest(path),
         "sample_count": len(rows),
+        "token_error_rank_auc": auc,
+        "token_margin_gate": {
+            "wrong_captured": sum(row["margin"] <= threshold for row in positives),
+            "wrong_total": len(positives),
+            "right_captured": sum(row["margin"] <= threshold for row in negatives),
+            "right_total": len(negatives),
+        },
         "uncertain_at_onset": [r["id"] for r in rows if r["uncertain_first_1_2s"]],
         "totals": {
             name: sum(row[name] for row in rows)

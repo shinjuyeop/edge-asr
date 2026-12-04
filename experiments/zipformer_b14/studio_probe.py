@@ -57,6 +57,8 @@ def live(
     page.goto(url, wait_until="domcontentloaded")
     page.locator('button[data-panel="listener"]').click()
     page.locator("#liveTab").click()
+    if page.locator("#liveResearch").is_visible():
+        page.locator("#liveResearch").check()
     page.locator("#profileSelect").select_option(profile)
     page.locator("#liveDataset").select_option("paired")
     first = page.locator("#sourceSelect option").nth(2).get_attribute("value")
@@ -123,6 +125,7 @@ def main():
     parser.add_argument("--peer", default="feed80")
     parser.add_argument("--baseline", default="b7156e4")
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--candidate-profile", help="추가 검증할 운영 라이브 프로필")
     args = parser.parse_args()
     with urlopen(args.url + "/api/catalog", timeout=10) as response:
         catalog = json.load(response)
@@ -150,6 +153,12 @@ def main():
                 )
                 result[label] = live(page, args.url, output, label, module)
                 page.close()
+        if args.candidate_profile:
+            page = browser.new_page(viewport={"width": 1366, "height": 900}, accept_downloads=True)
+            result["operating_profile"] = live(
+                page, args.url, output, "operating-profile", profile=args.candidate_profile
+            )
+            page.close()
         browser.close()
     write_json(output / "studio-verification.json", result)
 
