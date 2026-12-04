@@ -307,12 +307,17 @@ def main():
         "receipts": receipts,
         "independent_freeze": read(args.freeze) if args.freeze else None,
         "rp5": collect(root / "rp5"),
-        "host_screen": host_screen(host / "screen"),
+        "host_screen": {
+            folder.name: host_screen(folder)
+            for folder in sorted((host / "screen").glob("*"))
+            if folder.is_dir()
+        },
         "host_uncertainty": {p.stem: confidence(p) for p in sorted(host.glob("confidence-*.json"))},
         "heap_probe": {
             "scope": "Tracemalloc and manual glibc trim perturb this diagnostic; allocation scopes overlap.",
-            "samples": list(iter_jsonl(host / "heap.jsonl"))
-            if (host / "heap.jsonl").exists()
+            "host": list(iter_jsonl(host / "heap.jsonl")) if (host / "heap.jsonl").exists() else [],
+            "rp5": list(iter_jsonl(root / "rp5/heap/heap.jsonl"))
+            if (root / "rp5/heap/heap.jsonl").exists()
             else [],
         },
     }

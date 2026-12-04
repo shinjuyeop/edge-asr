@@ -53,6 +53,11 @@ PCM을 버리거나 별도 입력 지연을 추가하지 않는다. `arena`의 g
 원래 `text`를 복원한다. Studio의 `jobs.jsonl`, Kiwi 표시, native
 추적은 같은 계약을 유지한다. 이 실험은 `paced`에서 실행한다.
 
+`B14_OUT="$new_run" bash experiments/zipformer_b14/heap.sh`는 RP5의
+`long5` 고속 입력에서 glibc와 Python 할당을 표본화한다. 재생이 끝난
+후 GC와 `malloc_trim` 전후 값을 남긴다. 진단 오버헤드를 포함하므로
+고속 RTF 및 운영 메모리 대조의 측정값으로 사용하지 않는다.
+
 근거 JSON은 RP5 사본을 SHA-256으로 검증한 뒤 생성한다.
 
 ```bash
