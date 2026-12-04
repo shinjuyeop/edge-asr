@@ -42,16 +42,19 @@ case "$kind" in
     cmd+=(replay-asr "${common[@]}"
       --warmup-manifest "$e0/pilot.jsonl" --warmup-max-s 2.5)
     if [[ ${B12_TRACE_NATIVE:-1} == 1 ]]; then cmd+=(--trace-native); fi
+    if [[ ${B12_RESULT_ON_DECODE:-0} == 1 ]]; then cmd+=(--native-result-on-decode); fi
+    if [[ ${B12_TRACE_STAGES:-0} == 1 ]]; then cmd+=(--trace-transducer-stages); fi
     if [[ -n ${B12_INPUT_GAIN:-} ]]; then cmd+=(--input-gain "$B12_INPUT_GAIN"); fi
     if [[ $kind == fast ]]; then
       cmd+=(--fast)
     else
       cmd+=(--caption-runtime runtimes/zipformer-caption-kiwi-0.25/python
-        --caption-partial 0.5 --compact-caption-log)
+        --caption-partial "${B12_CAPTION_PARTIAL:-0.5}" --compact-caption-log)
     fi
     ;;
   *) exit 2 ;;
 esac
+if [[ -n ${B12_ARENA_MAX:-} ]]; then cmd=(env "MALLOC_ARENA_MAX=$B12_ARENA_MAX" "${cmd[@]}"); fi
 printf '%s %s\n' "$(date -Iseconds)" "$path"
 B5_OUT="$out" B5_CPU_MAX_KHZ="${B12_CPU_MAX_KHZ:-1500000}" bash experiments/zipformer_b5_1/run.sh guarded \
   "$py" -B scripts/edge_asr.py tools thermal-run --output "$path" --timeout-s 2100 \

@@ -17,12 +17,18 @@ class TransducerSession:
         trace=None,
         input_gain=None,
         retain_partial_text=True,
+        result_on_decode=False,
+        trace_stages=False,
     ):
         self.adapter, self.emit, self.telemetry = adapter, emit, telemetry
         self.frames = frames
         self.trace = trace
         self.input_gain = input_gain
         self.retain_partial_text = retain_partial_text
+        self.result_on_decode = result_on_decode
+        self.stage_times = defaultdict(list) if trace_stages else None
+        if self.stage_times is not None:
+            adapter.replay_stage_times = self.stage_times
         self.complete = False
         self.results, self.segments, self.skipped = [], [], []
         self.token_timings = {}
@@ -32,6 +38,7 @@ class TransducerSession:
         self.decode_windows = defaultdict(list)
         self.empty_endpoints = 0
         self.event_id = 0
+        self.skipped_result_reads = 0
 
     def _snapshot(self, stream, reason):
         if self.trace is not None:
@@ -56,7 +63,7 @@ class TransducerSession:
 
     @property
     def scheduler_stats(self):
-        return {
+        stats = {
             "mode": "native_streaming",
             "decode_steps": len(self.chunks),
             "decode_wall_s": sum(self.chunks),
@@ -66,7 +73,14 @@ class TransducerSession:
                 for window, values in self.decode_windows.items()
             },
             "empty_endpoints": self.empty_endpoints,
+            "skipped_result_reads": self.skipped_result_reads,
         }
+        if self.stage_times is not None:
+            stats["stages"] = {
+                stage: dict(distribution(times, include_p99=True), total_s=sum(times))
+                for stage, times in self.stage_times.items()
+            }
+        return stats
 
     def _decode(self, decode, stream):
         start = time.perf_counter()
@@ -109,7 +123,12 @@ class TransducerSession:
                 self.results.append(row)
         else:
             row.update(type="segment_end", reason=empty_end)
-        self.emit(row)
+        if self.stage_times is None:
+            self.emit(row)
+        else:
+            start = time.perf_counter()
+            self.emit(row)
+            self.stage_times["event_log_and_caption_enqueue"].append(time.perf_counter() - start)
 
     def _commit(self, text, begin, elapsed, reason):
         if self.position <= self.segment_start:
@@ -143,7 +162,13 @@ class TransducerSession:
         begin = time.perf_counter()
         if self.input_gain is not None:
             samples = self.input_gain.process(samples)
-        text = self.adapter.accept_chunk(stream, samples, self._decode)
+        if self.result_on_decode:
+            text = self.adapter.accept_decoded_chunk(stream, samples, self._decode)
+            if text is None:
+                self.skipped_result_reads += 1
+                return self.text
+        else:
+            text = self.adapter.accept_chunk(stream, samples, self._decode)
         elapsed = time.perf_counter() - begin
         if self.adapter.is_endpoint(stream):
             self._snapshot(stream, "native_endpoint")

@@ -18,6 +18,7 @@ from edge_asr.adapters.input_gain import InputGain
 from edge_asr.adapters.transducer_session import TransducerSession
 from edge_asr.artifacts import digest, iter_jsonl, write_event, write_json
 from edge_asr.audio_policy import VAD_POLICIES
+from edge_asr.captions.incremental import POLICIES as SPACING_POLICIES
 from edge_asr.captions.stability import content_updates
 from edge_asr.captions.stability import summarize as summarize_stability
 from edge_asr.config import load_evaluation_config
@@ -149,6 +150,8 @@ def run(
     caption_partial=None,
     compact_caption_log=False,
     input_chunk_ms=100,
+    native_result_on_decode=False,
+    trace_transducer_stages=False,
     **settings,
 ):
     config = load_evaluation_config(config_path)
@@ -177,6 +180,10 @@ def run(
         raise ValueError("--fast는 예약 시작 없는 Transducer WAV 입력을 지원합니다.")
     if trace_native and not native:
         raise ValueError("--trace-native는 Transducer 전용입니다.")
+    if (native_result_on_decode or trace_transducer_stages) and (
+        family != "zipformer" or microphone_device
+    ):
+        raise ValueError("native 결과 조회 정책과 단계 계측은 Zipformer WAV 전용입니다.")
     if microphone_device and (
         not math.isfinite(microphone_seconds) or not 0 < microphone_seconds <= 600
     ):
@@ -433,6 +440,8 @@ def run(
                 trace=(lambda row: write_event(token_log, row)) if token_log else None,
                 input_gain=gain,
                 retain_partial_text=False,
+                result_on_decode=native_result_on_decode,
+                trace_stages=trace_transducer_stages,
             )
             if native
             else CaptionSession(
@@ -569,7 +578,7 @@ def argument_parser():
     parser.add_argument("--caption-runtime", type=Path, help="Zipformer 확정 자막용 Kiwi 실행 경로")
     parser.add_argument(
         "--caption-partial",
-        choices=("0.5", "1.0", "1.5", "adaptive"),
+        choices=tuple(SPACING_POLICIES),
         help="부분 자막 최근 문맥 띄어쓰기의 선택 실험 정책",
     )
     parser.add_argument(
@@ -577,6 +586,12 @@ def argument_parser():
     )
     parser.add_argument(
         "--trace-native", action="store_true", help="변경·endpoint·EOF의 native 토큰 기록"
+    )
+    parser.add_argument(
+        "--native-result-on-decode", action="store_true", help="Decode 뒤에만 native 가설 조회"
+    )
+    parser.add_argument(
+        "--trace-transducer-stages", action="store_true", help="Zipformer WAV 결과 조회와 발행 계측"
     )
     parser.add_argument(
         "--input-gain", choices=tuple(INPUT_GAIN_POLICIES), help="실험용 인과적 Zipformer 입력 이득"

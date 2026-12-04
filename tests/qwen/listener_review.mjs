@@ -87,8 +87,8 @@ test('transport stops audio at boundary, waits for final, then advances on Next 
  const get=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};get('replayStyle').value='source';get('volume').value='0.8';get('sort').value='start';
  let frame,pollRun;const starts=[];const ctx={currentTime:1,getOutputTimestamp(){return {contextTime:this.currentTime};},createGain(){return {gain:{},connect(){}};},createBufferSource(){return {connect(){},disconnect(){},stop(){},start(...args){starts.push(args);}};},resume:async()=>{},decodeAudioData:async()=>({duration:4,getChannelData(){return new Float32Array(64000);}})};
  const state={id:'fixture',sources,events,cursor:events.length,terminal:true,status:'completed',end_s:4.5,audio:{duration_s:4}};
- const fetch=async path=>({ok:true,json:async()=>path==='/api/catalog'?{runs:[],profiles:[]}:path==='/api/clock'?{received_s:10,sent_s:10}:state,arrayBuffer:async()=>new ArrayBuffer(0)});
- const listener=createListener({fetch,console,document:{getElementById:get,createElement:()=>new Element()},window:{addEventListener(){}},AudioContext:class{constructor(){return ctx;}},performance:{now:()=>0},devicePixelRatio:1,requestAnimationFrame(fn){frame=fn;},setTimeout(){},setInterval(fn,ms){if(ms===300)pollRun=fn;}});
+ const fetch=async path=>({ok:true,json:async()=>path==='/api/catalog'?{runs:[],profiles:[]}:path==='/api/clock'?{received_s:10,sent_s:10}:structuredClone(state),arrayBuffer:async()=>new ArrayBuffer(0)});
+ const listener=createListener({fetch,console,document:{getElementById:get,createElement:()=>new Element()},window:{addEventListener(){}},AudioContext:class{constructor(){return ctx;}},performance:{now:()=>0},devicePixelRatio:1,requestAnimationFrame(fn){frame=fn;},setTimeout(){},setInterval(fn,ms){if(ms===60)pollRun=fn;}});
  await listener.start();await listener.selectRun('fixture');await get('play').onclick();
  assert.equal(starts.at(-1)[1],0);assert.equal(starts.at(-1)[2],2);
  ctx.currentTime=3.5;frame(100);assert.equal(get('play').textContent,'일시정지');assert.equal(get('referenceText').textContent,'첫 문장');

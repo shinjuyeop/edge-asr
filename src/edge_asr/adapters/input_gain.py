@@ -1,6 +1,7 @@
 """연속 Zipformer WAV의 선택형 float32 입력 이득."""
 
 import hashlib
+import math
 import sys
 import time
 from array import array
@@ -11,6 +12,15 @@ from edge_asr.metrics import distribution
 POLICIES = {
     "fixed12": {"max_db": 12, "target_dbfs": None},
     "rms24": {"max_db": 24, "target_dbfs": -42},
+    "speech_slew9": {
+        "max_db": 9,
+        "target_dbfs": -42,
+        "min_dbfs": -75,
+        "low_dbfs": -46,
+        "min_lag_correlation": 0.35,
+        "attack_db_per_window": 1.5,
+        "release_db_per_window": 2.0,
+    },
 }
 FLOOR_DBFS = -88
 LOW_DBFS = -42
@@ -42,7 +52,21 @@ class InputGain:
             peak = max(map(abs, block))
             limit = max(1.0, PEAK_LIMIT / peak) if peak else 1.0
             desired = 1.0
-            if dbfs is not None and FLOOR_DBFS <= dbfs < LOW_DBFS:
+            if self.policy == "speech_slew9":
+                settings = self.settings
+                target = 0.0
+                if dbfs is not None and settings["min_dbfs"] <= dbfs < settings["low_dbfs"]:
+                    energy = sum(value * value for value in block)
+                    lag = sum(a * b for a, b in zip(block, block[1:])) / energy
+                    if lag >= settings["min_lag_correlation"]:
+                        target = min(settings["max_db"], settings["target_dbfs"] - dbfs)
+                if dbfs is not None and dbfs >= settings["min_dbfs"]:
+                    previous_db = 20 * math.log10(self.previous_gain)
+                    limited_db = max(previous_db - settings["release_db_per_window"], target)
+                    desired = 10 ** (
+                        min(previous_db + settings["attack_db_per_window"], limited_db) / 20
+                    )
+            elif dbfs is not None and FLOOR_DBFS <= dbfs < LOW_DBFS:
                 target = self.settings["target_dbfs"]
                 gain_db = (
                     self.settings["max_db"]
@@ -53,7 +77,9 @@ class InputGain:
             gain = min(desired, limit)
             # 무음/바닥 잡음은 이전 증폭을 이어받지 않는다. 큰 피크는 현재 창에서 즉시 제한한다.
             before = (
-                min(self.previous_gain, limit) if dbfs is not None and dbfs >= FLOOR_DBFS else 1.0
+                min(self.previous_gain, limit)
+                if dbfs is not None and dbfs >= self.settings.get("min_dbfs", FLOOR_DBFS)
+                else 1.0
             )
             self.limited_windows += limit < max(desired, self.previous_gain)
             if gain != before:

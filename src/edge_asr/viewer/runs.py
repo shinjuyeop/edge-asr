@@ -32,6 +32,8 @@ class Run:
         self.offset, self.stamp = 0, None
         self.caption_offset = 0
         self.caption_sidecar = CaptionSidecar()
+        self.failed_calls = self.cancelled_calls = 0
+        self.end_s = 0.0
         self.summary_key = None
         self.lock = threading.RLock()
         self.audio_path = None
@@ -63,7 +65,12 @@ class Run:
                             break
                         row = json.loads(line)
                         if row["type"] in ("token", "result", "segment_end"):
-                            self.events.append(compact_event(row))
+                            event = compact_event(row)
+                            self.events.append(event)
+                            self.end_s = max(self.end_s, event.get("published_s", 0))
+                            if event["type"] == "result":
+                                self.failed_calls += event.get("status") == "failed"
+                                self.cancelled_calls += event.get("status") == "cancelled"
                         self.offset = stream.tell()
             captions = self.path / "captions.jsonl"
             if captions.exists():
@@ -74,7 +81,9 @@ class Run:
                             break
                         row = json.loads(line)
                         if row["type"] == "caption_display":
-                            self.events.append(self.caption_sidecar.decode(row))
+                            event = self.caption_sidecar.decode(row)
+                            self.events.append(event)
+                            self.end_s = max(self.end_s, event["published_s"])
                         self.caption_offset = stream.tell()
             key = (self.stamp, len(self.events))
             mic = self.worker.get("input", {}).get("kind") == "microphone"
@@ -138,18 +147,14 @@ class Run:
                 "dropped_chunks": w.get("telemetry", {}).get("dropped_chunks")
                 if terminal or w.get("input")
                 else None,
-                "failed_calls": sum(
-                    e.get("status") == "failed" for e in self.events if e["type"] == "result"
-                ),
-                "cancelled_calls": sum(
-                    e.get("status") == "cancelled" for e in self.events if e["type"] == "result"
-                ),
+                "failed_calls": self.failed_calls,
+                "cancelled_calls": self.cancelled_calls,
                 "clock": read(self.path / "clock.json"),
                 "scheduled": read(self.path / "viewer-start.json"),
                 "error": w.get("error"),
                 "stability": w.get("caption_stability"),
                 "guard": guard.get("status"),
-                "end_s": max((e.get("published_s", 0) for e in self.events), default=0),
+                "end_s": self.end_s,
             }
 
     def device_status(self):

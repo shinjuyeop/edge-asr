@@ -1,6 +1,7 @@
 """sherpa-onnx Zipformer·Nemotron의 상태 유지형 Transducer 어댑터."""
 
 from pathlib import Path
+from time import perf_counter
 
 from edge_asr.dataset import Audio, resolve_path
 
@@ -26,6 +27,16 @@ class ZipformerAdapter:
         if path := model.get("cpu_provider_config"):
             self.model_files["cpu_provider_config"] = resolve_path(path, root)
         self.recognizer = None
+        self.replay_stage_times = None
+
+    def _measure(self, stage, function, *args):
+        if self.replay_stage_times is None:
+            return function(*args)
+        start = perf_counter()
+        try:
+            return function(*args)
+        finally:
+            self.replay_stage_times[stage].append(perf_counter() - start)
 
     @property
     def metadata(self):
@@ -135,26 +146,37 @@ class ZipformerAdapter:
             stream.set_option("language", language)
         return stream
 
-    def _decode_result(self, stream, on_decode=None) -> str:
-        while self.recognizer.is_ready(stream):
+    def _decode_result(self, stream, on_decode=None, *, decoded_only=False) -> str | None:
+        decoded = False
+        while self._measure("ready_check", self.recognizer.is_ready, stream):
+            decoded = True
             if on_decode is None:
                 self.recognizer.decode_stream(stream)
                 continue
             on_decode(self.recognizer.decode_stream, stream)
-        result = self.recognizer.get_result(stream)
+        if decoded_only and not decoded:
+            return None
+        result = self._measure("native_result", self.recognizer.get_result, stream)
         text = result if isinstance(result, str) else getattr(result, "text", None)
         if not isinstance(text, str):
             raise TypeError("모델이 문자열 가설을 반환하지 않았습니다.")
         return text
 
     def feed(self, stream, samples):
-        stream.accept_waveform(
-            self.sample_rate_hz, self.np.frombuffer(samples, dtype=self.np.float32)
+        self._measure(
+            "accept_waveform_and_fbank",
+            stream.accept_waveform,
+            self.sample_rate_hz,
+            self.np.frombuffer(samples, dtype=self.np.float32),
         )
 
     def accept_chunk(self, stream, samples, on_decode=None) -> str:
         self.feed(stream, samples)
         return self._decode_result(stream, on_decode)
+
+    def accept_decoded_chunk(self, stream, samples, on_decode=None) -> str | None:
+        self.feed(stream, samples)
+        return self._decode_result(stream, on_decode, decoded_only=True)
 
     def finish_stream(self, stream, on_decode=None) -> str:
         if len(self.padding):
@@ -163,7 +185,7 @@ class ZipformerAdapter:
         return self._decode_result(stream, on_decode)
 
     def is_endpoint(self, stream):
-        return self.recognizer.is_endpoint(stream)
+        return self._measure("endpoint_check", self.recognizer.is_endpoint, stream)
 
     def reset_endpoint(self, stream):
         self.recognizer.reset(stream)

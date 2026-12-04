@@ -74,6 +74,31 @@ class TransducerReplayTests(unittest.TestCase):
             session.finish_stream(None)
         self.assertFalse(session.metadata()["complete"])
 
+    def test_no_decode_does_not_republish_or_probe_endpoint(self):
+        from types import SimpleNamespace
+
+        texts = iter((None, "원문", None))
+        endpoint_calls = []
+        adapter = SimpleNamespace(
+            accept_decoded_chunk=lambda *args: next(texts),
+            is_endpoint=lambda stream: endpoint_calls.append(stream) or False,
+            finish_stream=lambda *args: "원문",
+        )
+        events = []
+        session = TransducerSession(
+            adapter,
+            events.append,
+            {"t0_monotonic_ns": time.perf_counter_ns()},
+            frames=3,
+            result_on_decode=True,
+        )
+        replies = [session.accept_at(None, [0], index, index + 1) for index in range(3)]
+        self.assertEqual(replies, ["", "원문", "원문"])
+        self.assertEqual(len(endpoint_calls), 1)
+        self.assertEqual(session.scheduler_stats["skipped_result_reads"], 2)
+        self.assertEqual(session.finish_stream(None), "원문")
+        self.assertEqual([row["end_frame"] for row in events], [2, 3])
+
     def test_blank_partial_endpoint_and_eof_are_ordered_without_empty_finals(self):
         from types import SimpleNamespace
 

@@ -103,6 +103,7 @@ export function createListener(browser=globalThis) {
   const sec = value => value == null ? '—' : `${value.toFixed(2)}초`;
   const clock = value => `${Math.floor(Math.max(0,value)/60).toString().padStart(2,'0')}:${Math.floor(Math.max(0,value)%60).toString().padStart(2,'0')}`;
   let catalog, mode='replay', run=null, events=[], cursor=0, epoch=0, loadingAudio=false;
+  let pollInFlight=null, nextBackgroundPoll=0;
   let context, gain, buffer, node, playing=false, baseContext=0, baseOffset=0, position=0;
   let calibration=null, clockSamples=[], observations=[], lastEventKey='', tableKey='';
   let lastArrival=null, follow=false, currentSource=-1, busy=false, selectionDirty=false;
@@ -553,6 +554,7 @@ export function createListener(browser=globalThis) {
         }
       }
       events.push(...state.events);cursor=state.cursor;run=state;
+      if(isLive()&&follow&&state.events.length)renderCaption(nowPosition());
       const names={preparing:'모델 준비·워밍업 중',ready:'준비 완료',replaying:isMic()?'마이크 입력·추론 중':audioEnded?'음원 종료 · 추론 결과 대기':'1배속 입력·추론 중',draining:'입력 종료 · 남은 추론 처리 중',completed:'추론 완료 · 결과 보존',failed:'실패 기록 있음',interrupted:'중단됨'};
       $('runStatus').textContent=names[run.status]||run.status;$('runStatus').dataset.state=run.status;connection(true);
       if(catalog.active?.id===run.id&&!run.can_stop)catalog.active=null;
@@ -709,7 +711,13 @@ export function createListener(browser=globalThis) {
   window.addEventListener('resize',drawWave);
   async function start(){
   await refreshCatalog().catch(e=>{connection(false);notice(e.message,true);});
-  setInterval(()=>{if(isLive()&&!busy)poll();},300);
+  setInterval(()=>{
+    if(!isLive()||busy||!run||run.terminal||pollInFlight)return;
+    const now=performance.now();
+    if(now<nextBackgroundPoll)return;
+    nextBackgroundPoll=now+(follow?120:300);
+    pollInFlight=poll().finally(()=>{pollInFlight=null;});
+  },60);
   setInterval(()=>{if(isLive()&&(playing||follow))synchronize().catch(()=>{});},5000);
   requestAnimationFrame(tick);
   }

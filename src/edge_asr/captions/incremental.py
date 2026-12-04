@@ -19,7 +19,7 @@ def split_at(text, count):
     return text, ""
 
 
-POLICIES = {"0.5": 0.5, "1.0": 1.0, "1.5": 1.5, "adaptive": 0.5}
+POLICIES = {"0.28": 0.28, "0.5": 0.5, "1.0": 1.0, "1.5": 1.5, "adaptive": 0.5}
 
 
 class SpacingSchedule:
