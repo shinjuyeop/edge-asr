@@ -12,6 +12,8 @@ def policy_settings(name="legacy75"):
         return {"warn_mc": None, "stop_mc": 75000, "interval_s": 1}
     if name == "warn75-stop80":
         return {"warn_mc": 75000, "stop_mc": 80000, "interval_s": 0.25}
+    if name == "sustained":
+        return {"warn_mc": 75000, "stop_mc": 80000, "interval_s": 1}
     if name == "operational":
         return {"warn_mc": 80000, "stop_mc": None, "interval_s": 1}
     raise ValueError("지원하지 않는 열 정책입니다.")

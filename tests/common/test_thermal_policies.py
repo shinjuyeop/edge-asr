@@ -15,6 +15,24 @@ LIMITS = "Max address space         4294967296           4294967296           by
 
 
 class ThermalPolicyTests(unittest.TestCase):
+    def test_sustained_rejects_storage_regressions_and_keeps_thermal_limit(self):
+        healthy = {"kernel_storage_errors": [], "free_bytes": 3 * 1024**3, "log_bytes": 0}
+        self.assertIsNone(guard.storage_rejection(healthy))
+        for change in (
+            {"kernel_storage_errors": ["I/O error"]},
+            {"free_bytes": 0},
+            {"log_bytes": 4 * 1024**3},
+        ):
+            self.assertIsNotNone(guard.storage_rejection({**healthy, **change}))
+        self.assertEqual(policy_settings("sustained")["stop_mc"], 80000)
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / "run"
+            with self.assertRaises(ValueError):
+                guard.run(
+                    out.parent, out, ["false"], temperature_policy="sustained", timeout_s=14401
+                )
+            self.assertFalse(out.exists())
+
     def test_skipping_temperature_admission_is_explicit_operational_only(self):
         hot = {**COOL, "temperature_mc": 86000, "current_limits": 14, "history_limits": 14}
         with tempfile.TemporaryDirectory() as directory:

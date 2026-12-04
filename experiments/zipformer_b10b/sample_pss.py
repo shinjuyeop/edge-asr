@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import time
@@ -29,8 +30,8 @@ def read_pmic():
     }
 
 
-def main(run, output, *, system_cpu=False, pmic=False):
-    stop_at = time.monotonic() + 2130
+def main(run, output, *, system_cpu=False, pmic=False, timeout_s=2130, process_scope=False):
+    stop_at = time.monotonic() + timeout_s
     with output.open("x") as stream:
         while time.monotonic() < stop_at:
             try:
@@ -48,6 +49,21 @@ def main(run, output, *, system_cpu=False, pmic=False):
                 for name in ("jobs", "captions"):
                     path = run / f"{name}.jsonl"
                     fields[f"{name}_bytes"] = path.stat().st_size if path.is_file() else 0
+                if process_scope:
+                    fields["allowed_cpus"] = sorted(os.sched_getaffinity(pid))
+                    v2 = next(
+                        (
+                            line[3:]
+                            for line in Path(f"/proc/{pid}/cgroup").read_text().splitlines()
+                            if line.startswith("0::")
+                        ),
+                        None,
+                    )
+                    if v2 is not None:
+                        cgroup = Path("/sys/fs/cgroup") / v2.lstrip("/")
+                        for name in ("memory.current", "memory.max", "memory.swap.max"):
+                            if (cgroup / name).is_file():
+                                fields[name] = (cgroup / name).read_text().strip()
                 if system_cpu:
                     fields["system_cpu_ticks"] = {
                         row[0]: [int(x) for x in row[1:9]]
@@ -79,5 +95,14 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--system-cpu", action="store_true")
     parser.add_argument("--pmic", action="store_true")
+    parser.add_argument("--timeout-s", type=int, default=2130)
+    parser.add_argument("--process-scope", action="store_true")
     args = parser.parse_args()
-    main(args.run, args.output, system_cpu=args.system_cpu, pmic=args.pmic)
+    main(
+        args.run,
+        args.output,
+        system_cpu=args.system_cpu,
+        pmic=args.pmic,
+        timeout_s=args.timeout_s,
+        process_scope=args.process_scope,
+    )

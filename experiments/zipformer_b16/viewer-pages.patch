@@ -1,0 +1,40 @@
+diff --git a/src/edge_asr/viewer/runs.py b/src/edge_asr/viewer/runs.py
+index 57e594d..81821b1 100644
+--- a/src/edge_asr/viewer/runs.py
++++ b/src/edge_asr/viewer/runs.py
+@@ -17,6 +17,8 @@ from edge_asr.dataset import load_manifest, prepare_track, write_wav
+ from edge_asr.replay import QWEN_REPLAY_KIND, REPLAY_KINDS, argument_parser
+ from edge_asr.viewer.analysis import compact_event, microphone_sources, source_metrics
+ 
++from experiments.zipformer_b16.event_pages import EventPages
++
+ HYBRID_REPLAY = "hybrid_paced_replay"
+ 
+ 
+@@ -28,7 +30,7 @@ class Run:
+     def __init__(self, path):
+         self.path = path.resolve()
+         self.id = digest_text(str(self.path))[:16]
+-        self.worker, self.events, self.summary = {}, [], None
++        self.worker, self.events, self.summary = {}, EventPages(), None
+         self.offset, self.stamp = 0, None
+         self.caption_offset = 0
+         self.caption_sidecar = CaptionSidecar()
+@@ -101,6 +103,8 @@ class Run:
+                     else source_metrics(sources, self.events)
+                 )
+                 self.summary_key = key
++                if not mic and self.worker.get("status") == "completed":
++                    self.events.pack()
+ 
+     def snapshot(self, cursor=0):
+         with self.lock:
+@@ -138,7 +142,7 @@ class Run:
+                 "started_at": guard.get("started_at_utc"),
+                 "quantization": (w.get("model_metadata") or {}).get("quantization"),
+                 "cursor": len(self.events),
+-                "events": self.events[cursor:],
++                "events": self.events.since(cursor),
+                 "summary": self.summary,
+                 "score": w.get("final_transcript_score") if terminal and complete else None,
+                 "score_scope": "전체 입력·최종 전사 연결 / 실패 빈 전사 포함 / ko_cer_v1",

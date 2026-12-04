@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import time
@@ -51,6 +52,37 @@ def terminate(process):
             process.wait()
 
 
+def soak_storage(output):
+    """장시간 시험의 여유 공간과 부팅 이후 커널 저장장치 오류를 점검한다."""
+    free = shutil.disk_usage(output).free
+    log = subprocess.run(
+        ["sudo", "-n", "dmesg", "--color=never"],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=5,
+    ).stdout
+    errors = [
+        line
+        for line in log.splitlines()
+        if re.search(
+            r"I/O error|EXT4-fs (?:error|warning)|nvme.*(?:timeout|reset|controller is down)",
+            line,
+            re.I,
+        )
+    ]
+    log_bytes = sum(path.stat().st_size for path in output.rglob("*") if path.is_file())
+    return {"free_bytes": free, "kernel_storage_errors": errors[-10:], "log_bytes": log_bytes}
+
+
+def storage_rejection(sample):
+    if sample["kernel_storage_errors"] or sample["free_bytes"] < 2 * 1024**3:
+        return "storage_health_or_space"
+    if sample["log_bytes"] >= 4 * 1024**3:
+        return "disk_growth_budget"
+    return None
+
+
 def run(
     root,
     output,
@@ -62,9 +94,11 @@ def run(
     admission_mc=53000,
     skip_temperature_admission=False,
 ):
-    if type(timeout_s) is not int or not 1 <= timeout_s <= 2100:
-        raise ValueError("외부 제한은 정수 1~2100초여야 합니다.")
-    if timeout_s > 600 and temperature_policy not in ("operational", "warn75-stop80"):
+    soak = temperature_policy == "sustained"
+    maximum = 14400 if soak else 2100
+    if type(timeout_s) is not int or not 1 <= timeout_s <= maximum:
+        raise ValueError(f"외부 제한은 정수 1~{maximum}초여야 합니다.")
+    if timeout_s > 600 and temperature_policy not in ("operational", "warn75-stop80", "sustained"):
         raise ValueError("600초 초과 실행은 명시적인 운영/75경고80중단 검사에서만 지원합니다.")
     if temperature_policy == "warn75-stop80" and timeout_s > 1800:
         raise ValueError("75경고80중단 검사의 시간 상한은1800초입니다.")
@@ -106,7 +140,7 @@ def run(
             warn_mc=settings["warn_mc"],
             stop_mc=settings["stop_mc"],
             interval_s=settings["interval_s"],
-            scope="폴링 대기 0.25초+조회 비용. 75°C 경고, 80°C/현재 제한/새 이력/결측 중단. 고정 클럭/열평형 보장 아님.",
+            scope="폴링 주기는 interval_s에 조회 비용을 더한 값. 75°C 경고, 80°C/현재 제한/새 이력/결측 중단. 고정 클럭/열평형 보장 아님.",
         )
         record["warnings"] = {
             "sample_count": 0,
@@ -144,6 +178,12 @@ def run(
         )
         if skip_temperature_admission and reject(record["before"]):
             raise RuntimeError(reject(record["before"]))
+        if soak:
+            initial_storage = soak_storage(output)
+            record["initial_storage"] = initial_storage
+            if storage_rejection(initial_storage):
+                raise RuntimeError("storage_admission_failed")
+            storage_due = time.monotonic() + 30
         record["status"] = "running"
         save(receipt, record)
         wrapped = [
@@ -213,10 +253,15 @@ def run(
                         if temperature_policy != "legacy75"
                         else sample()
                     )
+                    if soak and time.monotonic() >= storage_due:
+                        row["storage"] = soak_storage(output)
+                        storage_due = time.monotonic() + 30
                     monitor.write(json.dumps(row) + "\n")
                     monitor.flush()
                     warn(row, "monitor")
                     reason = reject(row)
+                    if "storage" in row:
+                        reason = reason or storage_rejection(row["storage"])
                     if reason:
                         record.update(rejection=reason, rejected_sample=row)
                         terminate(process)
@@ -265,6 +310,10 @@ def run(
             after = sample(measure_arm_clock=True) if temperature_policy != "legacy75" else sample()
             warn(after, "after")
         reason = reason or reject(after)
+        if soak:
+            storage = soak_storage(output)
+            record["final_storage"] = storage
+            reason = reason or storage_rejection(storage)
         record["after"] = after
         record["status"] = (
             ("operational_rejected" if operational else "control_rejected")
@@ -305,7 +354,7 @@ def main():
         "--timeout-s",
         type=int,
         default=600,
-        help="외부 제한; 기본600초, warn75-stop80 최대1800초, 운영 검사 최대2100초",
+        help="외부 제한; 기본600초, warn75-stop80 최대1800초, 운영 검사 최대2100초, sustained 최대14400초",
     )
     parser.add_argument(
         "--admission-temperature-c",
@@ -321,7 +370,7 @@ def main():
     )
     parser.add_argument(
         "--temperature-policy",
-        choices=("legacy75", "warn75-stop80", "operational"),
+        choices=("legacy75", "warn75-stop80", "operational", "sustained"),
         default="legacy75",
         help="legacy75: 75°C 중단, warn75-stop80: 75°C 경고/80°C 중단, operational: 기본 열 보호 아래 온도/감속을 기록하며 계속 실행",
     )

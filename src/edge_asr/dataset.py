@@ -93,8 +93,8 @@ def load_manifest(path: Path, root: Path) -> tuple[list[Sample], str]:
     return samples, hashlib.sha256(blob).hexdigest()
 
 
-def load_audio(path: Path, sample_rate_hz: int) -> Audio:
-    """형식 변환·resampling 없이 검증하고 float PCM으로 준비한다."""
+def _append_audio(path: Path, sample_rate_hz: int, samples: array) -> str:
+    """해시를 계산할 WAV 바이트에서 프레임을 블록 단위로 직접 추가한다."""
     blob = path.read_bytes()
     with wave.open(io.BytesIO(blob), "rb") as wav:
         if (wav.getnchannels(), wav.getsampwidth(), wav.getcomptype()) != (1, 2, "NONE"):
@@ -102,15 +102,27 @@ def load_audio(path: Path, sample_rate_hz: int) -> Audio:
         if wav.getframerate() != sample_rate_hz:
             raise ValueError(f"샘플레이트 불일치: {wav.getframerate()} != {sample_rate_hz}")
         frames = wav.getnframes()
-        pcm = wav.readframes(frames)
-    if frames == 0 or len(pcm) != frames * 2:
-        raise ValueError("WAV가 비어 있거나 프레임 데이터가 잘렸습니다.")
-    integers = array("h")
-    integers.frombytes(pcm)
-    if sys.byteorder != "little":
-        integers.byteswap()
-    samples = array("f", (value / 32768.0 for value in integers))
-    return Audio(samples, sample_rate_hz, hashlib.sha256(blob).hexdigest())
+        if frames == 0:
+            raise ValueError("WAV가 비어 있거나 프레임 데이터가 잘렸습니다.")
+        while frames:
+            count = min(frames, 65536)
+            pcm = wav.readframes(count)
+            if len(pcm) != count * 2:
+                raise ValueError("WAV가 비어 있거나 프레임 데이터가 잘렸습니다.")
+            integers = array("h")
+            integers.frombytes(pcm)
+            if sys.byteorder != "little":
+                integers.byteswap()
+            samples.extend(value / 32768.0 for value in integers)
+            frames -= count
+    return hashlib.sha256(blob).hexdigest()
+
+
+def load_audio(path: Path, sample_rate_hz: int) -> Audio:
+    """형식 변환·resampling 없이 검증하고 float PCM으로 준비한다."""
+    samples = array("f")
+    wav_sha = _append_audio(path, sample_rate_hz, samples)
+    return Audio(samples, sample_rate_hz, wav_sha)
 
 
 def pcm_bytes(pcm):
@@ -130,6 +142,8 @@ def write_wav(path, pcm):
 
 def float_digest(samples):
     """프로세스 간 전달 전후의 float32 PCM을 little-endian 기준으로 확인한다."""
+    if isinstance(samples, array) and samples.typecode == "f" and sys.byteorder == "little":
+        return hashlib.sha256(samples).hexdigest()
     pcm = array("f", samples)
     if sys.byteorder != "little":
         pcm.byteswap()
@@ -143,16 +157,15 @@ def prepare_track(root, manifest, *, gap_s=0):
     sources, frames = [], array("f")
     samples, manifest_sha = load_manifest(manifest, root)
     for sample in samples:
-        audio = load_audio(sample.audio_path, 16000)
-        if sample.audio_sha256 is None or audio.sha256 != sample.audio_sha256:
-            raise ValueError("모든 원본 WAV 해시가 일치해야 합니다.")
         start = len(frames)
-        frames.extend(audio.samples)
+        wav_sha = _append_audio(sample.audio_path, 16000, frames)
+        if wav_sha != sample.audio_sha256:
+            raise ValueError("모든 원본 WAV 해시가 일치해야 합니다.")
         sources.append(
             {
                 "id": sample.id,
                 "reference": sample.reference,
-                "audio_sha256": audio.sha256,
+                "audio_sha256": wav_sha,
                 "start": start,
                 "end": len(frames),
             }
