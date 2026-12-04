@@ -2,9 +2,13 @@
 
 2026-11-11 KST에 Host 셸과 SSH로 접속한 RP5에서 직접 확인했습니다. 확인 당시 양쪽 소스는 `258a6503c913a9c5e6aef388278691169c2a4de3`입니다. 이 문서는 설치 상태의 스냅샷이며 새 환경의 설치 성공이나 모델 성능을 보증하는 lock 파일은 아닙니다.
 
+## 2026-12-04 팬 케이스와 CPU 단독 구성
+
+RP5의 외부 PCIe는 TS256GMTE110S NVMe SSD에 사용한다. ext4 루트 장치는 `/dev/nvme0n1p2`다. Hailo-8L은 제거됐으며 기본 청취 서버는 CPU 라이브와 이전 저장 결과를 제공한다. 보드 원래 설정은 2.4GHz 상한·ondemand이고 V1.1 라이브와 기본 평가는 실행 동안 1.5GHz 상한을 사용한다. 팬 RPM, NVMe 건강 상태와 새 케이스의 성능 범위는 B12-B에 기록했다. [장비 확인과 클럭 실측](../../results/summaries/zipformer-b12b-20261204.md)
+
 ## 2026-11-20 AI Kit 장착 후 확인
 
-RP5의 외부 PCIe에는 Hailo-8L `0001:01:00.0`이 Gen2 ×1로 연결됩니다. 이전 NVMe SSD인 TS256GMTE110S는 USB 480 Mbit/s의 `/dev/sda`로 부팅·루트 파일시스템을 제공합니다. Host Ubuntu x86-64의 별도 Python 3.10.12 환경에서 공식 DFC 3.34.0으로 컴파일했고, RP5의 HailoRT·커널 드라이버·펌웨어 4.23.0으로 Qwen HEF를 실행했습니다. 드라이버와 펌웨어는 실험 실행 중에만 활성화했습니다. 장치 식별 결과·HEF 해시·실제 전송 및 추론 시간은 [Hailo-8L 종합 실측](../../results/summaries/optimization/hailo8l-q8-20261120.md)에 있습니다.
+당시 외부 PCIe에는 Hailo-8L `0001:01:00.0`이 Gen2 ×1로 연결됐고, TS256GMTE110S는 USB 480 Mbit/s의 `/dev/sda`에 부팅·루트 파일시스템을 제공했습니다. Host Ubuntu x86-64의 별도 Python 3.10.12 환경에서 공식 DFC 3.34.0으로 컴파일했고, RP5의 HailoRT·커널 드라이버·펌웨어 4.23.0으로 Qwen HEF를 실행했습니다. 드라이버와 펌웨어는 실험 실행 중에만 활성화했습니다. 장치 식별 결과·HEF 해시·실제 전송 및 추론 시간은 [Hailo-8L 종합 실측](../../results/summaries/optimization/hailo8l-q8-20261120.md)에 있습니다.
 
 ## 실행 방식
 
