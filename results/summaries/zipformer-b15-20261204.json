@@ -1,0 +1,682 @@
+{
+  "status": "host_screening_only",
+  "context": {
+    "scope": "Host ORT isolated files <=18s, full utterance, offline final rerank",
+    "models": {
+      "encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx": "e595e2e37f46078387868ffa656b775de787fa511cf851cf8e1892d7dbdabe54",
+      "decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx": "f5dfa6c8609b29da86c739d4904889475c33b62e28e70c619952a0ee6c31416f",
+      "joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx": "64efd9aeb71fb2278c713b3d5eb5ec45edf6b2ccd8716d3709044f17723c13fd",
+      "tokens.txt": "435dfb9e0a2b6a79124f1a4d8f0f33a951b25384726e2e0d854f081533e6ec9d"
+    },
+    "suites": {
+      "pilot": {
+        "samples": 15,
+        "characters": 444,
+        "greedy_errors": 37,
+        "selected_errors": 37,
+        "oracle_with_greedy_errors": 36,
+        "distinct_text_counts": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          3,
+          4,
+          3,
+          4
+        ],
+        "greedy_joiner_calls": 2712,
+        "beam_joiner_calls": 10803,
+        "rescore_ms": {
+          "n": 15,
+          "mean": 41.37172961297134,
+          "p50": 2.082575927488506,
+          "p95": 595.6505100475624,
+          "max": 595.6505100475624
+        },
+        "beam_only_errors": 37,
+        "manifest_sha256": "5ce3bb207fe98dd1f3aed33faea7de1dd0ceeb76a0dd9b7526e38f880c8ac068"
+      },
+      "onset-audit-from-rp5": {
+        "samples": 12,
+        "characters": 462,
+        "greedy_errors": 22,
+        "selected_errors": 24,
+        "oracle_with_greedy_errors": 21,
+        "distinct_text_counts": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "greedy_joiner_calls": 2912,
+        "beam_joiner_calls": 11612,
+        "rescore_ms": {
+          "n": 12,
+          "mean": 2.0925121498294175,
+          "p50": 1.9206460565328598,
+          "p95": 3.2701989402994514,
+          "max": 3.2701989402994514
+        },
+        "beam_only_errors": 24,
+        "manifest_sha256": "4c4e4ec0ad4f5e9657d0c23ff15f59fb4580c3953c9725847bfc6a7b624f965e"
+      },
+      "low-volume": {
+        "samples": 32,
+        "characters": 1048,
+        "greedy_errors": 158,
+        "selected_errors": 162,
+        "oracle_with_greedy_errors": 148,
+        "distinct_text_counts": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          2,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          3,
+          4,
+          4,
+          4,
+          3,
+          4,
+          4,
+          3,
+          4,
+          4,
+          4,
+          4
+        ],
+        "greedy_joiner_calls": 6272,
+        "beam_joiner_calls": 24992,
+        "rescore_ms": {
+          "n": 32,
+          "mean": 1.7543889407534152,
+          "p50": 1.94565299898386,
+          "p95": 3.2946679275482893,
+          "max": 3.3304049866274
+        },
+        "beam_only_errors": 162,
+        "manifest_sha256": "deaefada90914b9d21b0fad8021c23c25d13a2b08605ace93d2363b0af764a88"
+      },
+      "silence": {
+        "samples": 12,
+        "characters": 0,
+        "greedy_errors": 0,
+        "selected_errors": 0,
+        "oracle_with_greedy_errors": 0,
+        "distinct_text_counts": [
+          3,
+          3,
+          3,
+          3,
+          2,
+          3,
+          4,
+          4,
+          3,
+          3,
+          3,
+          3
+        ],
+        "greedy_joiner_calls": 888,
+        "beam_joiner_calls": 3516,
+        "rescore_ms": {
+          "n": 12,
+          "mean": 0.1759216635643194,
+          "p50": 0.13008795212954283,
+          "p95": 0.47906895633786917,
+          "max": 0.47906895633786917
+        },
+        "beam_only_errors": 0,
+        "manifest_sha256": "31272c9bc3c59c442d544fd8585d9bb131b48340348cc32b55719a64ff75e2ad"
+      }
+    },
+    "pilot_weight_errors": {
+      "0": 37,
+      "0.05": 37,
+      "0.1": 37,
+      "0.2": 37,
+      "0.4": 37
+    },
+    "selected_weight": 0
+  },
+  "input_filter": {
+    "pilot": {
+      "original": {
+        "errors": 65,
+        "substitutions": 48,
+        "insertions": 6,
+        "deletions": 11,
+        "reference_characters": 985,
+        "worker_sha256": "481b7a5c685bf265cb1a2973c2b17a85cc8dc471ebdec385fb895eb510cb7508",
+        "finals": 20,
+        "partials": 506,
+        "failed_calls": 0,
+        "drops": null
+      },
+      "hp60": {
+        "errors": 63,
+        "substitutions": 47,
+        "insertions": 5,
+        "deletions": 11,
+        "reference_characters": 985,
+        "worker_sha256": "d719f939ffdb6078383cb334351b553b8cbe7ff62e86eb91103eaf02ee13bc11",
+        "finals": 20,
+        "partials": 506,
+        "failed_calls": 0,
+        "drops": null
+      }
+    },
+    "onset": {
+      "original": {
+        "errors": 17,
+        "substitutions": 8,
+        "insertions": 1,
+        "deletions": 8,
+        "reference_characters": 462,
+        "worker_sha256": "6d0f5687fced86ec31527b067a6637cb3d91bd1b5cec4f833d28c252806fbafa",
+        "finals": 12,
+        "partials": 229,
+        "failed_calls": 0,
+        "drops": null
+      },
+      "hp60": {
+        "errors": 39,
+        "substitutions": 9,
+        "insertions": 1,
+        "deletions": 29,
+        "reference_characters": 462,
+        "worker_sha256": "6823f265d4ed4fac4cabdc04c9b0551e57731ab5fcf070dc65108826ae82a40d",
+        "finals": 12,
+        "partials": 220,
+        "failed_calls": 0,
+        "drops": null
+      }
+    },
+    "low-volume": {
+      "original": {
+        "errors": 177,
+        "substitutions": 55,
+        "insertions": 4,
+        "deletions": 118,
+        "reference_characters": 1048,
+        "worker_sha256": "8861a5da6a20ab21126126fb5a0808a573ce7237770f4ef3d71cb543cfdc937b",
+        "finals": 30,
+        "partials": 473,
+        "failed_calls": 0,
+        "drops": null
+      },
+      "hp60": {
+        "errors": 177,
+        "substitutions": 55,
+        "insertions": 4,
+        "deletions": 118,
+        "reference_characters": 1048,
+        "worker_sha256": "2f0527a838762eb31a78437657e244a5f76d32d4aac280af0781127ef140ae03",
+        "finals": 30,
+        "partials": 472,
+        "failed_calls": 0,
+        "drops": null
+      }
+    },
+    "silence": {
+      "original": {
+        "errors": null,
+        "substitutions": null,
+        "insertions": null,
+        "deletions": null,
+        "reference_characters": null,
+        "worker_sha256": "fdc4fd20833b5127860c0d8fa868cef48e96fe91632a9e65843f01880edda28e",
+        "finals": 0,
+        "partials": 0,
+        "failed_calls": 0,
+        "drops": null
+      },
+      "hp60": {
+        "errors": null,
+        "substitutions": null,
+        "insertions": null,
+        "deletions": null,
+        "reference_characters": null,
+        "worker_sha256": "50c5cd6418aa2e3e220bd57f04999dfa76265fc3909f49eeb18e644485c0917a",
+        "finals": 0,
+        "partials": 0,
+        "failed_calls": 0,
+        "drops": null
+      }
+    },
+    "mixture": {
+      "original": {
+        "errors": 19,
+        "substitutions": 13,
+        "insertions": 1,
+        "deletions": 5,
+        "reference_characters": 202,
+        "worker_sha256": "87b77ce42c9223924f967cb952636badaf22a86627595299bd02137ad2d74e62",
+        "finals": 5,
+        "partials": 100,
+        "failed_calls": 0,
+        "drops": null
+      },
+      "hp60": {
+        "errors": 20,
+        "substitutions": 14,
+        "insertions": 1,
+        "deletions": 5,
+        "reference_characters": 202,
+        "worker_sha256": "40aeff2a94b53d8a58b03992354efa72936f1e3d998edb806f98e647caeb8d2f",
+        "finals": 5,
+        "partials": 101,
+        "failed_calls": 0,
+        "drops": null
+      }
+    }
+  },
+  "display_prefix_existing_paced": {
+    "integrated-paired": {
+      "hold_s": 0.64,
+      "min_characters": 4,
+      "native_finals": 5,
+      "finals_with_earlier_prefix": 4,
+      "retractions": 0,
+      "fully_stable_before_final_lead_s": {
+        "n": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "max": null
+      }
+    },
+    "independent": {
+      "hold_s": 0.64,
+      "min_characters": 4,
+      "native_finals": 39,
+      "finals_with_earlier_prefix": 37,
+      "retractions": 0,
+      "fully_stable_before_final_lead_s": {
+        "n": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "max": null
+      }
+    },
+    "integrated-stress": {
+      "hold_s": 0.64,
+      "min_characters": 4,
+      "native_finals": 2,
+      "finals_with_earlier_prefix": 2,
+      "retractions": 0,
+      "fully_stable_before_final_lead_s": {
+        "n": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "max": null
+      }
+    }
+  },
+  "holdout": {
+    "seed": "edge-asr-b15-fleurs-v1",
+    "manifest_sha256": "fff017820bf724434263e3be3a5c88e55b6117e050ffc06ca4c7260dff5d7232",
+    "fleurs_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+    "seoul_count": 0,
+    "fleurs_count": 40,
+    "historical_manifests_checked": 74,
+    "fleurs_identity_scope": "unique recording, TSV sentence, normalized transcript and PCM; speaker IDs absent",
+    "license": "CC-BY-4.0",
+    "tested": false,
+    "recordings": [
+      {
+        "id": "fleurs-7286609527128331201",
+        "sentence_id": 1809,
+        "source_audio_sha256": "4f73a955ea3b42e6be2c478892337e4b4ad07c4730431e04c2bee4885502c73a",
+        "pcm16_sha256": "e4410016909c3855958762cdbcf9eb6c01d3fcccc432e125070959367664ad5a",
+        "gender": "male",
+        "frames": 288000
+      },
+      {
+        "id": "fleurs-4043681159346307354",
+        "sentence_id": 1704,
+        "source_audio_sha256": "02d36579a23870ae22b5c6885183d66f5987c0a4d9d6ae4e8193ddf77bdf614b",
+        "pcm16_sha256": "1d78acff517d970ea4f59a06b320f6a137053ee25b839104222604a8ffa5e29b",
+        "gender": "male",
+        "frames": 211200
+      },
+      {
+        "id": "fleurs-292637203991053640",
+        "sentence_id": 1939,
+        "source_audio_sha256": "aa7781389e0db454fdb484084e1b5844c89a71873e111f42a26bbe4abf4e943b",
+        "pcm16_sha256": "0171549834ee1106ac08ce25880f0d01f18b241dc33575444ab0546d9e7e34f0",
+        "gender": "male",
+        "frames": 293760
+      },
+      {
+        "id": "fleurs-3918476036398397382",
+        "sentence_id": 1669,
+        "source_audio_sha256": "b2dd788bff33ab4f1b1b0b19114e561f83c14fe77bbe01b83a259ef4f6ec3ae2",
+        "pcm16_sha256": "e47d51361ac95327803d6f02ad6254123e86de848dfeac1f23b4562e17e824ee",
+        "gender": "male",
+        "frames": 182400
+      },
+      {
+        "id": "fleurs-14592030118780348598",
+        "sentence_id": 1700,
+        "source_audio_sha256": "a95e75a6afb0cb7c6087759321ef2c6f86fb96feb6fcefcbae91edc7ec225c6e",
+        "pcm16_sha256": "7bc79349a52d05797de4584f00d7350b9f40cd747a2f0813811e78672ba07701",
+        "gender": "male",
+        "frames": 182400
+      },
+      {
+        "id": "fleurs-6284821042064122866",
+        "sentence_id": 1999,
+        "source_audio_sha256": "7b596ce58aba5b51c98f751ca73d0000020d1b9aaaeaa505c7758828432afb33",
+        "pcm16_sha256": "189f3b6908c6d16fda048b3d3e95465edd5eb190dbaaff0c357b91c7b5ae4470",
+        "gender": "male",
+        "frames": 199680
+      },
+      {
+        "id": "fleurs-4722861518564111583",
+        "sentence_id": 1886,
+        "source_audio_sha256": "f0f33df62b0cb64d51d58f85410371773cbacd8b24f49edeb1aae71ab8d8835c",
+        "pcm16_sha256": "f8c4e186d51334fd200042b21b098ca1d3e05f70a1570bb7071d361e149392db",
+        "gender": "male",
+        "frames": 212160
+      },
+      {
+        "id": "fleurs-8577719883043776862",
+        "sentence_id": 1867,
+        "source_audio_sha256": "f5c1d9c5a3a4e36bfe2a292370b8e1930e6a6bf10acc2030e44afa5c9c0e12f1",
+        "pcm16_sha256": "c8588bd939ffe15309b7c9f6fdf14374a023e632b70d1bd48f25336fb7f5d094",
+        "gender": "male",
+        "frames": 230400
+      },
+      {
+        "id": "fleurs-8220041695631130344",
+        "sentence_id": 1678,
+        "source_audio_sha256": "71dda45eafb5a07106de47cb54b35c3adedc216f1991f6048902b90fd14663d3",
+        "pcm16_sha256": "d070c9ede1eaefa24189f129e13d6083919ee30124c4308c9e585ce7d96c5635",
+        "gender": "male",
+        "frames": 294720
+      },
+      {
+        "id": "fleurs-5125244362643317404",
+        "sentence_id": 1989,
+        "source_audio_sha256": "cf684e92b9970925f23d90f84fc78102596e508a7fd5bf71761ef687d518d458",
+        "pcm16_sha256": "f9a4049a694201c7552eea2472b241deeda840415d776ce53cdaa66ba6baf1c8",
+        "gender": "male",
+        "frames": 220800
+      },
+      {
+        "id": "fleurs-4015912474353968885",
+        "sentence_id": 2008,
+        "source_audio_sha256": "61befc2387d4625c86654ec61c216f788fa01b60e7741c62c75f9975cfd86fda",
+        "pcm16_sha256": "9a947d24cdd6544f51d2f2c5c55be5b5bfdd544e94d5e789c279b179a03f0671",
+        "gender": "male",
+        "frames": 198720
+      },
+      {
+        "id": "fleurs-16847571592376678750",
+        "sentence_id": 1967,
+        "source_audio_sha256": "9ee492d7f0d77446eb5dd9380435f9762f4d24bd60f01d3e360eddd24a4ea3d3",
+        "pcm16_sha256": "2ff68e766ed08ada6834d0242986bcdc7447acf724c9e21f964556414e7cff59",
+        "gender": "male",
+        "frames": 262080
+      },
+      {
+        "id": "fleurs-8654103173862557647",
+        "sentence_id": 1799,
+        "source_audio_sha256": "4c60c80a73fc0a3f220e5a8a21b928d03f4e825308b108568525bc5eb876b2a1",
+        "pcm16_sha256": "b8ff51258af1f07ceeb488f810e05989f8692dd5a8cf85d6a0573116b1d8869d",
+        "gender": "male",
+        "frames": 192000
+      },
+      {
+        "id": "fleurs-3593891629591669235",
+        "sentence_id": 1775,
+        "source_audio_sha256": "1831e8ff62640579f658ced732d926e5e61f3fc5f340da0bcc00ee383c833496",
+        "pcm16_sha256": "02748a4e47fd6e9d18e044be439f67a67c32b713e49bb9cad9f7b5942b1f6dc4",
+        "gender": "male",
+        "frames": 246720
+      },
+      {
+        "id": "fleurs-4714574278772298617",
+        "sentence_id": 1793,
+        "source_audio_sha256": "da75751f2da8ebb9cc134c7daa05ab578f8d72e4ca7a5780052e871bc5dfbe2f",
+        "pcm16_sha256": "7693059a067387626106fa13baab426dd556a63858d8648ef894d9b29a3d1574",
+        "gender": "male",
+        "frames": 188160
+      },
+      {
+        "id": "fleurs-16371193134337759559",
+        "sentence_id": 1800,
+        "source_audio_sha256": "9cd959eee43792730ec74824d329b41ed5daabe4e023f8fef989cbe58d6a8613",
+        "pcm16_sha256": "2b941eedee745b59f5702c7b75b08f3d7c4a7e43d3544027716454314b3c541f",
+        "gender": "male",
+        "frames": 204480
+      },
+      {
+        "id": "fleurs-9794003208409479735",
+        "sentence_id": 1668,
+        "source_audio_sha256": "180e082c02c474be9c2586f76382b8f7aeed0b5d932dae907fee5405104a1f84",
+        "pcm16_sha256": "16db77174f2f19a7fa8c4132d19530f860cded45b58720065cd34f10d3054322",
+        "gender": "male",
+        "frames": 243840
+      },
+      {
+        "id": "fleurs-4966121187772627779",
+        "sentence_id": 1661,
+        "source_audio_sha256": "9acd42f712e3890d9462481f9d3092f8a0338aed093de0ad173d6a9fcaf777ce",
+        "pcm16_sha256": "14d22901872dea1f7735d1080574fb4d85622c27ffedfe48bf1797ff0027c197",
+        "gender": "male",
+        "frames": 203520
+      },
+      {
+        "id": "fleurs-2235005105543451962",
+        "sentence_id": 1746,
+        "source_audio_sha256": "3f4996a9a964da8609c7372bea680d86d5983de3b461f5b59474bb4e245368fb",
+        "pcm16_sha256": "1ad7fc5ea457f03ce8ae9826c21de619f4e955799239c309a08550c858066095",
+        "gender": "male",
+        "frames": 112320
+      },
+      {
+        "id": "fleurs-8885244300710123878",
+        "sentence_id": 1974,
+        "source_audio_sha256": "f90ce070ee067c20668620386354430133bf8a388a53d84ad99be13615996714",
+        "pcm16_sha256": "a568e6e699e6564dfdf87a35452a297ffd5f9cbe7e4cfabf61ac8e0a714c7106",
+        "gender": "male",
+        "frames": 162240
+      },
+      {
+        "id": "fleurs-14001830473685192920",
+        "sentence_id": 1976,
+        "source_audio_sha256": "381f747696bb6d3330d9b00177462b73d14c170e48f4f0cb68d97eb0316a3435",
+        "pcm16_sha256": "34f7d199956fda00cea7fdc5622da0ab5aee98a3777668f8d54a5e72585a390d",
+        "gender": "female",
+        "frames": 227520
+      },
+      {
+        "id": "fleurs-6964936210840511283",
+        "sentence_id": 1660,
+        "source_audio_sha256": "f36dd3c0463f2a9d7e8f18329014754e063a76ce189acb76e653a94eb9d925ee",
+        "pcm16_sha256": "b3d093578fc3d8341cc8c789651443f148f3037780764ecfbf9c27c83b05c1d1",
+        "gender": "female",
+        "frames": 191040
+      },
+      {
+        "id": "fleurs-6132668760767422033",
+        "sentence_id": 1900,
+        "source_audio_sha256": "3167ece7b23862d6b8802078ecac13827679fcb67c3a56cd66d743209b8e80c4",
+        "pcm16_sha256": "db9148b69434508d8333904af35f1348ee885325c5368e0a952b11179e7f6219",
+        "gender": "female",
+        "frames": 196800
+      },
+      {
+        "id": "fleurs-17026795881617755771",
+        "sentence_id": 1728,
+        "source_audio_sha256": "a7a63d754d3457f8dad7223b7ee0c21ca2af221179f3614f90125d9b8c9347f7",
+        "pcm16_sha256": "0ecf5f71707d36bc3a92a5f47afe97389a033b4ef18491800279bca10db5ef8e",
+        "gender": "female",
+        "frames": 164160
+      },
+      {
+        "id": "fleurs-5225650844909568568",
+        "sentence_id": 1833,
+        "source_audio_sha256": "2f85048796339628df881bec49c8d26959f3d0b128f5414cab1d52ef886027e4",
+        "pcm16_sha256": "6b6520bfafdd8538105b9c08471a67ff9b58f68993105ce7f06f0c21fc172f39",
+        "gender": "female",
+        "frames": 264960
+      },
+      {
+        "id": "fleurs-17063620647845983322",
+        "sentence_id": 1942,
+        "source_audio_sha256": "9f0a85385f2275839df085b291713eb7a3ea70d993d5b554caea65e8b730162a",
+        "pcm16_sha256": "399049d90323baf7ca8352e60b5a91fba503f12645c922599d4524cef75f25c6",
+        "gender": "female",
+        "frames": 205440
+      },
+      {
+        "id": "fleurs-8380061103104689086",
+        "sentence_id": 1764,
+        "source_audio_sha256": "d1b5c1583754c8ede729de9e013adf9451246c78b0e718498ab48a0b52dcce17",
+        "pcm16_sha256": "3af67eee1a04ced071b0142addc3e5dc3923b3531d465f20acfad97dd345a5ef",
+        "gender": "female",
+        "frames": 160320
+      },
+      {
+        "id": "fleurs-9556649344631049787",
+        "sentence_id": 1837,
+        "source_audio_sha256": "a62e3ab7e925f7a9474c2205d4bf606ac278ce1d400ecd9569a9991663ba01e0",
+        "pcm16_sha256": "23757280285530b8a68cc0014e771429edeb5f117d966b4fd36b76e0fd18eddd",
+        "gender": "female",
+        "frames": 177600
+      },
+      {
+        "id": "fleurs-15570265769381731593",
+        "sentence_id": 1990,
+        "source_audio_sha256": "e4e525ae80c7a11e44a4833302e873867306e78f010c8571c0203bb1318a85db",
+        "pcm16_sha256": "4cc86efb0f53ba16503f02149095d7bd7d7d90485cbfd9e3fdfea62ca6461a94",
+        "gender": "female",
+        "frames": 254400
+      },
+      {
+        "id": "fleurs-7368429229367809282",
+        "sentence_id": 1911,
+        "source_audio_sha256": "291b5ec028821b52bdeb3c6bebf9775ed098e33b7af4430935d20963487f631d",
+        "pcm16_sha256": "d0cfc8202624d39c563dffef016cfa7f57f9057a40af316da218ad64e9cf794c",
+        "gender": "female",
+        "frames": 209280
+      },
+      {
+        "id": "fleurs-7164826472074506835",
+        "sentence_id": 1968,
+        "source_audio_sha256": "c904b9643b103e7a53128ca28394f4416ada038ed5f5504b62b0c1acc8c3810c",
+        "pcm16_sha256": "21a6b4e05a53d2dcd06a097f4f082293300ffd7831db7d99b7185738c9a144a7",
+        "gender": "female",
+        "frames": 244800
+      },
+      {
+        "id": "fleurs-1795211144048772532",
+        "sentence_id": 1975,
+        "source_audio_sha256": "288392abe735aa5634b8348435a687d9168545a6569b59f310d8725b5e9e45ef",
+        "pcm16_sha256": "17c6eca5162052c97becb01957332846e55e590758e954d5069ee81f4c834d83",
+        "gender": "female",
+        "frames": 195840
+      },
+      {
+        "id": "fleurs-3271177998254354582",
+        "sentence_id": 1933,
+        "source_audio_sha256": "5f883c00f9bb63d353aa76635e880683927cc3330a50aa63be0195c9bb9841f9",
+        "pcm16_sha256": "5d424d408a336dab0695a25da77e5fbd655f0c706ed5517f88ce5b4adb191222",
+        "gender": "female",
+        "frames": 224640
+      },
+      {
+        "id": "fleurs-8343412340501213135",
+        "sentence_id": 1825,
+        "source_audio_sha256": "fb199e620cf57367bb8c739743e4fb9b91995000730e11e32a86a11fa2352971",
+        "pcm16_sha256": "7b561872f6d1d795df62d8de833a2b1504b149467b6c3db5bf0c9b5f71000f9f",
+        "gender": "female",
+        "frames": 167040
+      },
+      {
+        "id": "fleurs-14031701654853178576",
+        "sentence_id": 1733,
+        "source_audio_sha256": "e0392b32a655b1efca2a253ae94b5bcd741a2c42caf4192464496b98484df1c7",
+        "pcm16_sha256": "1a8943c030670662cc8fed46965a5faf23319bcad8115ccab0f6ae28c953f3fd",
+        "gender": "female",
+        "frames": 291840
+      },
+      {
+        "id": "fleurs-5725159623319486114",
+        "sentence_id": 1960,
+        "source_audio_sha256": "23686bf764324bf3e261fa5e7b7540d2eb7649df6018bcc0aad4be65cbde7c17",
+        "pcm16_sha256": "7849eeebfc4fe04b03c96e645fff5f2b2ffb48bbc4c3a50470195353201d3d22",
+        "gender": "female",
+        "frames": 274560
+      },
+      {
+        "id": "fleurs-18165322488274675625",
+        "sentence_id": 1726,
+        "source_audio_sha256": "5a0881bf17fd06b444a74d332b4774e4f85bb7d7443633e4d2eeb933cba806ad",
+        "pcm16_sha256": "3797c09e7034f9a3b64a23659dd89f3bb994a62a04b8d9a89ca846a0440ec648",
+        "gender": "female",
+        "frames": 211200
+      },
+      {
+        "id": "fleurs-1935539780401951035",
+        "sentence_id": 1756,
+        "source_audio_sha256": "0519519d40f9e50bb0669b5337ec7eaab3a9300d44212655421e111a88156c52",
+        "pcm16_sha256": "594f0ccddc76feda1714eb5f0fe9540655764468ff61dd3afbc957d540ad4778",
+        "gender": "female",
+        "frames": 217920
+      },
+      {
+        "id": "fleurs-14603063635091236756",
+        "sentence_id": 1797,
+        "source_audio_sha256": "1798a0016c48a35b021398245a894b0f47ad7348b847d7f1463af2cd7ecc629d",
+        "pcm16_sha256": "786be756f9e9314484585e5e8f2259a641c28b282d23e69fbb98be6600d67efb",
+        "gender": "female",
+        "frames": 170880
+      },
+      {
+        "id": "fleurs-7545506946444815397",
+        "sentence_id": 1983,
+        "source_audio_sha256": "8459162d1521cbcec6a8f651add0b4d04b3f91673ec62843d3d439c0ab3440c9",
+        "pcm16_sha256": "456609df265b830adc4472eeeb5f9f69a6095abdde83d5da86269fceb40d1588",
+        "gender": "female",
+        "frames": 286080
+      }
+    ]
+  }
+}

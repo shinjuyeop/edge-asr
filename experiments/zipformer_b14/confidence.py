@@ -66,7 +66,7 @@ class Decoder:
                 )
         return tokens, emitted
 
-    def beam(self, frames):
+    def beam_scores(self, frames):
         beams = {(-1, 0): 0.0}
         for frame in frames:
             expanded = {}
@@ -82,7 +82,10 @@ class Decoder:
                     score = float(values[target]) + prior
                     expanded[result] = float(np.logaddexp(expanded.get(result, -np.inf), score))
             beams = dict(sorted(expanded.items(), key=lambda item: (-item[1], item[0]))[:HELD])
-        return list(beams)
+        return beams
+
+    def beam(self, frames):
+        return list(self.beam_scores(frames))
 
 
 def trial(encoder, predictor, joiner, token_table, sample):

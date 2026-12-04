@@ -40,14 +40,16 @@ def exclusion_set():
     return excluded, len(manifests)
 
 
-def prepare(out):
+def prepare(out, *, fleurs_only=False):
     if not out.is_relative_to(Path("data/evaluation")) or out.exists():
         raise ValueError("Expected a new path under data/evaluation")
     for filename in ("fleurs-test.tar.gz", "fleurs-test.tsv"):
         if digest(CACHE / filename) != SOURCES[filename][1]:
             raise ValueError(f"FLEURS hash mismatch: {filename}")
-    if digest(SEOUL) != SEOUL_SHA:
+    if not fleurs_only and digest(SEOUL) != SEOUL_SHA:
         raise ValueError("B13 Seoul manifest changed")
+    seed = "edge-asr-b15-fleurs-v1" if fleurs_only else SEED
+    quota = 20 if fleurs_only else 10
     excluded, checked = exclusion_set()
     candidates = {}
     for row in fleurs_candidates(CACHE, set()):
@@ -71,7 +73,7 @@ def prepare(out):
             n = 0
             sample_pool = sorted(
                 (r for r in candidates.values() if r["gender"] == gender),
-                key=lambda row: hashlib.sha256(f"{SEED}/{row['id']}".encode()).digest(),
+                key=lambda row: hashlib.sha256(f"{seed}/{row['id']}".encode()).digest(),
             )
             for row in sample_pool:
                 wav = blobs[row["member"]]
@@ -100,7 +102,7 @@ def prepare(out):
                         "pcm16_sha256": pcm_sha,
                         "license": "CC-BY-4.0",
                         "dataset_revision": FLEURS_REVISION,
-                        "split": "independent_b14",
+                        "split": "independent_b15" if fleurs_only else "independent_b14",
                         "condition": "independent_read",
                     }
                 )
@@ -109,19 +111,19 @@ def prepare(out):
                 excluded["pcm16_sha256"].add(pcm_sha)
                 excluded["sentence_id"].add(str(row["sentence_id"]))
                 n += 1
-                if n == 10:
+                if n == quota:
                     break
-            if n != 10:
+            if n != quota:
                 raise ValueError(f"Too few unused FLEURS clips: {gender} {n}")
-        seoul = list(iter_jsonl(SEOUL))
+        seoul = [] if fleurs_only else list(iter_jsonl(SEOUL))
         manifest = stage / "manifest.jsonl"
         write_jsonl(manifest, [*seoul, *selected])
         write_json(
             stage / "freeze.json",
             {
-                "seed": SEED,
+                "seed": seed,
                 "manifest_sha256": digest(manifest),
-                "seoul_sha256": SEOUL_SHA,
+                **({} if fleurs_only else {"seoul_sha256": SEOUL_SHA}),
                 "fleurs_revision": FLEURS_REVISION,
                 "seoul_count": len(seoul),
                 "fleurs_count": len(selected),
@@ -135,4 +137,6 @@ def prepare(out):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("output", type=Path)
-    prepare(cli.parse_args().output)
+    cli.add_argument("--b15-fleurs-only", action="store_true")
+    args = cli.parse_args()
+    prepare(args.output, fleurs_only=args.b15_fleurs_only)
