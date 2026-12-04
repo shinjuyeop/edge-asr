@@ -150,7 +150,7 @@ def main():
         vocab_size=recipe.num_tokens(token_table) + 1,
         causal=True,
         use_transducer=True,
-        use_ctc=False,
+        use_ctc=recipe_options.get("use_ctc", False),
         use_attention_decoder=False,
     )
     model = recipe.get_model(params)

@@ -3,9 +3,9 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 export B12_OUT=${B12_OUT:?새 결과 경로}
-mkdir "$B12_OUT"
 exec 8>results/listener/inference.lock
-flock -n 8
+flock -w 30 8
+mkdir "$B12_OUT"
 policy=/sys/devices/system/cpu/cpufreq/policy0
 trap 'rc=$?; cat "$policy"/scaling_{max_freq,governor} > "$B12_OUT/restored.txt"; printf "%s %d\n" "$(date -Iseconds)" "$rc" > "$B12_OUT/done.txt"' EXIT
 
@@ -20,7 +20,18 @@ cat "$policy"/scaling_{max_freq,governor} > "$B12_OUT/initial.txt"
 for cap in 1500000 1800000 2100000 2400000; do
   export B12_CPU_MAX_KHZ="$cap"
   bash experiments/zipformer_b12a/run.sh fast paired 100 "$cap"
-  bash experiments/zipformer_b12a/run.sh paced paired 100 "$cap"
+  path="$B12_OUT/paired-paced-100-$cap"
+  PYTHONPATH=src .venv/bin/python -B experiments/zipformer_b10b/sample_pss.py \
+    "$path" "$path.pss.jsonl" --pmic 8>&- &
+  observer=$!
+  rc=0
+  bash experiments/zipformer_b12a/run.sh paced paired 100 "$cap" || rc=$?
+  if ((rc)); then
+    kill "$observer" 2>/dev/null || true
+    wait "$observer" 2>/dev/null || true
+    exit "$rc"
+  fi
+  wait "$observer"
   disk_errors > "$B12_OUT/io-$cap.txt"
   if [[ -s "$B12_OUT/io-$cap.txt" ]]; then exit 3; fi
 done

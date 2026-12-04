@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import re
+import subprocess
 import time
 from pathlib import Path
 
@@ -10,7 +12,7 @@ from edge_asr.artifacts import write_event
 FIELDS = ("Rss", "Pss", "Pss_Anon", "Pss_File", "Pss_Shmem", "Private_Dirty", "Anonymous", "Swap")
 
 
-def main(run, output, *, system_cpu=False):
+def main(run, output, *, system_cpu=False, pmic=False):
     stop_at = time.monotonic() + 2130
     with output.open("x") as stream:
         while time.monotonic() < stop_at:
@@ -35,6 +37,22 @@ def main(run, output, *, system_cpu=False):
                         for row in map(str.split, Path("/proc/stat").read_text().splitlines())
                         if row[0].startswith("cpu") and row[0][3:].isdecimal()
                     }
+                if pmic:
+                    adc = subprocess.run(
+                        ["vcgencmd", "pmic_read_adc"],
+                        capture_output=True,
+                        text=True,
+                        timeout=2,
+                        check=False,
+                    )
+                    fields["pmic_adc"] = {
+                        key: float(value)
+                        for key, value in re.findall(
+                            r"^\s*(VDD_CORE_A|VDD_CORE_V|EXT5V_V)\s+\w+\(\d+\)=([\d.]+)",
+                            adc.stdout,
+                            re.MULTILINE,
+                        )
+                    }
                 write_event(
                     stream,
                     {
@@ -57,5 +75,6 @@ if __name__ == "__main__":
     parser.add_argument("run", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--system-cpu", action="store_true")
+    parser.add_argument("--pmic", action="store_true")
     args = parser.parse_args()
-    main(args.run, args.output, system_cpu=args.system_cpu)
+    main(args.run, args.output, system_cpu=args.system_cpu, pmic=args.pmic)
