@@ -112,6 +112,7 @@ export function createListener(browser=globalThis) {
   let peer=null, peerReview=null, peerKey='';
   let archiveSelection=null, formattedRun=false, formattedPeer=false;
   let runLiveSpacing=false, peerLiveSpacing=false, captionViewChosen=false;
+  let livePresentation;
   const reviewing = () => mode==='replay' && !isMic() && $('replayStyle').value==='source';
   const isMic = () => run?.input?.kind==='microphone';
   const isLive = () => mode!=='replay';
@@ -211,6 +212,7 @@ export function createListener(browser=globalThis) {
   }
   function clearRun(){
     stopAudio();epoch++;run=null;events=[];historyKey=null;lastDomText=null;buffer=null;cursor=0;position=0;lastEventKey='';tableKey='';
+    livePresentation=null;
     review=null;reviewDone=false;$('seek').min=0;
     peer=null;peerReview=null;peerKey='';$('peerCaption').hidden=true;
     formattedRun=formattedPeer=runLiveSpacing=peerLiveSpacing=captionViewChosen=false;
@@ -476,11 +478,24 @@ export function createListener(browser=globalThis) {
       isHybrid(run)||isHybrid(peer)?'저장 자막':'원본 전사';
     if($('captionViewStatus').textContent!==formatNote)$('captionViewStatus').textContent=formatNote;
     const formatted=formatEnabled&&$('captionView').value;
-    const timeline=captionPresentation(reviewing()&&review?review.events:events,horizon,formattedRun?formatted:false);
-    const candidates=timeline.filter(e=>e.published_s<=horizon&&isCaptionEvent(e)),shown=candidates.filter(e=>e.displayed);
     const runningContext=run?.settings?.partial_mode==='continuous';
     const transducer=run?.kind==='transducer_paced_replay';
-    const continuous=runningContext||transducer?continuousCaption(candidates,run.settings.defer_provisional_punctuation,!runningContext,transducer):null,e=continuous?continuous.last:shown.at(-1);
+    const policy=formattedRun?formatted:false;
+    const defer=run?.settings?.defer_provisional_punctuation;
+    const steadyLive=mode==='live'&&follow;
+    let presentation=steadyLive&&livePresentation;
+    if(!presentation||presentation.events!==events||presentation.count!==events.length||
+       presentation.policy!==policy||presentation.runningContext!==runningContext||
+       presentation.transducer!==transducer||presentation.defer!==defer){
+      const timeline=captionPresentation(reviewing()&&review?review.events:events,horizon,policy);
+      const candidates=timeline.filter(e=>e.published_s<=horizon&&isCaptionEvent(e));
+      const shown=candidates.filter(e=>e.displayed);
+      const continuous=runningContext||transducer?continuousCaption(candidates,defer,!runningContext,transducer):null;
+      const finals=finalRecords(timeline,horizon);
+      presentation={events,count:events.length,policy,runningContext,transducer,defer,shown,continuous,finals};
+      if(steadyLive)livePresentation=presentation;
+    }
+    const {shown,continuous,finals}=presentation,e=continuous?continuous.last:shown.at(-1);
     const changed=continuous?.change||e;
     const eventKey=changed?`${changed.job_id}:${changed.type}:${changed.display_published_s??changed.published_s}:${continuous?.text||''}`:'';
     if(eventKey!==lastEventKey||!e){
@@ -491,7 +506,6 @@ export function createListener(browser=globalThis) {
       const captionScope=isHybrid(run)?'누적 자막':isMic()?'발화 구간 '+(e?.segment_id+1):'원음 '+(matches.map(s=>sources.indexOf(s)+1).join('·')||'—');
       $('captionTarget').textContent=e?`${captionScope} · 처리 ${e.start_frame/16000>=0?(e.start_frame/16000).toFixed(2):'—'}–${(e.end_frame/16000).toFixed(2)}초 · ${e.display_published_s!=null?'후처리':'RP5'} 발행 +${(e.display_published_s??e.published_s).toFixed(2)}초`:'';
     }
-    const finals=finalRecords(timeline,horizon);
     const finalKey=finals.map(row=>`${row.job_id}:${row.display_published_s??''}`).join(',');
     if(finalKey!==historyKey||!run){
       historyKey=finalKey;

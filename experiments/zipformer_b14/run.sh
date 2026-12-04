@@ -28,22 +28,33 @@ for variant; do
   gain=
   on_decode=0
   arena=
+  duration=
   case "$variant" in
     stock) ;;
     gain) gain=speech_slew9 ;;
     endpoint10|endpoint08)
-      cfg="$out/$variant.toml"
       duration=1.0
       if [[ "$variant" == endpoint08 ]]; then duration=0.8; fi
-      sed "s/^endpoint_silence_s = .*/endpoint_silence_s = $duration/" "$stock" > "$cfg"
       ;;
     feed80) period=80 ;;
     space028) spacing=0.28 ;;
     results) on_decode=1 ;;
     arena) arena=2 ;;
-    integrated) period=80; spacing=0.28; on_decode=1 ;;
+    integrated)
+      period=${B14_INTEGRATED_INPUT:-80}
+      spacing=${B14_INTEGRATED_CAPTION:-0.28}
+      duration=${B14_INTEGRATED_ENDPOINT:-}
+      on_decode=1
+      [[ "$period" == 80 || "$period" == 100 ]]
+      [[ "$spacing" == 0.28 || "$spacing" == 0.5 ]]
+      [[ -z "$duration" || "$duration" == 0.8 || "$duration" == 1.0 ]]
+      ;;
     *) exit 2 ;;
   esac
+  if [[ -n "$duration" ]]; then
+    cfg="$out/$variant.toml"
+    sed "s/^endpoint_silence_s = .*/endpoint_silence_s = $duration/" "$stock" > "$cfg"
+  fi
   path="$out/$suite-$mode-$period-$variant"
   observer=
   if [[ "$mode" == paced ]]; then
