@@ -14,11 +14,11 @@ from edge_asr.metrics import distribution
 WEB = Path("src/edge_asr/viewer/web")
 
 
-def replay(page, url, peer, screenshot):
+def replay(page, url, primary, peer, screenshot):
     page.goto(url, wait_until="domcontentloaded")
     page.locator('button[data-panel="listener"]').click()
     page.locator("#recordDataset").select_option("paired")
-    expect(page.locator("#runSelect")).to_have_value("edge")
+    expect(page.locator("#runSelect")).to_have_value(primary)
     page.locator("#recordResearch").check()
     page.locator("#peerSelect").select_option(peer)
     with page.expect_response(lambda r: "/api/audio" in r.url and r.ok, timeout=30000):
@@ -122,6 +122,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--url", default="http://127.0.0.1:8765")
     parser.add_argument("--chromium", type=Path)
+    parser.add_argument("--primary", default="edge")
     parser.add_argument("--peer", default="feed80")
     parser.add_argument("--baseline", default="b7156e4")
     parser.add_argument("--live", action="store_true")
@@ -140,7 +141,7 @@ def main():
             "url": args.url,
             "hailo": catalog["hailo"]["status"],
             "runs": len(catalog["runs"]),
-            "replay": replay(page, args.url, args.peer, output / "studio-replay.png"),
+            "replay": replay(page, args.url, args.primary, args.peer, output / "studio-replay.png"),
         }
         page.close()
         if args.live:

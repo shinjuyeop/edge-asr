@@ -258,7 +258,9 @@ export function createListener(browser=globalThis) {
       const shown=models.filter(key=>!modelInfo(key).research||$('recordResearch').checked);
       select.replaceChildren(...(shown.length?shown.map(key=>option(key,modelInfo(key).title)):
         [option('','사용할 수 있는 대표 기록 없음')]));
-      select.value=shown.includes(selected)?selected:shown.includes('edge')?'edge':shown[0]||'';
+      const preferred=shown.find(key=>modelInfo(key).preferred)||
+        (shown.includes('edge')?'edge':shown[0]);
+      select.value=shown.includes(selected)?selected:preferred||'';
       $('selectedRun').textContent=modelInfo(select.value)?.description||'';
       const primary=groups[select.value];
       const historyOptions=(group,id,match=()=>true)=>{
@@ -492,12 +494,14 @@ export function createListener(browser=globalThis) {
       const shown=candidates.filter(e=>e.displayed);
       const continuous=runningContext||transducer?continuousCaption(candidates,defer,!runningContext,transducer):null;
       const finals=finalRecords(timeline,horizon);
-      presentation={events,count:events.length,policy,runningContext,transducer,defer,shown,continuous,finals};
+      const active=continuous?continuous.last:shown.at(-1);
+      const changed=continuous?.change||active;
+      const eventKey=changed?`${changed.job_id}:${changed.type}:${changed.display_published_s??changed.published_s}:${continuous?.text||''}`:'';
+      const finalKey=finals.map(row=>`${row.job_id}:${row.display_published_s??''}`).join(',');
+      presentation={events,count:events.length,policy,runningContext,transducer,defer,shown,continuous,finals,active,changed,eventKey,finalKey};
       if(steadyLive)livePresentation=presentation;
     }
-    const {shown,continuous,finals}=presentation,e=continuous?continuous.last:shown.at(-1);
-    const changed=continuous?.change||e;
-    const eventKey=changed?`${changed.job_id}:${changed.type}:${changed.display_published_s??changed.published_s}:${continuous?.text||''}`:'';
+    const {shown,continuous,finals,active:e,changed,eventKey,finalKey}=presentation;
     if(eventKey!==lastEventKey||!e){
       lastEventKey=eventKey;setCaption('hypothesis',(continuous&&e?continuous.text||'[빈 확정 전사]':null)||(e?.status==='failed'?'이 구간의 전사에 실패했습니다.':e?.hypothesis||(isLive()?'입력이 시작되면 자막이 표시됩니다.':'재생하면 자막이 표시됩니다.')));$('hypothesis').classList.toggle('muted',!e?.hypothesis);
       $('captionState').textContent=e?e.status==='failed'?'실패':e.type==='token'?'생성 중':phaseTitle(e):'대기';
@@ -506,7 +510,6 @@ export function createListener(browser=globalThis) {
       const captionScope=isHybrid(run)?'누적 자막':isMic()?'발화 구간 '+(e?.segment_id+1):'원음 '+(matches.map(s=>sources.indexOf(s)+1).join('·')||'—');
       $('captionTarget').textContent=e?`${captionScope} · 처리 ${e.start_frame/16000>=0?(e.start_frame/16000).toFixed(2):'—'}–${(e.end_frame/16000).toFixed(2)}초 · ${e.display_published_s!=null?'후처리':'RP5'} 발행 +${(e.display_published_s??e.published_s).toFixed(2)}초`:'';
     }
-    const finalKey=finals.map(row=>`${row.job_id}:${row.display_published_s??''}`).join(',');
     if(finalKey!==historyKey||!run){
       historyKey=finalKey;
       $('finalTranscript').textContent=finals.map(e=>e.status==='failed'?'[전사 실패]':e.hypothesis||'[빈 전사]').join(' ')||'확정 결과 대기';

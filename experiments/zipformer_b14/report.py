@@ -305,6 +305,7 @@ def main():
         "schema_version": 1,
         "measurement_scope": "V1.1 CPU/1.5GHz; RP5 paced/fast and Host experiments labeled separately",
         "receipts": receipts,
+        "selection": read(host / "selection.json") if (host / "selection.json").is_file() else None,
         "independent_freeze": read(args.freeze) if args.freeze else None,
         "rp5": collect(root / "rp5"),
         "host_screen": {
@@ -321,7 +322,7 @@ def main():
             else [],
         },
     }
-    for name in ("browser-model-free", "studio-verification"):
+    for name in ("browser-model-free", "browser-release-recheck", "studio-verification"):
         if (host / f"{name}.json").is_file():
             result[name.replace("-", "_")] = read(host / f"{name}.json")
     write_json(args.destination, result)
