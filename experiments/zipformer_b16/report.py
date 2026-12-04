@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import wave
+from collections import Counter
 from pathlib import Path
 
 from edge_asr.artifacts import digest, iter_jsonl, write_json
@@ -193,6 +194,40 @@ def hardware():
     }
 
 
+def deployed_representative():
+    run = "ba08cc95cfad3098"
+    path = Path(f"results/optimization/zipformer-b18-20261204-01/listener-{run}.json")
+    export = read(path)
+    sha = digest(path)
+    if (
+        export["run"] != run
+        or export["mode"] != "live"
+        or sha != ("aaf670a2690e945c194a8ecf16e374736e8296834c23378fe0c0f531d458967b")
+    ):
+        raise ValueError(path)
+    return {
+        "run_id": run,
+        "profile": "V1.2",
+        "source": "8765 Studio 라이브 완료 화면의 반올림된 수치",
+        "browser_observation_sha256": sha,
+        "browser_observations_by_type": dict(Counter(e["type"] for e in export["observations"])),
+        "dataset": "띄어쓰기 비교 5개",
+        "audio_display_seconds": 92.94,
+        "reference_characters": 458,
+        "substitutions": 9,
+        "deletions": 8,
+        "insertions": 2,
+        "cer_percent": 4.15,
+        "drops": 0,
+        "failed_calls": 0,
+        "first_display_s": {"observed": 5, "p50": 0.99, "p95": 2.15},
+        "four_character_display_s": {"observed": 4, "p50": 1.60, "p95": 2.47},
+        "file_end_to_final_p95_s": 1.98,
+        "per_source_max_update_gap_s": [2.15, 0.93, 0.94, 1.88, 1.60],
+        "rp5_raw_files_recovered": False,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -230,6 +265,7 @@ def main():
             "raw_and_kiwi_toggled": True,
             "archived_playback": "30:28",
         },
+        "deployed_rp5_representative": deployed_representative(),
         "new_rp5_paired_baseline_candidate": None,
         "physical_output_delay": None,
     }
