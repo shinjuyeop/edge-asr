@@ -38,6 +38,7 @@ case "$kind" in
     cmd+=(replay-asr "${common[@]}"
       --warmup-manifest "$e0/pilot.jsonl" --warmup-max-s 2.5)
     if [[ ${B12_TRACE_NATIVE:-1} == 1 ]]; then cmd+=(--trace-native); fi
+    if [[ -n ${B12_INPUT_GAIN:-} ]]; then cmd+=(--input-gain "$B12_INPUT_GAIN"); fi
     if [[ $kind == fast ]]; then
       cmd+=(--fast)
     else
@@ -48,7 +49,7 @@ case "$kind" in
   *) exit 2 ;;
 esac
 printf '%s %s\n' "$(date -Iseconds)" "$path"
-B5_OUT="$out" B5_CPU_MAX_KHZ=1500000 bash experiments/zipformer_b5_1/run.sh guarded \
+B5_OUT="$out" B5_CPU_MAX_KHZ="${B12_CPU_MAX_KHZ:-1500000}" bash experiments/zipformer_b5_1/run.sh guarded \
   "$py" -B scripts/edge_asr.py tools thermal-run --output "$path" --timeout-s 2100 \
   --temperature-policy operational --skip-temperature-admission -- "${cmd[@]}" \
   > "$path.launcher.log" 2>&1

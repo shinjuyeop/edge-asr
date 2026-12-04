@@ -488,6 +488,14 @@ class ListenerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "WAV"):
             library.launch("h0", "a", dataset="unknown")
         with (
+            patch("edge_asr.viewer.runs.os.access", return_value=False),
+            patch("edge_asr.viewer.runs.subprocess.run") as check,
+        ):
+            with self.assertRaisesRegex(ValueError, "Hailo 장치"):
+                library.launch("h0", "a", dataset="pilot")
+            check.assert_not_called()
+        with (
+            patch("edge_asr.viewer.runs.os.access", return_value=True),
             patch("edge_asr.viewer.runs.subprocess.run") as check,
             patch("edge_asr.viewer.runs.subprocess.Popen") as popen,
         ):

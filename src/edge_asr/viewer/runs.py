@@ -200,6 +200,8 @@ def hailo_worker_prefix(root, profile):
     """선택한 로컬 프로필의 CNN 자산을 확인하고 추론 자식에만 넘긴다."""
     if "hailo" not in profile:
         return []
+    if not os.access("/dev/hailo0", os.R_OK | os.W_OK):
+        raise ValueError("Hailo 장치가 준비되지 않았습니다. RP5 장치 실행 명령을 확인하세요.")
     options = profile["hailo"]
     paths = {}
     for key in ("preload", "cnn_stack_hef"):
@@ -207,8 +209,6 @@ def hailo_worker_prefix(root, profile):
         if not path.is_file() or digest(path) != options[f"{key}_sha256"]:
             raise ValueError(f"Hailo {key} 자산 경로·해시를 확인하세요: {path}")
         paths[key] = path
-    if not os.access("/dev/hailo0", os.R_OK | os.W_OK):
-        raise ValueError("Hailo 장치가 준비되지 않았습니다. RP5 장치 실행 명령을 확인하세요.")
     return [
         "env",
         f"LD_PRELOAD={paths['preload']}",
@@ -532,6 +532,10 @@ class Library:
                 except BlockingIOError:
                     raise ValueError("다른 청취 서버의 평가가 실행 중입니다.") from None
                 profile = self.profiles[profile_id]
+                if profile.get("zipformer_hailo") and not os.access(
+                    "/dev/hailo0", os.R_OK | os.W_OK
+                ):
+                    raise ValueError("Hailo 장치가 준비되지 않았습니다. 기존 기록을 선택하세요.")
                 worker_prefix = hailo_worker_prefix(self.root, profile)
                 cpu_cap = profile.get("cpu_max_khz")
                 if cpu_cap is not None and (
