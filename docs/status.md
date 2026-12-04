@@ -42,8 +42,12 @@ RP5는 팬 케이스·PCIe NVMe의 CPU 단독 구성이다. V1.1의 2.4GHz 상�
 
 RP5의 내장 ORT 1.28.2에서 W4A8이 NEON dot-product를 사용하는 것을 확인했다. Stack 3~5의 가중치를 4비트로 저장한 모델은 자산이 159.68→122.46MB로 줄었지만 저음량에서 문두 16자가 새로 누락됐다. Static INT8은 파일럿 인식률을 유지했고 유의미한 지연 개선은 없었다. 운영은 V1.1을 유지하고 Stack 4의 1배속 대조는 연구 기록에 둔다. [B12-C 실측](../results/summaries/zipformer-b12c-20261204.md)
 
+## B13 · 한국어 자연발화 재학습
+
+RTX 3090에서 320ms 단독 학습과 160·320ms 혼합 학습을 비교했다. 혼합 학습의 320ms는 RP5 파일럿 전체 CER를 6.60→5.38%로 줄였고, 실제 1배속 5개에서는 4.15→5.90%였다. 160ms는 기존 160ms의 문두 오류를 줄였으나 파일럿에서 신규 문두 누락을 보였다. 빈 정답 클립을 추가한 T3는 잡음 허위 확정을 없앴고 문두 정확도는 기준을 넘지 못했다. 운영은 V1.1을 유지한다. [B13 재학습 및 RP5 검증](../results/summaries/zipformer-b13-20261204.md)
+
 ## 다음 개발 순서
 
-B13에서 160ms에 해당하는 8프레임과 기존 320ms 조건을 함께 사용하는 학습을 우선 검토한다. 소형 모델을 쓸 경우 문두와 저음량 회복을 별도 기준으로 두고, 원래 음원의 실제 1배속 단어 coverage를 확인한다. [짧은 청크의 문두 진단](../results/summaries/zipformer-b12b-20261204.md)
+사용 조건이 확인된 다화자 자연발화·낭독과 실제 배경 잡음을 확보하고, 320ms 정확도를 먼저 재검증한다. 짧은 청크 대조에서는 음향 적응과 Predictor·Joiner 변경을 따로 비교하고 문두와 무음의 균형을 검증한다. 학습·개발 세트와 분리한 새 독립 자료는 사전 회귀 기준을 통과한 경우에만 사용한다. [B13 재현 절차](../experiments/zipformer_b13/README.md)
 
 이전 Qwen·Zipformer 단계의 당시 판정과 기술 수치는 개별 보고서에 연결되어 있다. [B8 시점 상태 기록](https://github.com/shinjuyeop/edge-asr/blob/zipformer-v1-b8/docs/status.md) · [Qwen 기록](../results/summaries/optimization/README.md)

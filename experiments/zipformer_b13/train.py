@@ -65,6 +65,10 @@ def fbank(path, gain=0.0):
             raise ValueError(f"Expected 16kHz mono PCM16: {path}")
         pcm = np.frombuffer(stream.readframes(stream.getnframes()), dtype="<i2").astype("float32")
     pcm *= (10.0 ** (gain / 20.0)) / 32768.0
+    return features(pcm)
+
+
+def features(pcm):
     opts = knf.FbankOptions()
     opts.frame_opts.samp_freq = 16000
     opts.frame_opts.dither = 0.0
@@ -76,14 +80,33 @@ def fbank(path, gain=0.0):
     return torch.from_numpy(np.stack([fbank.get_frame(i) for i in range(fbank.num_frames_ready)]))
 
 
-def batch(rows, table, rng=None):
+def blank_fbank(step):
+    rng = np.random.default_rng(SEED + 0x9000 + step)
+    sample_count = int(rng.integers(24000, 40001))
+    signal = np.zeros(sample_count, dtype=np.float32)
+    if step % 4:
+        signal = rng.normal(size=sample_count).astype(np.float32)
+        if step % 4 == 1:
+            signal = np.convolve(signal, np.full(31, 1 / 31, dtype=np.float32), mode="same")
+        if step % 4 == 2:
+            signal = np.diff(signal, prepend=np.float32(0))
+        rms = np.sqrt(np.mean(signal**2))
+        signal *= (10 ** (rng.uniform(-62.0, -31.0) / 20.0)) / rms
+    return features(signal)
+
+
+def batch(rows, table, rng=None, blank_step=None):
     gains = [rng.choice([0, 0, 0, -6, -12, -18]) if rng else 0 for _ in rows]
     xs = [fbank(row["audio_path"], gain) for (row, _), gain in zip(rows, gains, strict=True)]
+    symbols = [y for _, y in rows]
+    if blank_step is not None:
+        xs.append(blank_fbank(blank_step))
+        symbols.append([])
     lengths = torch.tensor([len(x) for x in xs], dtype=torch.int64, device="cuda")
     return (
         pad_sequence(xs, batch_first=True, padding_value=-23.02585).to("cuda"),
         lengths,
-        table([y for _, y in rows]),
+        table(symbols),
         sum(gain < 0 for gain in gains),
     )
 
@@ -211,7 +234,7 @@ def arguments():
     cli = argparse.ArgumentParser(description=__doc__)
     for key in ("icefall", "initial", "tokens", "corpus", "output"):
         cli.add_argument(key, type=Path)
-    cli.add_argument("--variant", required=True, choices=("smoke", "t0", "t1", "t2"))
+    cli.add_argument("--variant", required=True, choices=("smoke", "t0", "t1", "t2", "t3"))
     cli.add_argument("--steps", type=int, default=96)
     cli.add_argument("--save-every", type=int, default=48)
     cli.add_argument("--eval-files", type=int, default=32)
@@ -278,6 +301,15 @@ def main():
         "optimizer": "AdamW fused",
         "data_gain_db": [0, 0, 0, -6, -12, -18],
     }
+    if args.variant == "t3":
+        config["negative"] = {
+            "per_update": 1,
+            "seconds": [1.5, 2.5],
+            "rms_dbfs": [-62, -31],
+            "sources": ["digital_silence", "low_pass", "high_pass", "broadband"],
+            "seed_base": SEED + 0x9000,
+            "target": "empty",
+        }
     if args.resume:
         previous = json.loads((args.output / "config.json").read_text())
         if config != previous:
@@ -294,6 +326,16 @@ def main():
         optimizer.load_state_dict(state["optimizer"])
         start = state["step"]
         del state
+        last = max((r["step"] for r in read_jsonl(curves) if r.get("checkpoint_sha256")), default=0)
+        if start < last:
+            raise ValueError("Resume checkpoint precedes a preserved checkpoint")
+        append(
+            curves,
+            {
+                "resumed_after_step": start,
+                "resume_checkpoint_sha256": digest(args.resume),
+            },
+        )
     if args.variant == "t0":
         append(
             curves,
@@ -311,16 +353,17 @@ def main():
         random.seed(SEED + step)
         rng = random.Random(SEED + step)
         model.train()
-        chunk = 8 if args.variant == "t2" and step % 2 == 0 else 16
+        chunk = 8 if args.variant in {"t2", "t3"} and step % 2 == 0 else 16
         assign_chunk(model, chunk)
         optimizer.param_groups[0]["lr"] = args.learning_rate * min(step / 8, 1)
         optimizer.zero_grad(set_to_none=True)
         torch.cuda.reset_peak_memory_stats()
         mark = time.perf_counter()
         measurements = Counter()
-        for _ in range(args.accumulation):
+        for micro in range(args.accumulation):
             selected = rng.sample(train, args.micro_batch)
-            x, lengths, target, quieter = batch(selected, ragged, rng)
+            negative = step if args.variant == "t3" and micro == 0 else None
+            x, lengths, target, quieter = batch(selected, ragged, rng, negative)
             simples, pruned = loss(model, x, lengths, target, not args.fp32)
             frames = int(lengths.sum().item())
             ((0.5 * simples + pruned) / frames / args.accumulation).backward()
@@ -351,6 +394,8 @@ def main():
         if step % args.save_every == 0 or step == args.steps:
             path = args.output / f"step-{step:04d}.pt"
             partial = path.with_suffix(".part")
+            if path.exists():
+                raise FileExistsError(path)
             torch.save(
                 {"model": model.state_dict(), "optimizer": optimizer.state_dict(), "step": step},
                 partial,
