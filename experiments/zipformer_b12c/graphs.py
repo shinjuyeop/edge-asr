@@ -17,6 +17,8 @@ FFN = re.compile(r"/feed_forward([123])/(?:in|out)_proj(?:_(\d+))?/MatMul$")
 SCOPES = {
     "subset": (8, 13, {3}),
     "stack4": (8, 13, {1, 2, 3}),
+    "stack34": (4, 13, {1, 2, 3}),
+    "stack45": (8, 17, {1, 2, 3}),
     "stack345": (4, 17, {1, 2, 3}),
     "all": (0, 19, {1, 2, 3}),
 }

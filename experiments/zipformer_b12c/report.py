@@ -9,6 +9,7 @@ from edge_asr.artifacts import digest, read_jsonl, write_json
 from edge_asr.viewer.boundary_errors import paired_word_display
 from experiments.zipformer_b5_2.compare import compare
 from experiments.zipformer_b10a.report import E0
+from experiments.zipformer_b12a.report import profile_timings
 from experiments.zipformer_b12b.report import matched, run_metrics
 
 
@@ -123,6 +124,7 @@ def main():
     cli.add_argument("archive", type=Path)
     cli.add_argument("output", type=Path)
     cli.add_argument("--independent", type=Path)
+    cli.add_argument("--host", type=Path, help="calibration and conversion receipts")
     args = cli.parse_args()
     gains = {r["id"]: r["gain_db"] for r in read_jsonl(E0 / "low-volume.jsonl")}
     micro = {}
@@ -132,9 +134,24 @@ def main():
         if not path.stat().st_size:
             continue
         micro[path.stem] = json.loads(path.read_text())
-    write_json(
-        args.output, {"replay": replay(args.archive, gains, args.independent), "micro": micro}
-    )
+    profiles = {
+        str(p.parent.relative_to(args.archive)): profile_timings(p.parent)
+        for p in sorted(args.archive.glob("*/*/profile.json"))
+        if json.loads(p.read_text())["status"] == "completed"
+    }
+    payload = {
+        "replay": replay(args.archive, gains, args.independent),
+        "micro": micro,
+        "profiles": profiles,
+    }
+    if args.host:
+        payload["calibration"] = json.loads((args.host / "ranges.json").read_text())
+        payload["assets"] = {
+            p.stem: json.loads(p.read_text())
+            for folder in ("models", "expanded")
+            for p in sorted((args.host / folder).glob("*.json"))
+        }
+    write_json(args.output, payload)
 
 
 if __name__ == "__main__":
