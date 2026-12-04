@@ -13,6 +13,7 @@ gap=2
 case "$suite" in
   smoke|pilot|low-volume|silence|endpoint|natural-extra|seoul8|reading4|fixed100|cv24) manifest=$e0/$suite.jsonl ;;
   paired) manifest=results/optimization/zipformer-b5-2-20261201-01/inputs/paced.jsonl ;;
+  independent) manifest=${B12_INDEPENDENT_MANIFEST:?동결한 독립 평가 목록} ;;
   onset) manifest=results/optimization/zipformer-b6a-20261130-01/onset-audit.jsonl ;;
   long1|long5|stress) manifest=$e0/$suite.jsonl; gap=0 ;;
   *) exit 2 ;;

@@ -27,7 +27,7 @@ def score_totals(rows):
     return result
 
 
-def replay(root, gains):
+def replay(root, gains, independent=None):
     runs = defaultdict(dict)
     for folder in sorted(root.glob("*/")):
         for run in sorted(folder.glob("*-100-*")):
@@ -40,19 +40,43 @@ def replay(root, gains):
                     {"worker": None, "stats": {"status": "no_worker"}, "raw": None, "words": None}
                 )
             else:
-                worker, stats, raw, words = run_metrics(run, gains, E0 / "natural-extra.jsonl")
+                annotation = (
+                    independent
+                    if suite_mode.startswith("independent-")
+                    else E0 / "natural-extra.jsonl"
+                )
+                worker, stats, raw, words = run_metrics(run, gains, annotation)
                 record.update({"worker": worker, "stats": stats, "raw": raw, "words": words})
             runs[f"{folder.name}/{suite_mode}"][variant] = record
     summary = {}
     for group, variants in runs.items():
-        base = variants.get("stock")
+        suite_mode = group.split("/", 1)[1]
+        other_stocks = [
+            cases["stock"]
+            for key, cases in runs.items()
+            if key.endswith("/" + suite_mode) and "stock" in cases
+        ]
+        base = variants.get("stock") or next(iter(other_stocks), None)
         summary[group] = {}
         for name, row in variants.items():
             result = {"run": row["run"], "receipt_sha256": row["sha256"], **row["stats"]}
+            if row["worker"] and (load := row["worker"].get("model_load")):
+                result["engine_load"] = {
+                    "elapsed_s": load["elapsed_s"],
+                    "process_cpu_s": load["process_cpu_s"],
+                    "rss_observed_max_mib": load["resources"].get("rss_observed_max_mib"),
+                }
             if row["raw"]:
                 result["scored"] = score_totals(row["raw"]["rows"])
             if base and base["raw"] and row["raw"]:
                 matched(base["worker"], row["worker"])
+                base_config, candidate_config = (
+                    {k: v for k, v in item["worker"]["config"]["model"].items() if k != "encoder"}
+                    for item in (base, row)
+                )
+                if base_config != candidate_config:
+                    raise ValueError(f"Non-encoder setting changed: {group}/{name}")
+                result["baseline_run"] = base["run"]
                 before = {
                     k: v["sha256"]
                     for k, v in base["worker"]["model_files"].items()
@@ -80,7 +104,8 @@ def replay(root, gains):
                 quality["new_serious_onset"] = [
                     r["id"]
                     for r in quality["changed"]
-                    if r["leading_deletions"][1] - r["leading_deletions"][0] >= 3
+                    if r["leading_deletions"][1] >= 3
+                    and r["leading_deletions"][1] > r["leading_deletions"][0]
                 ]
                 quality["new_false_visible"] = sorted(
                     set(row["raw"]["false_visible_sources"])
@@ -97,6 +122,7 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("archive", type=Path)
     cli.add_argument("output", type=Path)
+    cli.add_argument("--independent", type=Path)
     args = cli.parse_args()
     gains = {r["id"]: r["gain_db"] for r in read_jsonl(E0 / "low-volume.jsonl")}
     micro = {}
@@ -106,7 +132,9 @@ def main():
         if not path.stat().st_size:
             continue
         micro[path.stem] = json.loads(path.read_text())
-    write_json(args.output, {"replay": replay(args.archive, gains), "micro": micro})
+    write_json(
+        args.output, {"replay": replay(args.archive, gains, args.independent), "micro": micro}
+    )
 
 
 if __name__ == "__main__":

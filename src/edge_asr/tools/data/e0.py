@@ -273,8 +273,10 @@ def previous_assets(root):
     return speakers, references, wavs, pcm, skipped
 
 
-def natural_selection(archive, used, references):
-    """음성/ASR을 보지 않고 라벨과 화자만으로 2개 개발 + 13개 홀드아웃을 정한다."""
+def natural_selection(archive, used, references, *, count=15):
+    """음성이나 ASR 출력을 보지 않고 라벨과 화자만으로 선택한다."""
+    if count < 1:
+        raise ValueError("하나 이상의 자연발화가 필요합니다.")
     options, rejected = [], Counter()
     with ZipFile(archive) as handle:
         for name in sorted(handle.namelist(), key=lambda name: priority("seoul-file", name)):
@@ -301,7 +303,7 @@ def natural_selection(archive, used, references):
                 references.add(ref)
                 used.add(row["speaker_id"])
                 break
-            if len(options) == 15:
+            if len(options) == count:
                 return options, [{"rejected": dict(rejected)}]
     raise ValueError(f"서로 다른 서울말뭉치 화자 부족: {len(options)}")
 
