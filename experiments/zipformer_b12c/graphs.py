@@ -239,7 +239,12 @@ def main():
         raise ValueError("Use a new output and supply streaming ranges for static quantization")
     graph = onnx.load(args.deployed)
     before = Counter(node.op_type for node in graph.graph.node)
-    ranges = json.loads(args.ranges.read_text())["ranges"] if args.ranges else {}
+    ranges = {}
+    if args.ranges:
+        calibration = json.loads(args.ranges.read_text())
+        if calibration["encoder_sha256"] != digest(args.deployed):
+            raise ValueError("Calibration Encoder hash differs from the deployed input")
+        ranges = calibration["ranges"]
     layers = convert(
         graph,
         onnx.load(args.fp32),

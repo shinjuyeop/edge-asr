@@ -29,10 +29,13 @@ common=(--config "$config" --output "$path" --manifest "$manifest" --gap-s "$gap
 case "$kind" in
   profile)
     cmd+=(profile-zipformer "${common[@]}" --warmup-s 2.5 --seconds "${5:?프로파일 원음 길이}")
-    if [[ ${B12_TRACE:-plain} == ort ]]; then
+    if [[ ${B12_TRACE:-plain} == ort || ${B12_TRACE:-plain} == nodes ]]; then
       hook=$PWD/runtimes/asr-comparison-20261127-01/ort-profile/libedge_asr_ort_trace.so
       ort=$PWD/.venv/lib/python3.11/site-packages/sherpa_onnx/lib/libonnxruntime.so
       cmd=(env "LD_PRELOAD=$hook" "EDGE_ASR_ORT_LIBRARY=$ort" "${cmd[@]}" --ort-hook "$hook")
+      if [[ $B12_TRACE == nodes ]]; then
+        cmd=(env "EDGE_ASR_ORT_NODE_PROFILE_PREFIX=$(realpath -m "$path")/node" "${cmd[@]}")
+      fi
     fi
     ;;
   fast|paced)
