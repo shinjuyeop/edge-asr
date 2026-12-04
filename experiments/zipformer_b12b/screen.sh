@@ -31,11 +31,11 @@ case "$group" in
       fast configs/zipformer/b12b-72m-320ms.toml "$suite" m72-320
       fast configs/zipformer/b12b-72m-160ms.toml "$suite" m72-160
     done
-    fast configs/model_comparison/nemotron_160ms.toml smoke nemotron160
     for suite in onset low-volume silence; do
       fast configs/zipformer/b12b-72m-320ms.toml "$suite" m72-320
       fast configs/zipformer/b12b-72m-160ms.toml "$suite" m72-160
     done
+    fast configs/model_comparison/nemotron_160ms.toml smoke nemotron160
     ;;
   decoder)
     base=configs/zipformer/b12a-native-160-int8.toml
