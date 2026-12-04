@@ -348,6 +348,11 @@ export function createListener(browser=globalThis) {
       if(id==='recordDataset'&&!curated())options.unshift(option('','전체 자료'));
       select.replaceChildren(...options);
       if([...select.options].some(o=>o.value===value))select.value=value;
+      else if(id==='recordDataset'&&curated()){
+        const current=Object.keys(catalog.recording_models)[0];
+        const preferred=replayDatasets.find(d=>d.recordings[current]);
+        if(preferred)select.value=preferred.id;
+      }
     }
     recordingOptions();
     const joinable=curated()?catalog.runs.filter(r=>r.id===catalog.active?.id||r.id===run?.id):catalog.runs;

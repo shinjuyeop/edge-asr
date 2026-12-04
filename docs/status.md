@@ -1,5 +1,9 @@
 # 현재 상태와 다음 작업
 
+## B15~B18 검증 상태
+
+문맥 재평가와 60Hz 입력 필터는 운영에 채택하지 않았다. Host의 3시간 입력 준비 최대 RSS는 1,835.1→623.5MiB였고, 별도 1배속 5개에서 native 사건 220건이 일치했다. RP5의 새 장시간 시험과 최저 자원 조건은 열려 있다. 운영 태그는 `edge-asr-v1.2`다. [종합 판정](../results/summaries/zipformer-b18-20261204.md)
+
 ## Edge ASR V1.2 운영 구성
 
 RP5 CPU 단독으로 한국어 Zipformer 174M INT8 320ms를 운영한다. CPU Efficient Greedy blank penalty 0.25, 2스레드, ORT 스핀 대기 비활성화, 1.5GHz 상한을 적용한다. 원음은 80ms씩 공급하며 1.2초 trailing blank와 EOF에서 확정한다. sherpa-onnx 2.0.1과 내장 ORT 1.28.2를 사용한다. [V1.2 청취 프로필](../configs/listener_zipformer_b14.toml)은 Decode 후 결과 조회, 공급 로그 압축, 실시간 띄어쓰기를 사용한다. V1.1 복구 시점은 `edge-asr-v1.1` 태그에 있다. 확정 전용 V1.0의 독립 검증은 태그 `zipformer-v1-b8`의 커밋 `fb50b0d`에 있다. [배포](guides/zipformer.md#b8-운영-실행) · [장비·런타임](reference/environment.md) · [B8 실측](../results/summaries/zipformer-b8-20261201.md)

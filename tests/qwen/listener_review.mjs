@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {comparableRepresentatives} from '../../src/edge_asr/viewer/web/studio.mjs';
 import assert from 'node:assert/strict';
 import {createListener, runConditions, synchronizedAudio} from '../../src/edge_asr/viewer/web/listener.mjs';
 import {sourceReview, reviewTranscript} from '../../src/edge_asr/viewer/web/review.mjs';
@@ -196,4 +197,16 @@ test('stored Seoul withdrawal and explicit empty closure preserve other rows',()
  const review=sourceReview([{id:'seoul',start:0,end:2000000}],[final,before,blank,end,next],0);
  assert.equal(reviewTranscript(review),'이전 확정');
  assert.ok(review.events.includes(end));
+});
+
+test('comparison defaults use official paced records with the same PCM and annotations',()=>{
+ const keys=['v12','v11','duplicate','other','shifted','beam','failed','fast','missing'];
+ const models=Object.fromEntries(keys.map(key=>[key,{research:key==='beam'}]));
+ const recordings=Object.fromEntries(keys.map(key=>[key,{representative:{
+   id:key==='duplicate'?'v12':key,pcm:key==='other'?'b':'a',sources:key==='shifted'?'z':'s'},
+   history:[{id:'history'}]}]));
+ const index=new Map(keys.filter(key=>key!=='missing').map(id=>[id,{
+   id,status:id==='failed'?'failed':'completed',mode:id==='fast'?'unpaced':'realtime',metrics:{cer:{value:0}},
+ }]));
+ assert.deepEqual(comparableRepresentatives({recordings},models,index).map(r=>r.id),['v12','v11']);
 });

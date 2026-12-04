@@ -15,10 +15,25 @@ const STATUS={completed:'완료',failed:'실패',interrupted:'중단',summary:'�
 const MODE={realtime:'실제 1배속',unpaced:'고속'};
 const PANELS=['overview','compare','listener','runs'];
 
+export function comparableRepresentatives(set,models,index){
+  const choices=[];
+  let anchor;
+  for(const [key,model] of Object.entries(models)){
+    const record=set?.recordings?.[key]?.representative;
+    const row=index.get(record?.id);
+    if(model.research||!row||row.status!=='completed'||row.mode!=='realtime'||
+       !Object.keys(row.metrics).length||!record.pcm||!record.sources)continue;
+    anchor??=record;
+    if(record.pcm===anchor.pcm&&record.sources===anchor.sources&&!choices.includes(row))choices.push(row);
+  }
+  return choices;
+}
+
 export function studio(listener, browser=globalThis) {
   const {document, fetch, URL, Blob, history, location}=browser;
   const $=id=>document.getElementById(id);
   let items=[], byId=new Map(), detailId, report, cerOrder=0, currentPanel;
+  let catalogSets=[],recordingModels={};
   const remembered={};
   function tag(name,text,className){
     const node=document.createElement(name);
@@ -86,8 +101,29 @@ export function studio(listener, browser=globalThis) {
     options($('stageFilter'),choices('stage'),'모든 단계');
     options($('datasetFilter'),choices('dataset',datasetName),'모든 자료');
     options($('statusFilter'),choices('status',x=>STATUS[x]||x),'모든 상태');
-    const usable=items.filter(complete).map(row=>[row.id,label(row)]);
-    for(const id of ['compareBase','compareFirst','compareSecond'])options($(id),usable,id==='compareSecond'?'선택 안 함':'실행 선택');
+    const sets=catalogSets.filter(set=>representatives(set).length>=2);
+    const select=$('compareDataset'),previous=select.value;
+    options(select,sets.map(set=>[set.id,set.title]),'전체 실험 기록');
+    if(!select.dataset.initialized&&sets.length){
+      const current=Object.keys(recordingModels)[0];
+      select.value=(sets.find(set=>set.recordings[current])||sets[0]).id;
+      select.dataset.initialized='true';
+    }else if(previous&&!sets.some(set=>set.id===previous))select.value='';
+    comparisonOptions();
+  }
+  function representatives(set){
+    return comparableRepresentatives(set,recordingModels,byId);
+  }
+  function comparisonOptions(){
+    const selected=catalogSets.find(set=>set.id===$('compareDataset').value);
+    const usable=selected?representatives(selected):items.filter(complete);
+    for(const id of ['compareBase','compareFirst','compareSecond']){
+      options($(id),usable.map(row=>[row.id,label(row)]),id==='compareSecond'?'선택 안 함':'실행 선택');
+    }
+    if(selected&&usable.length>=2&&!$('compareBase').value&&!$('compareFirst').value){
+      $('compareBase').value=usable[1].id;
+      $('compareFirst').value=usable[0].id;
+    }
   }
   function rows(){
     const needle=$('runSearch').value.trim().toLowerCase();
@@ -117,6 +153,7 @@ export function studio(listener, browser=globalThis) {
   }
   async function refresh(){
     const [listed,catalog]=await Promise.all([api('/api/studio'),api('/api/catalog')]);
+    catalogSets=catalog.datasets;recordingModels=catalog.recording_models||{};
     for(const set of catalog.datasets)datasetNames[set.id]=set.title;
     const indexed=new Set(listed.map(row=>row.id));
     items=[...listed,...catalog.runs.filter(row=>!indexed.has(row.id)).map(row=>({...row,status:'unindexed',conditions:{},metrics:{}}))];
@@ -283,6 +320,9 @@ export function studio(listener, browser=globalThis) {
     button.onclick=()=>panel(button.dataset.panel||button.dataset.openPanel);
   for(const id of ['runSearch','stageFilter','statusFilter','datasetFilter'])$(id).addEventListener('input',rows);
   $('cerSort').onclick=()=>{cerOrder=cerOrder===1?-1:1;rows();};
+  $('compareDataset').onchange=()=>{
+    comparisonOptions();$('compareResults').hidden=true;$('compareWarnings').textContent='';
+  };
   $('compareForm').onsubmit=compareRuns;
   $('exportComparison').onclick=()=>{
     if(!report)return;

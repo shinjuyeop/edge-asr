@@ -50,6 +50,8 @@ edge-asr/
 │   ├── zipformer_b12c/         320ms INT4·Static INT8 변환과 실제 FFN 대조
 │   ├── zipformer_b13/          한국어 화자 분리, GPU 학습과 RP5 스트리밍 검증
 │   ├── zipformer_b14/          V1.1의 입력·확정·표시·조회와 지속 대조
+│   ├── zipformer_b15/           한국어 문맥·저음량·표시 후보 선별
+│   ├── zipformer_b16/           WAV 준비·장시간·자원 제한 실험과 검산
 │   ├── zipformer_b5_1/          저음량·첫 토큰 대조 실행과 채점
 │   ├── zipformer_b5_2/          탐색·선행 문맥·환경 잡음 대조
 │   ├── zipformer_b6b/           CPU 런타임·스레드·Encoder 진단
@@ -78,5 +80,7 @@ edge-asr/
 ```
 
 ## 현재 상태와 다음 작업
+
+B15~B18에서 Host 입력 준비 메모리와 한국어 정확도 후보를 비교했습니다. RP5는 V1.2 운영을 유지하며 새 1·3시간 실측과 최소 자원 판정이 남았습니다. [종합 보고서](results/summaries/zipformer-b18-20261204.md)
 
 새 팬 케이스의 RP5는 CPU 단독으로 운영합니다. B12-B에서 V1.1의 클럭, 72M과 160ms 모델을 같은 원음으로 대조했습니다. Studio에서는 소형·160ms·INT4와 B0·Beam 8·Hailo·Qwen의 이전 1배속 기록도 확인할 수 있습니다. [B12-C 실측](results/summaries/zipformer-b12c-20261204.md) · [B12-B 실측](results/summaries/zipformer-b12b-20261204.md) · [현재 상태](docs/status.md) · [실측 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)
