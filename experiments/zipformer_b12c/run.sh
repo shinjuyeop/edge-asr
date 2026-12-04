@@ -51,7 +51,9 @@ for variant in dynamic w4a8-b64 w4af-b64; do
   bench "profile-$variant" "$variant" "$B12_OUT/profile-$variant" "$assets/probes/ffn-0"
 done
 INNER
-  B5_OUT="$B12_OUT" B5_CPU_MAX_KHZ="$B12_CPU_MAX_KHZ"     bash experiments/zipformer_b5_1/run.sh guarded bash "$B12_OUT/commands.sh"     > "$B12_OUT/guard.log" 2>&1
+  B5_OUT="$B12_OUT" B5_CPU_MAX_KHZ="$B12_CPU_MAX_KHZ" \
+    bash experiments/zipformer_b5_1/run.sh guarded bash "$B12_OUT/commands.sh" \
+    > "$B12_OUT/guard.log" 2>&1
 else
   suite=${3:?E0 suite}
   shift 3
@@ -64,7 +66,21 @@ else
       config="$B12_OUT/$variant.toml"
       sed "s|^encoder = .*|encoder = \"$candidate\"|" "$stock" > "$config"
     fi
-    B12_CONFIG="$config" bash experiments/zipformer_b12a/run.sh       "$mode" "$suite" 100 "$variant" "${B12_SECONDS:-}"
+    observer=
+    rc=0
+    if [[ "$mode" == paced ]]; then
+      path="$B12_OUT/$suite-paced-100-$variant"
+      PYTHONPATH=src .venv/bin/python -B experiments/zipformer_b10b/sample_pss.py \
+        "$path" "$path.pss.jsonl" --pmic 8>&- &
+      observer=$!
+    fi
+    B12_CONFIG="$config" bash experiments/zipformer_b12a/run.sh \
+      "$mode" "$suite" 100 "$variant" "${B12_SECONDS:-}" || rc=$?
+    if [[ -n "$observer" ]]; then
+      if ((rc)); then kill "$observer" 2>/dev/null || true; fi
+      wait "$observer" || true
+    fi
+    if ((rc)); then exit "$rc"; fi
     disk_check > "$B12_OUT/io-$variant.txt"
     [[ ! -s "$B12_OUT/io-$variant.txt" ]]
   done
