@@ -117,6 +117,11 @@ title = "Zipformer · INT4 경량화"
 description = "가중치 일부를 줄인 연구 기록의 실제 자막과 처리 지연을 비교합니다."
 research = true
 
+[recording_models.retrained]
+title = "Zipformer · 한국어 재학습"
+description = "한국어 자연발화를 추가 학습한 연구 모델의 자막과 표시 시각을 확인합니다."
+research = true
+
 [datasets.pilot]
 title = "파일럿 17개"
 listening_title = "대표 음성 17개"
@@ -238,8 +243,9 @@ manifest = "results/optimization/zipformer-b5-2-20261201-01/inputs/paced.jsonl"
 gap_s = 2
 
 [datasets.paired.listen_models]
-edge = ["Edge ASR V1.1 · 새 냉각 1.5GHz", "Edge ASR V1.1 · 새 냉각 2.4GHz", "Edge ASR V1.1 · 양자화 당일 기준", "Edge ASR V1.1 · 공급 주기 당일 기준 A", "Edge ASR V1.1 · 공급 주기 당일 기준 B", "Edge ASR V1.1 · 160ms 당일 기준", "Edge ASR V1 · B10-C 당일 기준", "Edge ASR V1.1 · B11 · 띄어쓰기 비교"]
+edge = ["Edge ASR V1.1 · 새 냉각 1.5GHz", "Edge ASR V1.1 · 새 냉각 2.4GHz", "Edge ASR V1.1 · 재학습 당일 기준", "Edge ASR V1.1 · 양자화 당일 기준", "Edge ASR V1.1 · 공급 주기 당일 기준 A", "Edge ASR V1.1 · 공급 주기 당일 기준 B", "Edge ASR V1.1 · 160ms 당일 기준", "Edge ASR V1 · B10-C 당일 기준", "Edge ASR V1.1 · B11 · 띄어쓰기 비교"]
 int4 = ["Zipformer · INT4 경량화 · 1배속"]
+retrained = ["Zipformer · 한국어 재학습 · T2 48스텝 · 320ms INT8"]
 feed80 = ["Zipformer · 80ms 공급 A", "Zipformer · 80ms 공급 B"]
 native160 = ["Zipformer · 160ms · 새 냉각", "Zipformer · 160ms native Encoder"]
 small72 = ["Zipformer 72M · 320ms · 새 냉각"]
@@ -252,6 +258,8 @@ hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
 kernel_q2 = ["Zipformer Q2 · B10-C · 1배속"]
 
 [datasets.paired.recordings]
+"Edge ASR V1.1 · 재학습 당일 기준" = "results/optimization/zipformer-b13-20261204-01/paired/paired-paced-100-stock"
+"Zipformer · 한국어 재학습 · T2 48스텝 · 320ms INT8" = "results/optimization/zipformer-b13-20261204-01/paired/paired-paced-100-t2-320-int8"
 "Edge ASR V1.1 · 양자화 당일 기준" = "results/optimization/zipformer-b12c-20261204-01/paired/paired-paced-100-stock"
 "Zipformer · INT4 경량화 · 1배속" = "results/optimization/zipformer-b12c-20261204-01/paired/paired-paced-100-stack4-w4a8"
 "Edge ASR V1.1 · 새 냉각 1.5GHz" = "results/optimization/zipformer-b12b-20261204-02/paired-paced-100-1500000"
@@ -433,6 +441,19 @@ report = "results/summaries/zipformer-b12b-20261204.md"
 stage = "B12-C"
 title = "INT4 경량화와 정적 INT8 비교"
 report = "results/summaries/zipformer-b12c-20261204.md"
+
+[studio.summaries.zipformer-b13]
+stage = "B13"
+title = "한국어 재학습과 160ms·320ms 비교"
+report = "results/summaries/zipformer-b13-20261204.md"
+
+[studio.runs."results/optimization/zipformer-b13-20261204-01/paired/paired-paced-100-stock"]
+stage = "B13"
+cpu_max_khz = 1500000
+
+[studio.runs."results/optimization/zipformer-b13-20261204-01/paired/paired-paced-100-t2-320-int8"]
+stage = "B13"
+cpu_max_khz = 1500000
 
 [studio.runs."results/optimization/zipformer-b12c-20261204-01/paired/paired-paced-100-stock"]
 stage = "B12-C"
