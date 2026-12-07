@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from itertools import islice
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl
+from edge_asr.artifacts import digest, read_json, read_jsonl
 from edge_asr.captions.incremental import skeleton
 from edge_asr.captions.sidecar import CaptionSidecar, iter_caption_events
 from edge_asr.metrics import distribution
@@ -28,10 +28,6 @@ CACHE_COLUMNS = (
     "input_release_ns",
     "tail_release_ns",
 )
-
-
-def read(path):
-    return json.loads(path.read_text())
 
 
 def residency(path, worker):
@@ -132,7 +128,7 @@ def display_wait(run):
 
 
 def native_trace(path, run):
-    worker = read(run / "profile.json")
+    worker = read_json(run / "profile.json")
     origin = worker["telemetry"]["t0_monotonic_ns"]
     samples = []
     with path.open() as file:
@@ -174,7 +170,7 @@ def heap_probe(root):
     worker = root / "long5-fast-heap-probe/worker.json"
     if not path.is_file() or not worker.is_file():
         return None
-    receipt = read(worker)
+    receipt = read_json(worker)
     origin = receipt.get("telemetry", {}).get("t0_monotonic_ns")
     if receipt["status"] != "completed" or not origin:
         return {"status": receipt["status"], "sha256": digest(path)}
@@ -267,7 +263,7 @@ def main():
     root = args.rp5
     gains = {row["id"]: row["gain_db"] for row in read_jsonl(E0 / "low-volume.jsonl")}
     sustained = [root / f"stress-paced-{policy}" for policy in ("s0", "s1")]
-    sustained_workers = [read(run / "worker.json") for run in sustained]
+    sustained_workers = [read_json(run / "worker.json") for run in sustained]
     proof = compare(sustained, pacing_modes=("realtime", "realtime"))
     if not proof["equivalent"] or proof["native_tokens"] is not True:
         raise ValueError(f"지속 입력의 대조 조건 또는 원전사·토큰 불일치. {proof}")
@@ -320,14 +316,15 @@ def main():
     result["profiles"] = {
         run.name: profile(run)
         for run in root.glob("long1-profile-*")
-        if (run / "profile.json").exists() and read(run / "profile.json")["status"] == "completed"
+        if (run / "profile.json").exists()
+        and read_json(run / "profile.json")["status"] == "completed"
     }
     result["cache_trace"] = {
         arm: native_trace(root / f"short/{arm}-cache.csv", root / f"long1-profile-{arm}-5s-trace")
         for arm in ("clone", "move")
         if (root / f"short/{arm}-cache.csv").exists()
     }
-    result["matmul"] = {path.stem: read(path) for path in sorted(root.glob("matmul/*.json"))}
+    result["matmul"] = {path.stem: read_json(path) for path in sorted(root.glob("matmul/*.json"))}
     result["heap_probe"] = heap_probe(args.expanded or root)
     if args.expanded:
         result["expanded"] = {
@@ -339,9 +336,9 @@ def main():
         for values in result["expanded"].values():
             values["independent_variable"] = "cache_ownership"
     if args.host:
-        result["saved_arm_matmul_shapes"] = read(args.host / "matmul-shapes.json")
-        result["saved_arm_ffn_boundary"] = read(args.host / "b10c-ffn-boundary.json")
-        result["host_studio_archive_memory"] = read(args.host / "studio-archive-memory.json")
+        result["saved_arm_matmul_shapes"] = read_json(args.host / "matmul-shapes.json")
+        result["saved_arm_ffn_boundary"] = read_json(args.host / "b10c-ffn-boundary.json")
+        result["host_studio_archive_memory"] = read_json(args.host / "studio-archive-memory.json")
         result["host_native_parity"] = compare(
             [args.host / f"smoke-{policy}-r2" for policy in ("clone", "move")],
             pacing_modes=("unpaced", "unpaced"),

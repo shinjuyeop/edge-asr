@@ -5,18 +5,14 @@ import json
 import re
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl
+from edge_asr.artifacts import digest, read_json, read_jsonl
 from experiments.zipformer_b6b.report import profile
 from experiments.zipformer_b10a.report import E0, pair
 from experiments.zipformer_b10b.report import residency
 
 
-def read(path):
-    return json.loads(path.read_text())
-
-
 def operator_runs(root):
-    return {p.stem: read(p) for p in sorted(root.glob("bench-*.json"))}
+    return {p.stem: read_json(p) for p in sorted(root.glob("bench-*.json"))}
 
 
 def samples(path):
@@ -42,7 +38,7 @@ def samples(path):
 
 
 def thread_cpu(run):
-    worker = read(run / "profile.json")
+    worker = read_json(run / "profile.json")
     start = worker["telemetry"]["t0_monotonic_ns"] / 1e9
     elapsed = worker["telemetry"]["replay_elapsed_s"]
     points = [
@@ -93,19 +89,19 @@ def main():
     result = {
         "schema_version": 1,
         "baseline": "6934509",
-        "capture": read(micro1 / "capture.json"),
-        "activation_sources": read(micro1 / "features/features.json"),
+        "capture": read_json(micro1 / "capture.json"),
+        "activation_sources": read_json(micro1 / "features/features.json"),
         "operator_screen": [operator_runs(p) for p in (micro1, micro2)],
-        "operator_candidate": read(originals[2] / "host/encoder/candidate.json"),
+        "operator_candidate": read_json(originals[2] / "host/encoder/candidate.json"),
         "measurement_conditions": {
             path.name: [f.read_text().splitlines() for f in sorted(path.glob("*before.txt"))]
             for path in (micro1, micro2)
         },
         "encoder_compare": [
             json.loads((first_screen / "encoder-compare.json").read_text().splitlines()[0]),
-            read(screen / "encoder-compare.json"),
+            read_json(screen / "encoder-compare.json"),
         ],
-        "host_encoder_compare": read(originals[2] / "host/encoder-compare.json"),
+        "host_encoder_compare": read_json(originals[2] / "host/encoder-compare.json"),
         "pmu": {"stock": pmu_run(pmu, "V1")},
         "failed_prescreen": {
             "inference_completed": True,
@@ -139,7 +135,7 @@ def main():
         )
         result["paced_pss"] = {
             arm: residency(
-                pss / f"{arm}-pss.jsonl", read(replay / f"paired-paced-{arm}/worker.json")
+                pss / f"{arm}-pss.jsonl", read_json(replay / f"paired-paced-{arm}/worker.json")
             )
             for arm in ("stock", "q2")
         }

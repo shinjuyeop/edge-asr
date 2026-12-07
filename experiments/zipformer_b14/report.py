@@ -6,14 +6,14 @@ import re
 from itertools import zip_longest
 from pathlib import Path
 
-from edge_asr.artifacts import digest, iter_jsonl, write_json
+from edge_asr.artifacts import digest, iter_jsonl, read_json, write_json
 from edge_asr.captions.sidecar import iter_caption_events
 from edge_asr.metrics import normalize
 from edge_asr.streaming import iter_decoder_events
 from edge_asr.tools.reports.stream_parity import compare as parity
 from edge_asr.viewer.boundary_errors import paired_word_display
 from edge_asr.viewer.onsets import annotated_words
-from experiments.zipformer_b10b.report import E0, audit_compaction, display_wait, read, residency
+from experiments.zipformer_b10b.report import E0, audit_compaction, display_wait, residency
 from experiments.zipformer_b12a.report import timing, validate_supply
 from experiments.zipformer_b12b.report import matched, run_metrics
 from experiments.zipformer_b12c.report import score_totals
@@ -142,7 +142,7 @@ def endpoint_events(run, worker, annotation):
 def compare(base, trial):
     first, (_, _, ref, words) = base
     second, (worker, _, raw, trial_words) = trial
-    matched(read(first / "worker.json"), worker)
+    matched(read_json(first / "worker.json"), worker)
     if raw["model_sha256"] != ref["model_sha256"]:
         raise ValueError(f"Different model weights: {first}, {second}")
     quality = differences(ref, raw)
@@ -156,7 +156,7 @@ def compare(base, trial):
         set(raw["false_visible_sources"]) - set(ref["false_visible_sources"])
     )
     pace = worker["input_pacing"]
-    if read(first / "worker.json")["input_chunk_ms"] != worker["input_chunk_ms"]:
+    if read_json(first / "worker.json")["input_chunk_ms"] != worker["input_chunk_ms"]:
         stages = validate_supply((first, second), worker, pacing=pace)
     else:
         stages = parity((first, second), pacing_modes=(pace, pace))
@@ -271,7 +271,7 @@ def collect(root):
 
 
 def confidence(path):
-    data = read(path)
+    data = read_json(path)
     rows = data["samples"]
     tokens = [token for row in rows for token in row["token_observations"]]
     positives = [token for token in tokens if token["error"]]
@@ -338,8 +338,10 @@ def main():
         "schema_version": 1,
         "measurement_scope": "V1.1 CPU/1.5GHz; RP5 paced/fast and Host experiments labeled separately",
         "receipts": receipts,
-        "selection": read(host / "selection.json") if (host / "selection.json").is_file() else None,
-        "independent_freeze": read(args.freeze) if args.freeze else None,
+        "selection": read_json(host / "selection.json")
+        if (host / "selection.json").is_file()
+        else None,
+        "independent_freeze": read_json(args.freeze) if args.freeze else None,
         "rp5": collect(root / "rp5"),
         "host_screen": {
             folder.name: host_screen(folder)
@@ -357,7 +359,7 @@ def main():
     }
     for name in ("browser-model-free", "browser-release-recheck", "studio-verification"):
         if (host / f"{name}.json").is_file():
-            result[name.replace("-", "_")] = read(host / f"{name}.json")
+            result[name.replace("-", "_")] = read_json(host / f"{name}.json")
     write_json(args.destination, result)
 
 

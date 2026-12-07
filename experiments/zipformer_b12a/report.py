@@ -6,7 +6,7 @@ from collections import Counter
 from itertools import zip_longest
 from pathlib import Path
 
-from edge_asr.artifacts import digest, iter_jsonl, read_jsonl
+from edge_asr.artifacts import digest, iter_jsonl, read_json, read_jsonl
 from edge_asr.metrics import distribution
 from edge_asr.tools.reports import stream_parity
 from edge_asr.viewer.boundary_errors import paired_word_display, word_display_delays
@@ -15,7 +15,7 @@ from edge_asr.viewer.onsets import annotated_words
 from experiments.zipformer_b5_1.summarize import summarize
 from experiments.zipformer_b5_2 import compare as scoring
 from experiments.zipformer_b6b.report import profile, replay
-from experiments.zipformer_b10a.report import E0, captions, read
+from experiments.zipformer_b10a.report import E0, captions
 from experiments.zipformer_b10b.report import residency
 
 
@@ -99,7 +99,7 @@ def validate_supply(paths, worker, *, pacing="realtime"):
 
 
 def view(path, gains, annotation):
-    worker = read(path / "worker.json")
+    worker = read_json(path / "worker.json")
     stats, raw, _ = replay(path, worker, gains, None)
     stats.pop("boundaries", None)
     tel = worker["telemetry"]
@@ -193,7 +193,7 @@ def shorter(root, gains, annotation):
     for path in sorted(root.iterdir()):
         if not (path / "worker.json").is_file():
             continue
-        receipt = read(path / "worker.json")
+        receipt = read_json(path / "worker.json")
         if receipt["status"] != "completed":
             rows[path.name] = {
                 "status": receipt["status"],
@@ -285,7 +285,7 @@ def main():
         result["sustained"] = {}
         for ms, path in zip((100, 80), paths, strict=True):
             worker, stats, raw, _ = view(path, gains, None)
-            guard = read(path / "execution.json")
+            guard = read_json(path / "execution.json")
             result["sustained"][str(ms)] = {
                 **stats,
                 "before_temperature_c": guard["before"]["temperature_mc"] / 1000,
@@ -301,11 +301,11 @@ def main():
                     for row in raw["rows"]
                 ],
             }
-        result["sustained"]["parity"] = validate_supply(paths, read(paths[0] / "worker.json"))
+        result["sustained"]["parity"] = validate_supply(paths, read_json(paths[0] / "worker.json"))
     if args.models:
-        result["models"] = read(args.models)
+        result["models"] = read_json(args.models)
     if args.decoder_check:
-        result["predictor_embedding"] = read(args.decoder_check)
+        result["predictor_embedding"] = read_json(args.decoder_check)
     print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
 
 

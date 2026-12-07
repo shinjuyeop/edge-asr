@@ -10,13 +10,12 @@ import sys
 import tempfile
 import time
 import unittest
-import wave
 from array import array
 from pathlib import Path
 from unittest.mock import patch
 
 from edge_asr.config import load_evaluation_config
-from edge_asr.dataset import Audio
+from edge_asr.dataset import Audio, write_wav
 from edge_asr.evaluation import evaluate, rescore
 from edge_asr.scoring import read_predictions, score_records
 from edge_asr.streaming import backlog_series, iter_decoder_events, run_paced, run_unpaced
@@ -215,9 +214,7 @@ class StreamingEvaluationTests(unittest.TestCase):
             .read_text()
             .replace("chunk_ms = 100", "chunk_ms = 10")
         )
-        with wave.open(str(self.root / "audio.wav"), "wb") as wav:
-            wav.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
-            wav.writeframes(b"\0\0" * 640)
+        write_wav(self.root / "audio.wav", bytes(1280))
         self.manifest = self.root / "manifest.jsonl"
         self.manifest.write_text(
             json.dumps({"id": "a", "audio_path": "audio.wav", "reference": "가"}) + "\n"

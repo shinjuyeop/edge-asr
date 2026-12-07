@@ -2,12 +2,11 @@
 
 import argparse
 import hashlib
-import json
 import wave
 from collections import Counter
 from pathlib import Path
 
-from edge_asr.artifacts import digest, iter_jsonl, write_json
+from edge_asr.artifacts import digest, iter_jsonl, read_json, write_json
 from edge_asr.captions.sidecar import iter_caption_events
 from edge_asr.metrics import distribution
 from experiments.zipformer_b15.prefix import inspect
@@ -20,10 +19,6 @@ TAG = "edge-asr-v1.2"
 MODELS = Path("experiments/zipformer_b16/model.sha256")
 
 
-def read(path):
-    return json.loads(path.read_bytes())
-
-
 def sums(root, listing):
     rows = listing.read_text().splitlines()
     for line in rows:
@@ -34,7 +29,7 @@ def sums(root, listing):
 
 
 def score(run):
-    worker = read(run / "worker.json")
+    worker = read_json(run / "worker.json")
     if worker["status"] != "completed":
         raise ValueError(run)
     edit = worker.get("final_transcript_score") or {}
@@ -53,7 +48,7 @@ def score(run):
 
 def accuracy():
     manifest = FREEZE / "manifest.jsonl"
-    freeze = read(FREEZE / "freeze.json")
+    freeze = read_json(FREEZE / "freeze.json")
     if digest(manifest) != freeze["manifest_sha256"]:
         raise ValueError(manifest)
 
@@ -80,7 +75,7 @@ def accuracy():
     noise = B15 / "noise-02"
     return {
         "status": "host_screening_only",
-        "context": read(B15 / "context/summary.json"),
+        "context": read_json(B15 / "context/summary.json"),
         "input_filter": {
             suite: {arm: score(noise / f"{suite}-{arm}") for arm in ("original", "hp60")}
             for suite in ("pilot", "onset", "low-volume", "silence", "mixture")
@@ -96,7 +91,7 @@ def accuracy():
 def stability():
     old = OLD / "rp5/integrated-stress"
     run = old / "stress-paced-80-integrated"
-    w = read(run / "worker.json")
+    w = read_json(run / "worker.json")
     t0 = w["telemetry"]["t0_monotonic_ns"] / 1e9
     samples = list(iter_jsonl(old / (run.name + ".pss.jsonl")))
     windows = {}
@@ -113,7 +108,7 @@ def stability():
             }
     inputs = {}
     for size in ("", "-3600", "-10800"):
-        arms = [read(B16 / f"input{size}-{arm}.json") for arm in ("v12", "candidate")]
+        arms = [read_json(B16 / f"input{size}-{arm}.json") for arm in ("v12", "candidate")]
         for k in ("audio", "manifest_sha256", "coordinates"):
             if arms[0][k] != arms[1][k]:
                 raise ValueError(f"input mismatch: {k}")
@@ -129,7 +124,7 @@ def stability():
     paired = {}
     for arm in ("v12", "candidate"):
         root = B16 / f"paired-{arm}-paced"
-        worker = read(root / "worker.json")
+        worker = read_json(root / "worker.json")
         paired[arm] = {
             **score(root),
             "pcm": worker["audio"]["sha256"],
@@ -148,7 +143,7 @@ def stability():
             raise ValueError(f"native/표시 동등성 실패: {k}")
     for r in paired.values():
         del r["kiwi_finals"]
-    viewer = {a: read(B16 / f"viewer-{a}.json") for a in ("v12", "candidate")}
+    viewer = {a: read_json(B16 / f"viewer-{a}.json") for a in ("v12", "candidate")}
     if viewer["v12"]["response_events_sha256"] != viewer["candidate"]["response_events_sha256"]:
         raise ValueError("cursor mismatch")
     return {
@@ -166,12 +161,12 @@ def stability():
         },
         "rp5_new_1h": None,
         "rp5_new_3h": None,
-        "stress_inputs": read(B16 / "inputs/recipe.json"),
+        "stress_inputs": read_json(B16 / "inputs/recipe.json"),
     }
 
 
 def hardware():
-    clocks = read(Path("results/summaries/zipformer-b12b-20261204.json"))["clocks"]
+    clocks = read_json(Path("results/summaries/zipformer-b12b-20261204.json"))["clocks"]
     return {
         "status": "minimum_unmeasured",
         "scope": "archived B12-B V1.1; 92.943s paced",
@@ -197,7 +192,7 @@ def hardware():
 def deployed_representative():
     run = "ba08cc95cfad3098"
     path = Path(f"results/optimization/zipformer-b18-20261204-01/listener-{run}.json")
-    export = read(path)
+    export = read_json(path)
     sha = digest(path)
     if (
         export["run"] != run
@@ -234,7 +229,7 @@ def main():
     args = parser.parse_args()
     names = ("b15", "b16", "b17", "b18")
     checks = {}
-    evidence = read(Path("results/summaries/zipformer-b14-20261204.json"))["receipts"]
+    evidence = read_json(Path("results/summaries/zipformer-b14-20261204.json"))["receipts"]
     for group, receipt in evidence.items():
         listing = OLD / "host" / (group + "-rp5.sha256")
         if digest(listing) != receipt["sha256"]:

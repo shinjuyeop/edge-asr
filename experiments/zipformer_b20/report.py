@@ -5,12 +5,12 @@ import tomllib
 from collections import Counter
 from pathlib import Path
 
-from edge_asr.artifacts import digest, iter_jsonl, write_json
+from edge_asr.artifacts import digest, iter_jsonl, read_json, write_json
 from edge_asr.captions.incremental import skeleton
 from edge_asr.captions.sidecar import iter_caption_events
 from edge_asr.metrics import distribution
 from experiments.zipformer_b16.final_report import metrics
-from experiments.zipformer_b16.report import read, sums
+from experiments.zipformer_b16.report import sums
 
 
 def identity(row):
@@ -76,7 +76,7 @@ def trial_summary(trial, *, annotation):
     if summary.get("worker_status") != "completed" or summary["guard_exit"]:
         return summary
     run = trial / "run"
-    w = read(run / "worker.json")
+    w = read_json(run / "worker.json")
     if (
         summary["pacing"] != "realtime"
         or not w["pipeline"]["complete"]
@@ -128,7 +128,7 @@ def main():
             annotation=annotation if annotation and annotation.is_file() else False,
         )
         trials[key]["manifest"] = path
-    b19 = read(args.b19)
+    b19 = read_json(args.b19)
     reused = b19["trials"]
     write_json(
         args.output,

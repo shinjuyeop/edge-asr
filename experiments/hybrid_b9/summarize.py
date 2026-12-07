@@ -4,7 +4,7 @@ import argparse
 from collections import Counter
 from pathlib import Path
 
-from edge_asr.artifacts import digest, iter_jsonl, write_json
+from edge_asr.artifacts import digest, iter_jsonl, read_json_if_present, write_json
 from edge_asr.captions.sidecar import iter_caption_events
 from edge_asr.captions.stability import prefix_length
 from edge_asr.captions.stability import summarize as stability
@@ -13,7 +13,7 @@ from edge_asr.tools.reports.stream_parity import compare as stream_parity
 from edge_asr.viewer.analysis import visible
 from edge_asr.viewer.boundary_errors import aligned_edits, word_display_delays
 from edge_asr.viewer.continuity import continuity
-from edge_asr.viewer.indexer import read, scope_hash
+from edge_asr.viewer.indexer import scope_hash
 from edge_asr.viewer.onsets import annotated_words
 from experiments.zipformer_b7.evaluate import counts, positions, score
 
@@ -158,7 +158,7 @@ def resources(run, worker, guard):
 
 
 def summarize_run(run, suite):
-    worker, guard = (read(run / name) for name in ("worker.json", "execution.json"))
+    worker, guard = (read_json_if_present(run / name) for name in ("worker.json", "execution.json"))
     if not worker or worker["status"] != "completed" or not guard:
         return {"status": (worker or {}).get("status", "missing"), "run": run.name}, None
     if guard["status"] != "completed" or not guard["operational_valid"]:
@@ -326,7 +326,8 @@ def refactor_pair(pair, suite):
         return None
     parity = stream_parity(pair)
     parity["checks"]["same_realtime"] = all(
-        read(folder / "worker.json")["input_pacing"] == "realtime" for folder in pair
+        read_json_if_present(folder / "worker.json")["input_pacing"] == "realtime"
+        for folder in pair
     )
     for key in ("pacing_modes", "source_commit"):
         del parity["checks"][key]

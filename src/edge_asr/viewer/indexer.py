@@ -7,7 +7,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl, write_json
+from edge_asr.artifacts import digest, read_json_if_present, read_jsonl, write_json
 from edge_asr.captions.stability import summarize as caption_stability
 from edge_asr.metrics import character_errors, distribution, normalize
 from edge_asr.viewer.analysis import source_metrics, visible
@@ -49,10 +49,6 @@ def scope_hash(sources):
     ).hexdigest()
 
 
-def read(path, default=None):
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else default
-
-
 def reduce_series(rows, limit=180):
     if len(rows) <= limit:
         return rows
@@ -78,10 +74,10 @@ def cumulative_distribution(values):
 
 def evidence(run, entry, annotation=None):
     path = run / "worker.json"
-    receipt = read(path)
+    receipt = read_json_if_present(path)
     if receipt is None:
         return {**entry, "status": "unavailable", "metrics": {}, "conditions": {}}, {}
-    guard = read(run / "execution.json", {}) or {}
+    guard = read_json_if_present(run / "execution.json", {}) or {}
     stats = receipt.get("telemetry") or {}
     environment = receipt.get("environment") or {}
     model = receipt.get("config", {}).get("model", {})

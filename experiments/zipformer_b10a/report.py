@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl
+from edge_asr.artifacts import digest, read_json, read_jsonl
 from edge_asr.captions.incremental import skeleton
 from edge_asr.captions.sidecar import iter_caption_events
 from edge_asr.tools.reports import stream_parity
@@ -14,10 +14,6 @@ from experiments.zipformer_b6b.report import profile, replay
 
 E0 = Path("data/evaluation/zipformer-e0-20261130-01")
 GRAPH_DATA = ("smoke", "pilot", "endpoint", "low-volume", "silence", "onset")
-
-
-def read(path):
-    return json.loads(path.read_text())
 
 
 def captions(path, worker):
@@ -62,7 +58,7 @@ def captions(path, worker):
 def pair(paths, gains, *, annotation=None, graph=False):
     rows, details, word = [], [], []
     for path in paths:
-        worker = read(path / "worker.json")
+        worker = read_json(path / "worker.json")
         values, raw, words = replay(path, worker, gains, annotation)
         readings = read_jsonl(path / "thermal.jsonl")
         initial = next(
@@ -184,7 +180,7 @@ def main():
     records = {
         path.parent.name: profile(path.parent)
         for path in sorted(runs.glob("*/profile.json"))
-        if read(path)["status"] == "completed"
+        if read_json(path)["status"] == "completed"
     }
     for name, record in records.items():
         if "batch1" not in name:

@@ -4,13 +4,13 @@ import argparse
 import json
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl
+from edge_asr.artifacts import digest, read_json, read_jsonl
 from edge_asr.captions.sidecar import iter_caption_events
 from edge_asr.metrics import distribution
 from edge_asr.tools.reports import stream_parity
 from edge_asr.viewer.continuity import continuity
 from experiments.zipformer_b6b.report import profile, replay
-from experiments.zipformer_b10a.report import E0, captions, read
+from experiments.zipformer_b10a.report import E0, captions
 
 
 def main():
@@ -37,7 +37,7 @@ def main():
     paced = {}
     for dataset in ("pilot", "long5", "paired"):
         path = rp5 / f"{dataset}-paced-v11"
-        worker = read(path / "worker.json")
+        worker = read_json(path / "worker.json")
         requested = worker["caption_display"]
         if (
             requested["sidecar_encoding"] != "partial_prefix_v1"
@@ -90,15 +90,15 @@ def main():
             "files": len((root / "rp5-SHA256-verified.log").read_text().splitlines()),
             "sha256_manifest_sha256": digest(root / "rp5-SHA256SUMS"),
         },
-        "model_boundaries": read(root / "host/arm/graphs/assets.json"),
-        "host_checkpoint_probe": read(root / "host/checkpoint.json"),
+        "model_boundaries": read_json(root / "host/arm/graphs/assets.json"),
+        "host_checkpoint_probe": read_json(root / "host/checkpoint.json"),
         "isolated_asset_bytes": {
             "stack_onnx": (root / "host/arm/graphs/stack4.onnx").stat().st_size,
             "stack_ort": (engines / "taps/stack4.ort").stat().st_size,
             "ffn_executable_with_static_xnnpack": (root / "host/arm/ffn").stat().st_size,
         },
         "feature_sources": {
-            key: read(engines / "features" / name)
+            key: read_json(engines / "features" / name)
             for key, name in (("b10c", "b10c-features.json"), ("long5", "features.json"))
         },
         "paced_v11": paced,
@@ -107,9 +107,9 @@ def main():
             p.parent.name: profile(p.parent)
             for p in sorted(rp5.glob("long1-profile-*/profile.json"))
         },
-        "stack": read(engines / "stack.json"),
+        "stack": read_json(engines / "stack.json"),
         "ffn": {
-            p.stem: read(p)
+            p.stem: read_json(p)
             for label in ("xnn", "ort")
             for p in sorted(engines.glob(f"{label}-*.json"))
         },
@@ -141,14 +141,14 @@ def main():
             "manifest_sha256": digest(trace / "rp5-SHA256SUMS"),
         }
     if args.executorch_result:
-        experiments = [read(path) for path in args.executorch_result]
+        experiments = [read_json(path) for path in args.executorch_result]
         result["host_executorch"] = {row["weight_granularity"]: row for row in experiments}
     if args.live_archive:
         live = args.live_archive
-        worker = read(live / "rp5/worker.json")
+        worker = read_json(live / "rp5/worker.json")
         result["studio"] = {
-            "replay_browser": read(root / "host/browser/replay.json"),
-            "live_browser": read(root / "host/browser/live.json"),
+            "replay_browser": read_json(root / "host/browser/replay.json"),
+            "live_browser": read_json(root / "host/browser/live.json"),
             "live_worker_sha256": digest(live / "rp5/worker.json"),
             "live_manifest_sha256": digest(live / "rp5-SHA256SUMS"),
             "live_files_verified": len((live / "rp5-SHA256-verified.log").read_text().splitlines()),

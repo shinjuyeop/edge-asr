@@ -32,7 +32,7 @@ export function comparableRepresentatives(set,models,index){
 export function studio(listener, browser=globalThis) {
   const {document, fetch, URL, Blob, history, location}=browser;
   const $=id=>document.getElementById(id);
-  let items=[], byId=new Map(), detailId, report, cerOrder=0, currentPanel;
+  let byId=new Map(), detailId, report, cerOrder=0, currentPanel, refreshing;
   let catalogSets=[],recordingModels={};
   const remembered={};
   function tag(name,text,className){
@@ -72,11 +72,11 @@ export function studio(listener, browser=globalThis) {
       else btn.removeAttribute('aria-current');
     }
     history.replaceState(null,'',`#${name}`);
-    if(name==='compare'||name==='runs')refresh().catch(showError);
+    if(name==='compare'||name==='runs')return refresh().catch(showError);
   }
   function showError(error){
     $('compareWarnings').textContent=`비교 자료를 읽지 못했습니다. ${error.message}`;
-    if(!items.length)$('runsCount').textContent='실험 색인에 연결할 수 없습니다.';
+    if(!byId.size)$('runsCount').textContent='실험 색인에 연결할 수 없습니다.';
   }
   function options(select, values, placeholder){
     const previous=select.value;
@@ -87,7 +87,7 @@ export function studio(listener, browser=globalThis) {
     if(all.some(([key])=>key===previous))select.value=previous;
   }
   function recent(){
-    const sorted=[...items].sort((a,b)=>date(b).localeCompare(date(a))).slice(0,5);
+    const sorted=[...byId.values()].sort((a,b)=>date(b).localeCompare(date(a))).slice(0,5);
     $('recentRuns').replaceChildren(...sorted.map(row=>{
       const li=tag('li');
       const info=tag('div');info.append(tag('strong',title(row)),tag('span',`${datasetName(row.dataset)} · ${status(row)}`));
@@ -97,7 +97,7 @@ export function studio(listener, browser=globalThis) {
     if(!sorted.length)$('recentRuns').append(tag('li','색인이 준비되면 최근 실행을 표시합니다.'));
   }
   function filters(){
-    const choices=(key,name=x=>x)=>[...new Set(items.map(row=>row[key]).filter(Boolean))].sort().map(x=>[x,name(x)]);
+    const choices=(key,name=x=>x)=>[...new Set([...byId.values()].map(row=>row[key]).filter(Boolean))].sort().map(x=>[x,name(x)]);
     options($('stageFilter'),choices('stage'),'모든 단계');
     options($('datasetFilter'),choices('dataset',datasetName),'모든 자료');
     options($('statusFilter'),choices('status',x=>STATUS[x]||x),'모든 상태');
@@ -116,7 +116,7 @@ export function studio(listener, browser=globalThis) {
   }
   function comparisonOptions(){
     const selected=catalogSets.find(set=>set.id===$('compareDataset').value);
-    const usable=selected?representatives(selected):items.filter(complete);
+    const usable=selected?representatives(selected):[...byId.values()].filter(complete);
     for(const id of ['compareBase','compareFirst','compareSecond']){
       options($(id),usable.map(row=>[row.id,label(row)]),id==='compareSecond'?'선택 안 함':'실행 선택');
     }
@@ -127,7 +127,7 @@ export function studio(listener, browser=globalThis) {
   }
   function rows(){
     const needle=$('runSearch').value.trim().toLowerCase();
-    const table=items.filter(row=>
+    const table=[...byId.values()].filter(row=>
       (!$('stageFilter').value||row.stage===$('stageFilter').value)&&
       (!$('datasetFilter').value||row.dataset===$('datasetFilter').value)&&
       (!$('statusFilter').value||row.status===$('statusFilter').value)&&
@@ -151,13 +151,17 @@ export function studio(listener, browser=globalThis) {
     }));
     if(!table.length){const tr=tag('tr'),td=tag('td','조건에 맞는 기록이 없습니다.','table-empty');td.colSpan=5;tr.append(td);$('studioRunRows').append(tr);}
   }
-  async function refresh(){
+  function refresh(){
+    return refreshing??=loadIndex().finally(()=>{refreshing=null;});
+  }
+  async function loadIndex(){
     const [listed,catalog]=await Promise.all([api('/api/studio'),api('/api/catalog')]);
     catalogSets=catalog.datasets;recordingModels=catalog.recording_models||{};
     for(const set of catalog.datasets)datasetNames[set.id]=set.title;
-    const indexed=new Set(listed.map(row=>row.id));
-    items=[...listed,...catalog.runs.filter(row=>!indexed.has(row.id)).map(row=>({...row,status:'unindexed',conditions:{},metrics:{}}))];
-    byId=new Map(items.map(row=>[row.id,row]));
+    byId=new Map(listed.map(row=>[row.id,row]));
+    for(const row of catalog.runs){
+      if(!byId.has(row.id))byId.set(row.id,{...row,status:'unindexed',conditions:{},metrics:{}});
+    }
     recent();filters();rows();
   }
   async function detail(id) {
@@ -329,6 +333,6 @@ export function studio(listener, browser=globalThis) {
     const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
     const a=tag('a');a.href=url;a.download='edge-asr-comparison.json';a.click();browser.setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
-  async function start(){panel(location.hash.slice(1));await refresh().catch(showError);}
+  async function start(){await (panel(location.hash.slice(1))??refresh().catch(showError));}
   return {start};
 }

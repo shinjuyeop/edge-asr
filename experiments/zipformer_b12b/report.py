@@ -4,22 +4,22 @@ import argparse
 import json
 from pathlib import Path
 
-from edge_asr.artifacts import digest, iter_jsonl
+from edge_asr.artifacts import digest, iter_jsonl, read_json
 from edge_asr.tools.reports.stream_parity import compare as compare_stream
 from edge_asr.viewer.boundary_errors import paired_word_display
 from experiments.zipformer_b5_2.compare import compare as compare_quality
-from experiments.zipformer_b10a.report import E0, read
+from experiments.zipformer_b10a.report import E0
 from experiments.zipformer_b12a.report import timing, view
 
 CLOCKS = (1500000, 1800000, 2100000, 2400000)
 
 
 def run_metrics(path, gains, annotation=None):
-    worker = read(path / "worker.json")
+    worker = read_json(path / "worker.json")
     if worker["status"] != "completed":
         return worker, {"status": worker["status"], "error": worker.get("error")}, None, None
     worker, stats, raw, words = view(path, gains, annotation)
-    guard = read(path / "execution.json")
+    guard = read_json(path / "execution.json")
     stats.update(
         status=worker["status"],
         start_cpu_khz=guard["before"].get("cpu0_freq_khz"),
@@ -101,7 +101,7 @@ def quality_table(path, gains, annotation, *, reference=None):
             data[run.name] = run_metrics(run, gains, annotation)
             all_runs[run.name] = data[run.name][1]
         elif (run / "execution.json").is_file():
-            guard = read(run / "execution.json")
+            guard = read_json(run / "execution.json")
             all_runs[run.name] = {"status": guard["status"], "error": guard.get("error")}
     if reference:
         base, _, reference_raw, reference_words = run_metrics(reference, gains, annotation)
@@ -159,11 +159,11 @@ def main():
         base = args.clock_archive / "paired-paced-100-1500000"
         result["candidates_paced"] = quality_table(args.paced, gains, annotation, reference=base)
     if args.onset_logits:
-        result["host_onset_logits"] = read(args.onset_logits)
+        result["host_onset_logits"] = read_json(args.onset_logits)
     if args.onset_logits_fp32:
-        result["host_onset_logits_fp32_encoder"] = read(args.onset_logits_fp32)
+        result["host_onset_logits_fp32_encoder"] = read_json(args.onset_logits_fp32)
     if args.model_assets:
-        result["model_assets"] = read(args.model_assets)
+        result["model_assets"] = read_json(args.model_assets)
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
 
 

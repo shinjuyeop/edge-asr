@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from itertools import zip_longest
 from pathlib import Path
 
-from edge_asr.artifacts import digest, iter_jsonl, write_json
+from edge_asr.artifacts import digest, iter_jsonl, read_json, write_json
 from edge_asr.captions.sidecar import iter_caption_events
 from edge_asr.metrics import normalize
 from edge_asr.tools.reports.stream_parity import compare as compare_stream
@@ -15,7 +15,7 @@ from edge_asr.viewer.onsets import annotated_words
 from experiments.zipformer_b10b.report import display_wait
 from experiments.zipformer_b12a.report import system_core_usage, timing
 from experiments.zipformer_b14.report import decoder_transcripts
-from experiments.zipformer_b16.report import read, sums
+from experiments.zipformer_b16.report import sums
 
 ANNOTATION = Path("data/evaluation/zipformer-e0-20261130-01/natural-extra.jsonl")
 MEMORY = ("Pss_kib", "Rss_kib", "Pss_Anon_kib", "Pss_File_kib", "tree_pss_kib")
@@ -109,7 +109,7 @@ def queue_windows(run, telemetry, chunk_s):
 
 def metrics(trial, *, annotation=None):
     run = trial / "run"
-    guard = read(run / "execution.json") if (run / "execution.json").exists() else {}
+    guard = read_json(run / "execution.json") if (run / "execution.json").exists() else {}
     result = {
         "trial": trial.name,
         "guard_status": guard.get("status"),
@@ -122,7 +122,7 @@ def metrics(trial, *, annotation=None):
     }
     if not (run / "worker.json").is_file():
         return result, None
-    worker = read(run / "worker.json")
+    worker = read_json(run / "worker.json")
     result["worker_status"] = worker["status"]
     if worker["status"] != "completed":
         return result, None
@@ -235,7 +235,7 @@ def temperature_windows(rows, start):
 
 def compare(base, candidate, base_words, candidate_words):
     runs = (base / "run", candidate / "run")
-    paces = tuple(read(run / "worker.json")["input_pacing"] for run in runs)
+    paces = tuple(read_json(run / "worker.json")["input_pacing"] for run in runs)
     proof = compare_stream(runs, pacing_modes=paces)
     if proof["native_tokens"] is not None:
         proof["native_token_events"] = [
@@ -322,7 +322,7 @@ def main():
             runs["one-core"][1],
         )
     preparation = {
-        path.stem: {k: v for k, v in read(path).items() if k != "coordinates"}
+        path.stem: {k: v for k, v in read_json(path).items() if k != "coordinates"}
         for path in sorted(args.raw.glob("prep*.json"))
     }
     write_json(

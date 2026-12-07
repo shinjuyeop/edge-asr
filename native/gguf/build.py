@@ -1,17 +1,16 @@
 """고정 llama.cpp CPU 빌드에 작은 Qwen C ABI를 연결한다. 기존 패키지는 변경하지 않는다."""
 
 import argparse
-import hashlib
 import json
 import platform
 import subprocess
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from edge_asr.artifacts import digest
+
 COMMIT = "7d7f0287530bc8981690f361d8c1627dbae1c99a"
-
-
-def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def build(
@@ -88,11 +87,11 @@ def build(
         "machine": platform.machine(),
         "command": command,
         "compiler": subprocess.check_output(["g++", "--version"], text=True),
-        "bridge_source_sha256": sha(cpp),
-        "prefix_cache_source_sha256": sha(cpp.with_name("prefix_cache.h")),
-        "audio_window_source_sha256": sha(cpp.with_name("audio_window_cache.h")),
-        "final_audio_prepare_source_sha256": sha(cpp.with_name("final_audio_prepare.h")),
-        "token_draft_source_sha256": sha(cpp.with_name("token_draft.h")),
+        "bridge_source_sha256": digest(cpp),
+        "prefix_cache_source_sha256": digest(cpp.with_name("prefix_cache.h")),
+        "audio_window_source_sha256": digest(cpp.with_name("audio_window_cache.h")),
+        "final_audio_prepare_source_sha256": digest(cpp.with_name("final_audio_prepare.h")),
+        "token_draft_source_sha256": digest(cpp.with_name("token_draft.h")),
         "features": [
             "token_callback_v1",
             "split_threads_v1",
@@ -102,9 +101,9 @@ def build(
             "token_draft_v1",
             "final_audio_prepare_v1",
         ],
-        "cmake_cache_sha256": sha(engine_build / "CMakeCache.txt"),
-        "engine_libraries": {p.name: sha(p) for p in (engine_build / "bin").glob("*.so")},
-        "library_sha256": sha(library) if result.returncode == 0 else None,
+        "cmake_cache_sha256": digest(engine_build / "CMakeCache.txt"),
+        "engine_libraries": {p.name: digest(p) for p in (engine_build / "bin").glob("*.so")},
+        "library_sha256": digest(library) if result.returncode == 0 else None,
         "exit_code": result.returncode,
         "stdout": result.stdout,
         "stderr": result.stderr,
@@ -127,13 +126,13 @@ def build(
         receipt["features"].append("mixed_audio_suffix_prefill_v1")
     if profile_operators:
         receipt["features"].append("operator_profile_v1")
-        receipt["operator_profile_source_sha256"] = sha(cpp.with_name("operator_profile.h"))
+        receipt["operator_profile_source_sha256"] = digest(cpp.with_name("operator_profile.h"))
     if capture_boundaries:
         receipt["features"].append("qwen_boundary_capture_v1")
-        receipt["boundary_source_sha256"] = sha(cpp.with_name("qwen_boundary_dump.h"))
+        receipt["boundary_source_sha256"] = digest(cpp.with_name("qwen_boundary_dump.h"))
     if trace_tokens:
         receipt["features"].append("token_trace_v1")
-        receipt["token_trace_source_sha256"] = sha(cpp.with_name("token_trace.h"))
+        receipt["token_trace_source_sha256"] = digest(cpp.with_name("token_trace.h"))
     (output / "build.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n")
     if result.returncode:
         raise RuntimeError(result.stderr)

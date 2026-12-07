@@ -229,8 +229,13 @@ export function createListener(browser=globalThis) {
     $('seek').disabled=busy||isLive()||!buffer;$('rewind').disabled=$('seek').disabled;
     for(const button of $('sourceRows').querySelectorAll('button')){button.disabled=$('seek').disabled;button.closest('tr').classList.toggle('listenable',!button.disabled);}
   }
+  function releaseBrowserCapture(){
+    const capture=browserCapture;
+    browserCapture=null;
+    return capture;
+  }
   function clearRun(){
-    browserCapture?.close();browserCapture=null;
+    releaseBrowserCapture()?.close();
     micClockOrigin=micLatency=micUpload=micRtt=micInFlight=null;micFrames=0;
     stopAudio();epoch++;run=null;events=[];historyKey=null;lastDomText=null;buffer=null;cursor=0;position=0;lastEventKey='';tableKey='';
     livePresentation=null;
@@ -285,7 +290,7 @@ export function createListener(browser=globalThis) {
     stopAudio();follow=false;epoch++;loadingAudio=false;selectionDirty=true;
     if(run?.can_stop){
       notice('이전 평가 종료 중입니다. 종료 확인 후 새 음원을 준비할 수 있습니다.');
-      browserCapture?.close();browserCapture=null;
+      releaseBrowserCapture()?.close();
       await api('/api/stop',{id:run.id,...ticket(run.id)});
     }
     clearRun();await refreshCatalog();
@@ -645,7 +650,7 @@ export function createListener(browser=globalThis) {
         }
       }
       events.push(...state.events);cursor=state.cursor;run=state;
-      if(run.terminal&&browserCapture){browserCapture.close();browserCapture=null;}
+      if(run.terminal)releaseBrowserCapture()?.close();
       if(isLive()&&follow&&state.events.length)renderCaption(nowPosition());
       const names={preparing:'모델 준비·워밍업 중',ready:'준비 완료',replaying:isMic()?'마이크 입력·추론 중':audioEnded?'음원 종료 · 추론 결과 대기':'1배속 입력·추론 중',draining:'입력 종료 · 남은 추론 처리 중',completed:'추론 완료 · 결과 보존',failed:'실패 기록 있음',interrupted:'중단됨'};
       $('runStatus').textContent=names[run.status]||run.status;$('runStatus').dataset.state=run.status;connection(true);
@@ -871,14 +876,13 @@ export function createListener(browser=globalThis) {
   for(const id of ['deviceSelect','micDuration'])$(id).onchange=action(resetSelection);
   $('finishMic').onclick=action(async()=>{
     if(remoteRun()){
-      const capture=browserCapture;browserCapture=null;
-      await capture?.stop();
+      await releaseBrowserCapture()?.stop();
     }else await api('/api/finish',{id:run.id});
     $('finishMic').disabled=true;notice('마이크 입력을 종료하고 남은 추론을 기다립니다. 결과와 녹음은 보존됩니다.');
   });
   $('stopRun').onclick=action(async()=>{
     stopAudio();follow=false;epoch++;loadingAudio=false;selectionDirty=true;notice('평가 종료 중입니다.');
-    browserCapture?.close();browserCapture=null;
+    releaseBrowserCapture()?.close();
     await api('/api/stop',{id:run.id,...ticket(run.id)});await refreshCatalog();await poll();notice('평가가 종료되었습니다. 기록은 보존되며 다시 준비할 수 있습니다.');
   });
   $('replayStyle').onchange=()=>{if(!buffer)return;if(isHybrid(run)||isHybrid(peer))$('replayStyle').value='continuous';const index=Math.max(0,currentSource);stopAudio();if(reviewing())selectReview(index);else{review=null;reviewDone=false;$('play').textContent='재생';$('seek').min=0;$('seek').max=playbackEnd();lastEventKey='';renderCaption(position);updateControls();notice('원래 발행 시간축으로 연속 재생합니다.');}};
@@ -903,7 +907,7 @@ export function createListener(browser=globalThis) {
   $('saveMicVtt').onclick=()=>saveMic('vtt',captionVtt(micFinals('live'),run.capture?.captured_frames));
   $('download').onclick=()=>{const blob=new Blob([JSON.stringify({run:run?.id,mode,userAgent:navigator.userAgent,audioOutputLatency:context?.outputLatency??null,scope:'브라우저 수집 프레임, DOM 텍스트 적용 및 재생 추정 시각. 물리 ADC·화면·음향 출력 미측정.',observations},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`listener-${run?.id||'session'}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
   window.addEventListener('resize',drawWave);
-  window.addEventListener('pagehide',()=>browserCapture?.close());
+  window.addEventListener('pagehide',()=>releaseBrowserCapture()?.close());
   async function start(){
   await refreshCatalog().catch(e=>{connection(false);notice(e.message,true);});
   setInterval(()=>{

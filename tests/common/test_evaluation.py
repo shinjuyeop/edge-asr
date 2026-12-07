@@ -7,13 +7,12 @@ import sys
 import tempfile
 import types
 import unittest
-import wave
 from pathlib import Path
 from unittest.mock import patch
 
 from edge_asr.adapters import create_adapter
 from edge_asr.config import load_evaluation_config
-from edge_asr.dataset import load_audio
+from edge_asr.dataset import load_audio, write_wav
 from edge_asr.evaluation import evaluate, rescore
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,9 +51,7 @@ class EvaluationTests(unittest.TestCase):
         self.config = self.root / "config.toml"
         self.config.write_text(source)
         for name in ("a", "b"):
-            with wave.open(str(self.root / f"{name}.wav"), "wb") as handle:
-                handle.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
-                handle.writeframes(b"\0\0" * 160)
+            write_wav(self.root / f"{name}.wav", bytes(320))
         self.manifest = self.root / "manifest.jsonl"
         self.manifest.write_text(
             "\n".join(
@@ -353,9 +350,7 @@ class OnlineRecognizer:
                 .read_text()
                 .replace("models/sherpa-onnx-streaming-zipformer-korean-2024-06-16", "models/fake")
             )
-            with wave.open(str(root / "a.wav"), "wb") as wav:
-                wav.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
-                wav.writeframes(b"\0\0" * 160)
+            write_wav(root / "a.wav", bytes(320))
             manifest = root / "list.jsonl"
             manifest.write_text(
                 json.dumps(

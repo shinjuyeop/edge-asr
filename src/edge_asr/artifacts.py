@@ -11,6 +11,17 @@ def digest(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def read_json(path: Path):
+    return json.loads(path.read_bytes())
+
+
+def read_json_if_present(path: Path, default=None):
+    try:
+        return read_json(path)
+    except FileNotFoundError:
+        return default
+
+
 def write_json(path: Path, value) -> None:
     """유한한 JSON을 같은 디렉터리에서 원자적으로 교체한다. 실패 시 기존 파일을 보존한다."""
     text = json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n"

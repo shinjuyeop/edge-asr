@@ -12,8 +12,9 @@ import threading
 import time
 import tomllib
 import uuid
+from contextlib import suppress
 
-from edge_asr.artifacts import digest, write_json, write_jsonl
+from edge_asr.artifacts import digest, read_json_if_present, write_json, write_jsonl
 from edge_asr.browser_microphone import ABORT, FINISH, PCM, relay, unpack_upload
 from edge_asr.captions.sidecar import CaptionSidecar
 from edge_asr.dataset import load_manifest, prepare_track, write_wav
@@ -23,8 +24,12 @@ from edge_asr.viewer.analysis import compact_event, microphone_sources, source_m
 HYBRID_REPLAY = "hybrid_paced_replay"
 
 
-def read(path, default=None):
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
+def published_rows(path, offset):
+    """Resume at the last complete row of an append-only event log."""
+    with suppress(FileNotFoundError), path.open("rb") as stream:
+        stream.seek(offset)
+        while (line := stream.readline()).endswith(b"\n"):
+            yield stream.tell(), json.loads(line)
 
 
 class Run:
@@ -47,7 +52,7 @@ class Run:
             stat = worker.stat() if worker.exists() else None
             stamp = (stat.st_ino, stat.st_mtime_ns, stat.st_size) if stat else None
             if stamp is not None and stamp != self.stamp:
-                self.worker = read(worker)
+                self.worker = read_json_if_present(worker)
                 # The viewer uses the timed event log. Old receipts duplicate every partial here.
                 self.worker.pop("results", None)
                 if self.worker.get("input_pacing") == "unpaced":
@@ -59,35 +64,21 @@ class Run:
                 }:
                     raise ValueError("연속 입력 worker.json이 필요합니다.")
                 self.stamp = stamp
-            log = self.path / "jobs.jsonl"
-            if log.exists():
-                with log.open("rb") as stream:
-                    stream.seek(self.offset)
-                    while line := stream.readline():
-                        if not line.endswith(b"\n"):
-                            break
-                        row = json.loads(line)
-                        if row["type"] in ("token", "result", "segment_end"):
-                            event = compact_event(row)
-                            self.events.append(event)
-                            self.end_s = max(self.end_s, event.get("published_s", 0))
-                            if event["type"] == "result":
-                                self.failed_calls += event.get("status") == "failed"
-                                self.cancelled_calls += event.get("status") == "cancelled"
-                        self.offset = stream.tell()
-            captions = self.path / "captions.jsonl"
-            if captions.exists():
-                with captions.open("rb") as stream:
-                    stream.seek(self.caption_offset)
-                    while line := stream.readline():
-                        if not line.endswith(b"\n"):
-                            break
-                        row = json.loads(line)
-                        if row["type"] == "caption_display":
-                            event = self.caption_sidecar.decode(row)
-                            self.events.append(event)
-                            self.end_s = max(self.end_s, event["published_s"])
-                        self.caption_offset = stream.tell()
+            for offset, row in published_rows(self.path / "jobs.jsonl", self.offset):
+                if row["type"] in ("token", "result", "segment_end"):
+                    event = compact_event(row)
+                    self.events.append(event)
+                    self.end_s = max(self.end_s, event.get("published_s", 0))
+                    if event["type"] == "result":
+                        self.failed_calls += event.get("status") == "failed"
+                        self.cancelled_calls += event.get("status") == "cancelled"
+                self.offset = offset
+            for offset, row in published_rows(self.path / "captions.jsonl", self.caption_offset):
+                if row["type"] == "caption_display":
+                    event = self.caption_sidecar.decode(row)
+                    self.events.append(event)
+                    self.end_s = max(self.end_s, event["published_s"])
+                self.caption_offset = offset
             key = (self.stamp, len(self.events))
             mic = self.worker.get("input", {}).get("kind") == "microphone"
             if (
@@ -109,10 +100,10 @@ class Run:
         with self.lock:
             self.refresh()
             w = self.worker
-            guard = read(self.path / "execution.json", {})
+            guard = read_json_if_present(self.path / "execution.json", {})
             complete = bool(w.get("telemetry", {}).get("complete"))
             terminal = w.get("status") in ("completed", "failed") or bool(
-                guard.get("finished_at_utc") or read(self.path / "viewer-stop.json")
+                guard.get("finished_at_utc") or read_json_if_present(self.path / "viewer-stop.json")
             )
             status = w.get("status", "preparing")
             if terminal and status not in ("completed", "failed"):
@@ -152,8 +143,8 @@ class Run:
                 else None,
                 "failed_calls": self.failed_calls,
                 "cancelled_calls": self.cancelled_calls,
-                "clock": read(self.path / "clock.json"),
-                "scheduled": read(self.path / "viewer-start.json"),
+                "clock": read_json_if_present(self.path / "clock.json"),
+                "scheduled": read_json_if_present(self.path / "viewer-start.json"),
                 "error": w.get("error"),
                 "stability": w.get("caption_stability"),
                 "guard": guard.get("status"),
@@ -249,7 +240,7 @@ class Library:
         self.studio_cache, self.studio_stamp = None, None
         self.hailo_last = None
         if history := studio.get("hailo_evidence"):
-            saved = read(self.root / history, {})
+            saved = read_json_if_present(self.root / history, {})
             self.hailo_last = saved.get("listener", {}).get("listener-hailo-live")
         self.warmup_manifest = settings.get("warmup_manifest")
         profiles = [*profiles, *(self.root / p for p in settings.get("profiles", []))]
@@ -296,7 +287,7 @@ class Library:
             if self.allow_microphone:
                 receipts.extend(inputs.glob("microphone-*/launch.json"))
             for receipt in sorted(receipts):
-                saved = read(receipt, {})
+                saved = read_json_if_present(receipt, {})
                 if saved.get("collection") != self.collection_id:
                     continue
                 output = self.root / "results/optimization/opt3" / receipt.parent.name
@@ -356,7 +347,7 @@ class Library:
             row = indexed.get(run_id)
             if row is None:
                 if run_id not in self.recording_receipts:
-                    worker = read(path / "worker.json", {})
+                    worker = read_json_if_present(path / "worker.json", {})
                     audio, sources = worker.get("audio") or {}, worker.get("sources") or []
                     self.recording_receipts[run_id] = {
                         "status": worker.get("status")
@@ -471,7 +462,7 @@ class Library:
                 return {"schema_version": 1, "items": [], "details": {}}
             stamp = self.studio_path.stat().st_mtime_ns
             if stamp != self.studio_stamp:
-                self.studio_cache = read(self.studio_path)
+                self.studio_cache = read_json_if_present(self.studio_path)
                 self.studio_stamp = stamp
             return self.studio_cache
 
@@ -552,7 +543,7 @@ class Library:
                     directory / "verified.json",
                     {"source_pcm_sha256": audio.sha256, "wav_sha256": digest(target)},
                 )
-            elif read(directory / "verified.json")["wav_sha256"] != digest(target):
+            elif read_json_if_present(directory / "verified.json")["wav_sha256"] != digest(target):
                 raise ValueError("기존 청취 WAV 해시가 다릅니다.")
             run.audio_path = target
             return target
@@ -878,7 +869,7 @@ class Library:
             if self.browser_input:
                 self.browser_access(run_id, token)
             if path.exists():
-                return read(path)
+                return read_json_if_present(path)
             if run.worker.get("status") != "ready":
                 raise ValueError("워밍업·입력 준비가 완료되어야 시작할 수 있습니다.")
             value = {"start_monotonic_s": time.perf_counter() + (0 if self.browser_input else 3)}

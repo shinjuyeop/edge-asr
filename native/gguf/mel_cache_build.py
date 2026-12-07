@@ -1,16 +1,15 @@
 """고정 mtmd에 선택 log-Mel 캐시 preload만 별도 빌드한다. 원래 엔진은 보존한다."""
 
 import argparse
-import hashlib
 import json
 import subprocess
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from edge_asr.artifacts import digest
+
 COMMIT = "7d7f0287530bc8981690f361d8c1627dbae1c99a"
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def build(source, mtmd, output):

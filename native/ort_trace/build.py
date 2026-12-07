@@ -1,15 +1,14 @@
 """공식 ORT 1.28.2 헤더를 검사하고 별도 경로에 계측 공유 라이브러리를 빌드한다."""
 
 import argparse
-import hashlib
 import json
 import platform
 import subprocess
+import sys
 from pathlib import Path
 
-
-def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from edge_asr.artifacts import digest
 
 
 def build(headers, output):
@@ -21,7 +20,7 @@ def build(headers, output):
     for name, want in expected.items():
         if not (headers / name).is_file():
             raise FileNotFoundError(headers / name)
-        if sha(headers / name) != want:
+        if digest(headers / name) != want:
             raise ValueError(f"확인한 ORT v1.28.2 헤더와 SHA-256이 다릅니다: {name}")
     if "#define ORT_API_VERSION 28" not in (headers / "onnxruntime_c_api.h").read_text():
         raise ValueError("ORT API 28 헤더가 필요합니다.")
@@ -52,9 +51,9 @@ def build(headers, output):
         "command": command,
         "exit_code": result.returncode,
         "compiler": subprocess.check_output(["g++", "--version"], text=True),
-        "headers": {name: sha(headers / name) for name in expected},
-        "sources": {name: sha(source / name) for name in ("ort_trace.cc", "ort_trace.map")},
-        "library_sha256": sha(library) if result.returncode == 0 else None,
+        "headers": {name: digest(headers / name) for name in expected},
+        "sources": {name: digest(source / name) for name in ("ort_trace.cc", "ort_trace.map")},
+        "library_sha256": digest(library) if result.returncode == 0 else None,
         "stdout": result.stdout,
         "stderr": result.stderr,
     }

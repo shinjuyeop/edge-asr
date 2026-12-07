@@ -5,8 +5,9 @@ import json
 import re
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl
+from edge_asr.artifacts import digest, read_json, read_jsonl
 from edge_asr.metrics import distribution
+from edge_asr.tools.reports import stream_parity
 from edge_asr.viewer.boundary_errors import (
     boundary_errors,
     cut_words,
@@ -16,13 +17,8 @@ from edge_asr.viewer.boundary_errors import (
 )
 from edge_asr.viewer.continuity import continuity
 from edge_asr.viewer.onsets import annotated_words
-from edge_asr.tools.reports import stream_parity
 from experiments.zipformer_b5_1.summarize import summarize
 from experiments.zipformer_b5_2 import compare as b5
-
-
-def read(path):
-    return json.loads(path.read_text())
 
 
 def latency(values):
@@ -47,8 +43,8 @@ def thermal(path, start, duration):
 
 
 def profile(path):
-    data = read(path / "profile.json")
-    guard = read(path / "execution.json")
+    data = read_json(path / "profile.json")
+    guard = read_json(path / "execution.json")
     if data["status"] != "completed" or guard["status"] != "completed":
         raise ValueError(f"완료 프로파일이 필요합니다. {path}")
     steps = read_jsonl(path / "steps.jsonl")
@@ -216,7 +212,7 @@ def main():
     parser.add_argument("plan", type=Path)
     parser.add_argument("--low-volume", type=Path, required=True)
     args = parser.parse_args()
-    plan = read(args.plan)
+    plan = read_json(args.plan)
     gains = {r["id"]: r["gain_db"] for r in read_jsonl(args.low_volume)}
     workers, evidence, tests = {}, {}, {}
     for name, pair in plan["pairs"].items():
@@ -225,7 +221,7 @@ def main():
             if path in workers:
                 continue
             annotation = plan["annotations"].get(path.name.split("-b0-")[0])
-            workers[path] = read(path / "worker.json")
+            workers[path] = read_json(path / "worker.json")
             evidence[path] = replay(
                 path, workers[path], gains, Path(annotation) if annotation else None
             )
@@ -239,7 +235,7 @@ def main():
     profiles = {
         p.parent.name: profile(p.parent)
         for p in sorted(args.raw.glob("profile-*/profile.json"))
-        if read(p)["status"] == "completed"
+        if read_json(p)["status"] == "completed"
     }
     doc = {
         "schema_version": 1,
