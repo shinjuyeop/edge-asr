@@ -48,24 +48,21 @@ WAV 준비 RSS는 RP5에서 별도로 잰 값입니다. B14와 B19는 native 기
 ## 시스템 구조
 
 ```mermaid
-flowchart LR
-  W["WAV 1배속 공급"] --> S["RP5 ASR 스트림 · 80ms PCM"]
-  U["RP5 USB 마이크 · ALSA"] --> Q["RP5 유한 캡처 큐"]
-  B["브라우저 getUserMedia"] --> A["AudioWorklet · 16kHz 모노 PCM16"]
-  A --> H["80ms HTTP 바이너리 · SSH 터널"]
-  H --> Q
-  Q --> S
-  S --> E["Zipformer 174M INT8 · 320ms Encoder + cache"]
-  E --> G["Predictor · Joiner · Greedy 0.25"]
-  G -->|"부분 전사"| R["원전사 즉시 발행"]
-  G --> F["1.2초 endpoint · EOF 확정"]
-  F --> R
-  R --> K["비동기 Kiwi 후처리"]
-  R --> T["Benchmark Studio · 8765"]
-  K --> T
-  Q --> V["녹음 WAV"]
-  T --> VTT["원전사·Kiwi TXT / VTT"]
+flowchart TD
+  I["음성 입력<br/>WAV · USB · 브라우저"] --> P["RP5 ASR 스트림<br/>16kHz 모노 PCM · 80ms"]
+  P --> Z["Zipformer 174M INT8<br/>320ms Encoder · cache<br/>Predictor · Joiner<br/>Greedy 0.25"]
+  Z --> R["원전사 즉시 발행<br/>1.2초 endpoint · EOF 확정"]
+  R --> S["Benchmark Studio · 8765"]
+  R --> K["비동기 Kiwi"]
+  K --> S
+  S --> X["마이크 녹음 WAV<br/>원전사·Kiwi TXT / VTT"]
 ```
+
+- **WAV**는 RP5에서 1배속으로 공급합니다.
+- **USB 마이크**는 RP5의 ALSA에서 수집합니다.
+- **브라우저 마이크**는 `getUserMedia`로 수집한 음성을 AudioWorklet에서 16kHz 모노 PCM16으로 변환합니다. 80ms HTTP 바이너리 블록을 SSH 터널로 RP5에 보냅니다.
+
+RP5는 두 마이크의 PCM을 유한 캡처 큐를 거쳐 추론에 공급하고 녹음을 저장합니다.
 
 [입력별 큐·세션·기록 구조](docs/reference/architecture.md) · [지표 정의](docs/reference/benchmark_design.md)
 

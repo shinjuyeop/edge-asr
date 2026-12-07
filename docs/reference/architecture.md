@@ -2,7 +2,7 @@
 
 ## Edge ASR V1.3 입력과 출력
 
-[README의 구성도](../../README.md#시스템-구조)는 브라우저와 RP5 사이의 연결을 보여 줍니다. 추론은 RP5의 16kHz 모노 float32 PCM 프레임을 받습니다. PCM16을 float32로 읽기 위한 원본 값의 해석은 `dataset.py`에서 공유합니다.
+[README의 구성도](../../README.md#시스템-구조)는 음성 입력부터 자막과 녹음까지의 흐름을 보여 줍니다. 추론은 RP5의 16kHz 모노 float32 PCM 프레임을 받습니다. PCM16을 float32로 읽기 위한 원본 값의 해석은 `dataset.py`에서 공유합니다.
 
 | 입력 | PCM과 시계 | RP5 공급 및 저장 |
 | --- | --- | --- |
