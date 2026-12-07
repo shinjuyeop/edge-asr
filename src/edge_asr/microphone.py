@@ -14,7 +14,7 @@ from contextlib import closing
 
 from edge_asr.artifacts import write_event
 from edge_asr.browser_microphone import WINDOW
-from edge_asr.dataset import load_audio
+from edge_asr.dataset import load_audio, pcm16_samples
 
 
 def devices():
@@ -123,7 +123,7 @@ def record(
     command는 실제 ALSA 대신 제한된 입력 프로세스를 쓰는 Host 검사 전용 주입점이다.
     """
     if not math.isfinite(seconds) or not 0 < seconds <= 600:
-        raise ValueError("마이크 입력 제한은0초 초과600초 이하입니다.")
+        raise ValueError("마이크 입력 제한은 0초 초과 600초 이하입니다.")
     if type(chunk_ms) is not int or chunk_ms not in (80, 100):
         raise ValueError("마이크 청크는 80ms 또는 100ms를 사용합니다.")
     period_bytes = 32 * chunk_ms
@@ -173,53 +173,11 @@ def record(
         on_start(origin)
 
     def produce():
+        nonlocal origin
         try:
             with target.open("xb") as raw:
                 with wave.open(raw, "wb") as wav, (directory / "producer.jsonl").open("x") as log:
                     wav.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
-
-                    def publish(data, timing):
-                        nonlocal origin
-                        pcm = array("h")
-                        pcm.frombytes(data)
-                        if os.sys.byteorder != "little":
-                            pcm.byteswap()
-                        begin = stats["captured_frames"]
-                        if browser and begin == 0:
-                            offset = browser_timing()["clock_offset_s"]
-                            first_end = min(
-                                timing["capture_end_browser_s"] + offset,
-                                timing["http_received_rp5_s"],
-                            )
-                            origin = round((first_end - len(pcm) / 16000) * 1e9)
-                            telemetry["t0_monotonic_ns"] = origin
-                            if on_start:
-                                on_start(origin)
-                        stats["captured_frames"] += len(pcm)
-                        stats["captured_chunks"] += 1
-                        peak = max((abs(x) for x in pcm), default=0) / 32768
-                        rms = math.sqrt(sum(x * x for x in pcm) / len(pcm)) / 32768
-                        stats.update(peak=peak, rms_dbfs=20 * math.log10(rms) if rms else None)
-                        stats["clipped_samples"] += sum(abs(x) >= 32767 for x in pcm)
-                        wav.writeframes(data)
-                        row = {
-                            "start": begin,
-                            "end": stats["captured_frames"],
-                            "at_s": (time.perf_counter_ns() - origin) / 1e9,
-                            "type": "enqueue",
-                            **timing,
-                        }
-                        try:
-                            messages.put_nowait((begin, array("f", (x / 32768 for x in pcm))))
-                            telemetry["capture_queue_peak_chunks"] = max(
-                                telemetry.get("capture_queue_peak_chunks", 0), messages.qsize()
-                            )
-                        except queue.Full:
-                            row["type"] = "drop"
-                            stats["dropped_chunks"] += 1
-                            raise RuntimeError("capture_gap: 마이크 입력 큐가 넘쳤습니다.")
-                        finally:
-                            write_event(log, row)
 
                     if browser:
                         source = browser.chunks(limit, stop, stats, telemetry, stop_signal)
@@ -238,7 +196,43 @@ def record(
                         )
                     with closing(source):
                         for data, timing in source:
-                            publish(data, timing)
+                            pcm = pcm16_samples(data)
+                            begin = stats["captured_frames"]
+                            if browser and begin == 0:
+                                offset = browser_timing()["clock_offset_s"]
+                                first_end = min(
+                                    timing["capture_end_browser_s"] + offset,
+                                    timing["http_received_rp5_s"],
+                                )
+                                origin = round((first_end - len(pcm) / 16000) * 1e9)
+                                telemetry["t0_monotonic_ns"] = origin
+                                if on_start:
+                                    on_start(origin)
+                            stats["captured_frames"] += len(pcm)
+                            stats["captured_chunks"] += 1
+                            peak = max((abs(x) for x in pcm), default=0) / 32768
+                            rms = math.sqrt(sum(x * x for x in pcm) / len(pcm)) / 32768
+                            stats.update(peak=peak, rms_dbfs=20 * math.log10(rms) if rms else None)
+                            stats["clipped_samples"] += sum(abs(x) >= 32767 for x in pcm)
+                            wav.writeframes(data)
+                            row = {
+                                "start": begin,
+                                "end": stats["captured_frames"],
+                                "at_s": (time.perf_counter_ns() - origin) / 1e9,
+                                "type": "enqueue",
+                                **timing,
+                            }
+                            try:
+                                messages.put_nowait((begin, array("f", (x / 32768 for x in pcm))))
+                                telemetry["capture_queue_peak_chunks"] = max(
+                                    telemetry.get("capture_queue_peak_chunks", 0), messages.qsize()
+                                )
+                            except queue.Full:
+                                row["type"] = "drop"
+                                stats["dropped_chunks"] += 1
+                                raise RuntimeError("capture_gap: 마이크 입력 큐가 넘쳤습니다.")
+                            finally:
+                                write_event(log, row)
         except Exception as error:
             stats["error"] = str(error)
 

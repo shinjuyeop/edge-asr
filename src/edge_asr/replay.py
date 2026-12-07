@@ -130,6 +130,40 @@ def collect_completed_metrics(info, session, events, sources, hypothesis, *, tok
     )
 
 
+def prepare_warmup(root, manifest, warmup_manifest, settings):
+    """Prepare the bounded audio prefix and its replay receipt."""
+    samples, warmup_manifest_sha256 = load_manifest(warmup_manifest or manifest, root)
+    if warmup_manifest is not None and digest(samples[0].audio_path) != samples[0].audio_sha256:
+        raise ValueError("별도 워밍업 원음의 SHA-256이 다릅니다.")
+    warmup = load_audio(samples[0].audio_path, 16000)
+    source_frames = len(warmup.samples)
+    maximum = settings.get("max_segment_s", 5)
+    if not math.isfinite(maximum) or maximum <= 0:
+        raise ValueError("워밍업의 ASR 최대 구간은 유한한 양수여야 합니다.")
+    warmup_maximum = settings.get("warmup_max_s", maximum)
+    if not math.isfinite(warmup_maximum) or not 0.1 <= warmup_maximum <= maximum:
+        raise ValueError("워밍업 상한은 0.1초 이상, ASR 구간 상한 이하여야 합니다.")
+    end = min(source_frames, round(warmup_maximum * 16000))
+    if end < source_frames:
+        pcm = warmup.samples[:end]
+        warmup = Audio(pcm, 16000, float_digest(pcm))
+    metadata = {
+        "policy": "leading_warmup_limit_v1"
+        if warmup_maximum != maximum
+        else "leading_max_segment_v1",
+        "source_id": samples[0].id,
+        "source_audio_sha256": samples[0].audio_sha256,
+        "source_frames": source_frames,
+        "start_frame": 0,
+        "end_frame": end,
+        "payload_float32_sha256": float_digest(warmup.samples),
+        "scope": "첫 원음의 ASR 최대 구간 이내 PCM만 워밍업. 평가 입력은 전체 원음 유지.",
+    }
+    if warmup_manifest is not None:
+        metadata["manifest_sha256"] = warmup_manifest_sha256
+    return warmup, metadata
+
+
 def run(
     root,
     config_path,
@@ -275,35 +309,7 @@ def run(
                 root, manifest, gap_s=settings.get("gap_s", 1)
             )
             info.update(sources=sources, input_manifest_sha256=manifest_sha, audio=audio.metadata())
-        samples, warmup_manifest_sha256 = load_manifest(warmup_manifest or manifest, root)
-        if warmup_manifest is not None and digest(samples[0].audio_path) != samples[0].audio_sha256:
-            raise ValueError("별도 워밍업 원음의 SHA-256이 다릅니다.")
-        warmup = load_audio(samples[0].audio_path, 16000)
-        source_frames = len(warmup.samples)
-        maximum = settings.get("max_segment_s", 5)
-        if not math.isfinite(maximum) or maximum <= 0:
-            raise ValueError("워밍업의 ASR 최대 구간은 유한한 양수여야 합니다.")
-        warmup_maximum = settings.get("warmup_max_s", maximum)
-        if not math.isfinite(warmup_maximum) or not 0.1 <= warmup_maximum <= maximum:
-            raise ValueError("워밍업 상한은 0.1초 이상, ASR 구간 상한 이하여야 합니다.")
-        end = min(source_frames, round(warmup_maximum * 16000))
-        if end < source_frames:
-            pcm = warmup.samples[:end]
-            warmup = Audio(pcm, 16000, float_digest(pcm))
-        info["warmup_input"] = {
-            "policy": "leading_warmup_limit_v1"
-            if warmup_maximum != maximum
-            else "leading_max_segment_v1",
-            "source_id": samples[0].id,
-            "source_audio_sha256": samples[0].audio_sha256,
-            "source_frames": source_frames,
-            "start_frame": 0,
-            "end_frame": end,
-            "payload_float32_sha256": float_digest(warmup.samples),
-            "scope": "첫 원음의 ASR 최대 구간 이내 PCM만 워밍업. 평가 입력은 전체 원음 유지.",
-        }
-        if warmup_manifest is not None:
-            info["warmup_input"]["manifest_sha256"] = warmup_manifest_sha256
+        warmup, info["warmup_input"] = prepare_warmup(root, manifest, warmup_manifest, settings)
         vad = None
         if not native:
             vad = (

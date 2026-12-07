@@ -109,11 +109,7 @@ def _append_audio(path: Path, sample_rate_hz: int, samples: array) -> str:
             pcm = wav.readframes(count)
             if len(pcm) != count * 2:
                 raise ValueError("WAV가 비어 있거나 프레임 데이터가 잘렸습니다.")
-            integers = array("h")
-            integers.frombytes(pcm)
-            if sys.byteorder != "little":
-                integers.byteswap()
-            samples.extend(value / 32768.0 for value in integers)
+            samples.extend(value / 32768.0 for value in pcm16_samples(pcm))
             frames -= count
     return hashlib.sha256(blob).hexdigest()
 
@@ -123,6 +119,15 @@ def load_audio(path: Path, sample_rate_hz: int) -> Audio:
     samples = array("f")
     wav_sha = _append_audio(path, sample_rate_hz, samples)
     return Audio(samples, sample_rate_hz, wav_sha)
+
+
+def pcm16_samples(data: bytes) -> array:
+    """Decode little-endian PCM16 for WAV and live capture."""
+    samples = array("h")
+    samples.frombytes(data)
+    if sys.byteorder != "little":
+        samples.byteswap()
+    return samples
 
 
 def pcm_bytes(pcm):
