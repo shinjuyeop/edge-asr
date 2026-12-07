@@ -166,7 +166,9 @@ flowchart TD
 
 저장 재생은 이미 발행한 이벤트와 WAV를 읽습니다. 파일 라이브와 마이크는 선택한 프로필로 새 워커를 시작합니다. 프로필의 `[hailo]`가 지정한 라이브러리와 CNN HEF의 SHA-256을 확인하고, 실제 모델 워밍업에서 받은 Hailo 호출의 프레임 수를 `worker.json`의 `audio_accelerator`에 남깁니다. `tools subtitle-metrics`는 같은 PCM의 토큰 증가와 더 최신 PCM에서 처음 나온 새 글자를 구분합니다. 서울말뭉치의 주석 해시와 정답이 일치하면 첫 단어 시작도 별도로 연결합니다. 브라우저가 내려받는 관측 JSON에는 클라이언트 수신과 DOM 변경 시각을 기록합니다.
 
-마이크도 같은 `replay.run`·`CaptionSession`·모델 어댑터·채점을 사용합니다. `microphone.py`가 별도 arecord 프로세스와 수집 스레드·유한 큐로 PCM을 공급하며, 길이 미정 세션은 실제 도착 프레임에서 정상 종료합니다. `worker.input.kind = microphone`으로 파일 입력과 구분합니다. 웹의 입력 종료 파일은 수집만 멈추고 Native 최종 배출을 기다립니다. 녹음 재생은 등록 manifest 대신 저장된 WAV 해시/프레임을 확인하고, 지연은 완료 VAD/ASR 구간으로 집계합니다.
+마이크는 파일과 같은 `replay.run`·`CaptionSession`·모델 어댑터·채점을 사용합니다. `microphone.py`는 별도 ALSA `arecord` 프로세스와 수집 스레드로 16kHz 모노 PCM16을 공급합니다. V1.3은 80ms period와 12개 bounded 큐, 기존 Qwen은 100ms period와 10개 슬롯을 사용합니다. V1.3의 native Encoder는 320ms이며 Decode 이후 같은 비동기 Kiwi 부분 자막 경로를 사용합니다. [입력 구현](../../src/edge_asr/microphone.py)
+
+마이크에는 WAV 1배속 pacing을 적용하지 않습니다. 실제 PCM 진행량, 수집 시각과 불완전 마지막 청크를 `stream/producer.jsonl`에 기록합니다. 사용자가 입력을 마치면 수집을 멈추고 native 배출과 최종 띄어쓰기를 기다립니다. 다시 듣기는 `recording.wav` 해시와 프레임을 확인하고 실제 발행 이벤트를 복원합니다. 자유 발화의 CER는 미측정으로 표시합니다. [녹음·재생](../guides/listener.md#rp5-usb-마이크)
 
 선택 `protect_short_followup`은 같은 `CaptionSession`에서 현재 구간의 성공한 첫 부분 결과가4자 미만일 때만 두 번째 요청의 비용 예산 검사를 예외로 둡니다. token 중간 결과·실패·다른 구간에는 적용하지 않고 유휴/최소 새 음성/최대 횟수/끝 여유는 유지합니다. 메타데이터는 `short-first-budget-v1`, 실제 예외 요청은 `short_followup_budget_override`로 남깁니다. 기본 정책과 최종 음성 분할·native 어댑터는 유지합니다.
 

@@ -1,6 +1,6 @@
 # RP5 소스 동기화와 실행
 
-공통 저장소는 [shinjuyeop/edge-asr](https://github.com/shinjuyeop/edge-asr)입니다. 현재는 **Git 소스 동기화 + 장비별 가상환경 + 별도 모델/native 자산**으로 실행합니다. Docker·서비스 자동 등록·마이크 입력 배포는 구현하지 않았습니다. [환경 기록](../reference/environment.md), [개발 절차](../../CONTRIBUTING.md)를 함께 확인합니다.
+공통 저장소는 [shinjuyeop/edge-asr](https://github.com/shinjuyeop/edge-asr)입니다. **Git 소스 동기화 + 장비별 가상환경 + 별도 모델/native 자산**으로 실행합니다. RP5에 직접 연결한 USB 마이크는 main의 Studio에서 선택합니다. [환경 기록](../reference/environment.md) · [개발 절차](../../CONTRIBUTING.md) · [USB 마이크 사용](listener.md#rp5-usb-마이크)
 
 | 장비 | 작업 경로 | 역할 |
 | --- | --- | --- |

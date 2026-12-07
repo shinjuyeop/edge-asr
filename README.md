@@ -6,7 +6,9 @@ Raspberry Pi 5(RP5)에서 한국어 음성을 받아 부분 자막을 갱신하�
 
 **Edge ASR V1.3은 CPU Efficient Greedy 0.25 · 2스레드 · ORT 스핀 대기 비활성화 · 1.5GHz 상한**입니다. 원전사는 즉시 발행하고 Kiwi가 말하는 동안 최근 자막의 띄어쓰기를 0.28초 정책으로 다듬습니다. RP5에서 V1.2와 같은 원음 5개의 CER는 4.15%였고 native 토큰·타임스탬프와 자막 확정이 일치했습니다. 30분 28초 WAV 준비의 최대 RSS는 354.9→185.3MiB였으며 3시간 52초 연속 입력을 완료했습니다. [설치](docs/guides/setup.md) · [배포 명령](docs/guides/zipformer.md#b8-운영-실행) · [B19 최종 실측](results/summaries/zipformer-b19-20261207.md)
 
-**[Benchmark Studio](http://127.0.0.1:8765)**에서 Edge ASR V1.3의 실제 추론과 Qwen·Zipformer·Hailo·Hybrid의 저장 실측을 확인합니다. **띄어쓰기 비교 5개**와 **30분 지속·재개**에서 같은 PCM의 V1.1·V1.2·V1.3 자막을 실제 발행 시각에 맞춰 들을 수 있습니다. [실행·색인·청취 방법](docs/guides/listener.md)
+**[Benchmark Studio](http://127.0.0.1:8765)**에서 대표 음성·자연발화·독립 평가·장시간 안정성 등 24개 데이터셋의 Edge ASR V1.3 실제 1배속 기록을 들을 수 있습니다. 같은 PCM이 확인된 기록에서는 이전 버전을 함께 재생하고, 원전사와 당시 발행한 Kiwi 자막을 전환할 수 있습니다. [Studio 시작과 청취](docs/guides/listener.md) · [B20 데이터셋 평가](results/summaries/zipformer-b20-20261207.md)
+
+RP5에 USB 마이크를 연결하면 Studio의 **마이크** 탭에서 장치를 선택하고 **준비 → 마이크 시작 → 입력 마침**으로 녹음합니다. 말하는 동안 Kiwi 자막을 보고, 후에 녹음과 자막을 열거나 WAV·TXT·VTT를 저장할 수 있습니다. RP5 디지털 PCM으로 이 흐름을 검증했으며 물리 USB 마이크 시험은 남아 있습니다. [마이크 사용법](docs/guides/listener.md#rp5-usb-마이크)
 
 Zipformer 후보 검증은 저장 이벤트, 고속 스트리밍, 실제 1배속 중 목적에 맞는 실행을 선택합니다. [E0 평가 절차](docs/guides/zipformer-e0.md)
 

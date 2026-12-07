@@ -91,6 +91,7 @@ def trial_summary(trial, *, annotation):
     return {
         **{k: v for k, v in summary.items() if "five_minute" not in k},
         "sources": len(w["sources"]),
+        "track_first_caption_s": w["first_caption_from_track_start_s"],
         "unscored_sources": sum(not source["reference"].strip() for source in w["sources"]),
         "gap_s": w["settings"]["gap_s"],
         "warmup_pcm_sha256": w["warmup_input"]["payload_float32_sha256"],
