@@ -14,7 +14,7 @@
 | 연속 입력 평가 설계 | [Qwen 단독1배속·부분 자막·양자화 계획](research/qwen_realtime.md) |
 | Zipformer 후보 검증 | [E0 데이터셋·평가 절차](guides/zipformer-e0.md), [CPU·Hailo 로드맵](research/zipformer-hailo.md) |
 | 평가 기반 | [고정100개 입력](research/fixed100.md), [약1분 긴 발화](research/longform.md), [데이터](guides/datasets.md), [공통 평가](guides/evaluation.md), [manifest](../benchmarks/manifest.md) |
-| 코드·경로 | [아키텍처](reference/architecture.md), [이번 구조 이행](reference/structure_migration.md), [도구](reference/tooling.md), [테스트](../tests/README.md) |
+| 코드·경로 | [아키텍처](reference/architecture.md), [최종 정리·회귀 검증](../results/summaries/repository-cleanup-20261208.md), [이전 구조 이행](reference/structure_migration.md), [도구](reference/tooling.md), [테스트](../tests/README.md) |
 | 계측 정의 | [측정 계약](reference/benchmark_design.md) |
 | 실험별 상세 근거 | [optimization 기록](../results/summaries/optimization/README.md) |
 | 이전 연구·실측 | [모델 비교 보관 문서](archive/model-comparison/README.md), [기존 결과](../results/summaries/README.md) |
