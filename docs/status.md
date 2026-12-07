@@ -6,6 +6,8 @@ RP5 V1.3 1배속 신규 실측 20개 자료, 원음 항목 354개에서 Kiwi 부
 
 Studio에서 RP5 USB 마이크의 V1.3 실시간 자막, 로컬 녹음, 다시 듣기와 WAV·TXT·VTT 내보내기를 지원한다. Host Chrome과 실제 RP5의 디지털 PCM 경로로 검증했다. 보드에 캡처 장치가 없어 물리 USB 입력 시험은 OPEN이다. [마이크 사용 방법](guides/listener.md#rp5-usb-마이크)
 
+브라우저 마이크는 기존 8765 SSH 터널에서 80ms PCM을 보낸다. Host Chrome의 가상 장치와 실제 RP5에서 권한 거부, 순서 복구, 연결 차단, Kiwi 자막과 저장 녹음 재생을 검증했다. 집 PC의 물리 마이크와 네트워크 지연은 OPEN이다. [집 PC 입력 방법](guides/listener.md#집-pc-브라우저-마이크) · [브라우저 검증](../results/summaries/zipformer-b20-browser-mic-20261207.md)
+
 ## B19 최종 검증
 
 RP5에서 V1.2와 같은 대표 WAV 5개와 30분 28초 입력을 대조했다. 5개 CER는 4.15%, 30분 CER는 0.97%로 같았고 전사와 확정 범위를 보존했다. 30분 WAV 준비 최대 RSS는 354.9→185.3MiB, 입력 중 최대 워커 PSS는 898.2→897.1MiB였다. 후보는 1시간 6초와 3시간 52초의 반복 입력을 완료했고 드롭·실패·확정 유실은 0건이었다. [B19 최종 실측](../results/summaries/zipformer-b19-20261207.md)

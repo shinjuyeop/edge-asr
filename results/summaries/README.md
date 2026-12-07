@@ -1,6 +1,6 @@
 # 실측·검증 기록
 
-[B20 전체 데이터셋·Studio·마이크](zipformer-b20-20261207.md) · [B19 최종 RP5 검증](zipformer-b19-20261207.md) · [B15 문맥·저음량](zipformer-b15-20261204.md) · [B16 장시간·메모리](zipformer-b16-20261204.md) · [B17 최소 장비](zipformer-b17-20261204.md) · [B18 운영 종합](zipformer-b18-20261204.md)
+[B20 전체 데이터셋·Studio·마이크](zipformer-b20-20261207.md) · [B20 브라우저 마이크](zipformer-b20-browser-mic-20261207.md) · [B19 최종 RP5 검증](zipformer-b19-20261207.md) · [B15 문맥·저음량](zipformer-b15-20261204.md) · [B16 장시간·메모리](zipformer-b16-20261204.md) · [B17 최소 장비](zipformer-b17-20261204.md) · [B18 운영 종합](zipformer-b18-20261204.md)
 
 
 Qwen OPT 연구는 [optimization/](optimization/README.md)에서 확인할 수 있습니다. 아래는 모델 비교·자막·구조 검증의 기록이며 파일명과 원시 실행 ID를 보존합니다.
