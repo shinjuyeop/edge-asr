@@ -1,18 +1,22 @@
 # RP5 시스템과 코드 구조
 
-청취 화면은 개발 PC 브라우저에서 열고 추론은 RP5에서 실행합니다. Edge ASR V1.3은 16kHz PCM을 80ms씩 한 인식기 스트림에 공급합니다. 320ms 단위로 Encoder cache와 Predictor 상태를 이어 가고, Decode 후 본문 변경을 부분 이벤트로 발행합니다. native endpoint와 EOF에서 확정합니다. 청취 화면은 SSH 터널과 기본 포트 8765에서 같은 이벤트를 재생합니다. [Zipformer 설정과 명령](../guides/zipformer.md)
+## Edge ASR V1.3 입력과 출력
 
-V1.3의 WAV 준비는 PCM16을 블록 단위로 읽어 연결된 float32 배열에 추가합니다. 같은 배열에서 PCM SHA-256을 계산하고 원본 WAV 해시와 시작·끝 프레임을 보존합니다. 연결 PCM은 실행 중 워커에 남습니다. RP5에서 확인한 준비 단계와 입력 중 워커 PSS는 B19에 각각 기록했습니다. [B19 실측](../../results/summaries/zipformer-b19-20261207.md)
+[README의 구성도](../../README.md#시스템-구조)는 브라우저와 RP5 사이의 연결을 보여 줍니다. 추론은 RP5의 16kHz 모노 float32 PCM 프레임을 받습니다. PCM16을 float32로 읽기 위한 원본 값의 해석은 `dataset.py`에서 공유합니다.
 
-B5-1 선택형 WAV 입력 이득은 도착한 PCM을 Transducer에 전달하기 직전에 적용합니다. 원본 WAV와 시간축을 유지하며, 사용한 경우 원음·전처리 PCM 해시를 분리해 기록합니다. [B5-1 대조 실행](../../experiments/zipformer_b5_1/README.md)
+| 입력 | PCM과 시계 | RP5 공급 및 저장 |
+| --- | --- | --- |
+| WAV | 해시를 고정한 원음을 블록 단위로 읽어 하나의 float32 배열을 준비합니다. 원음 순서·시작/끝과 연결 PCM 해시를 기록합니다. | `streaming.py`의 독립 feeder가 1배속 프레임 범위를 보냅니다. 큐에 PCM 본문을 복제하지 않습니다. |
+| RP5 USB 마이크 | ALSA `arecord`가 16kHz 모노 PCM16을 캡처합니다. 실제 프레임 도착을 사용합니다. | `microphone.py`에서 V1.3의 80ms 블록과 12슬롯 큐를 사용하고 `recording.wav`와 공급 이벤트를 남깁니다. |
+| 원격 브라우저 마이크 | `getUserMedia` → AudioWorklet의 모노 변환·16kHz 리샘플링 → 80ms PCM16 HTTP/1.1 바이너리 요청 → SSH 터널입니다. | `browser_microphone.py`가 프레임 순서를 맞추고 마이크 공통 경로의 4슬롯 추론 큐에 전달합니다. 첫 수집 프레임의 보정 시계·실제 RP5 수신 시각을 기록합니다. |
 
-B7은 원본 확정 결과를 먼저 발행하고 별도 워커에서 짧은 확정 본문에만 띄어쓰기와 문말 부호를 적용합니다. 표시 이벤트는 원본의 구간·호출·revision과 원본 발행 시각을 참조하며, 실제 후처리 발행 시각을 함께 기록합니다. ASR의 빈 가설 철회, 부분 갱신, 확정, 채점은 `jobs.jsonl`을 사용합니다. 브라우저는 선택한 표시 방식에 따라 `captions.jsonl`을 재생 시간축에 반영합니다. [B7 구조와 실측](../../results/summaries/zipformer-b7-20261201.md)
+WAV와 마이크는 장비의 추론 잠금을 공유하고 `replay.py`가 워밍업, 세션 선택, 입력, 종료, 결과 기록을 담당합니다. `TransducerSession`에서 Encoder cache와 Predictor 상태를 이어 가고 320ms 단위 Decode 뒤 변경된 본문을 발행합니다. Joiner와 Greedy blank penalty 0.25를 사용하고 trailing blank 1.2초 또는 EOF에서 확정합니다. USB와 브라우저 입력은 캡처·녹음·큐 소비를 공유하고 각 전송원의 종료 및 시간 기준을 사용합니다. [운영 프로필](../../configs/listener_zipformer_b14.toml) · [입력과 지연 실측](../../results/summaries/zipformer-b19-20261207.md) · [마이크와 녹음](../guides/listener.md)
 
-Edge ASR V1.1은 기존 sherpa-onnx 2.0.1과 내장 ORT 1.28.2의 ASR 경로를 사용합니다. [단일 운영 프로필](../../configs/listener_zipformer_cpu_efficient_blank025.toml)에서 ASR과 비동기 자막을 함께 설정합니다. 표시 워커는 같은 Kiwi 인스턴스에서 최근 80자와 앞 문맥 24자를 사용해 0.5초 정책으로 부분 자막의 띄어쓰기만 다듬습니다. 워커는 최종 큐를 우선 처리하고 부분 요청 한 건을 합칩니다. 원시 revision이 바뀌면 늦은 결과를 생략하고 빈 가설 또는 구간 종료에서 앞 표시의 재사용을 끝냅니다. 브라우저는 당시까지 발행된 띄어쓰기 범위를 새 원문의 동일한 접두부에 이어 붙일 수 있습니다. V1.0처럼 확정만 처리하는 S0도 선택할 수 있습니다. [B10-B 실측](../../results/summaries/zipformer-b10b-20261202.md)
+`jobs.jsonl`은 원전사 발행과 빈 가설 철회, 부분, 확정, 실패의 근거입니다. 비동기 Kiwi 워커는 최종 큐를 우선 처리하고 부분 요청 한 건을 합칩니다. 별도 `captions.jsonl`의 표시 이벤트는 원문의 구간·호출·revision과 원본 및 후처리 발행 시각을 참조합니다. 오래된 부분 후처리를 건너뛰며, `partial_prefix_v1`으로 저장한 부분은 앞 접두부와 결합해 복원합니다. Studio는 전체 행과 압축 행을 모두 읽고, 약 120ms 간격의 라이브 cursor 조회 또는 저장된 원래 발행 시각으로 표시합니다. 녹음은 WAV·원전사 TXT·Kiwi TXT·VTT로 내보냅니다. [표시 기록 형식](../../src/edge_asr/captions/sidecar.py) · [지표와 시간축](../guides/listener.md#지표실패동기화)
 
-표시 기록의 `partial_prefix_v1`은 같은 구간의 직전 부분 표시를 참조해 공통 접두부를 재사용합니다. `captions.jsonl`에는 그 외의 문자와 원래 발행 시각을 저장합니다. 확정 행은 독립적으로 읽을 수 있습니다. Studio와 분석 도구는 기존 전체 행과 새 참조 행 모두에서 완전한 자막을 복원합니다. [표시 기록 형식](../../src/edge_asr/captions/sidecar.py)
+## 연구 경로
 
-V1.2는 같은 ASR과 Kiwi 최근 문맥에서 표기 주기를 0.28초로 바꿉니다. 공급 진단 로그는 동일한 긴 본문을 직전 청크 번호로 참조하고 청크마다 원래 처리 시각을 보존합니다. 라이브 브라우저는 재생을 따라가는 동안 약 120ms 간격으로 cursor 이후 이벤트를 요청하고 수신 직후 표시를 갱신합니다. [V1.2 프로필](../../configs/listener_zipformer_b14.toml) · [B14 실측](../../results/summaries/zipformer-b14-20261204.md)
+B5-1의 선택형 WAV 이득은 원음·시간축을 보존하고 변환한 PCM을 Transducer 직전에 전달합니다. 원음과 변환 PCM의 해시를 각각 기록합니다. 과거 V1.0의 확정 전용, V1.1의 100ms 공급·Kiwi 0.5초, V1.2의 80ms 공급·Kiwi 0.28초는 기록과 검증 자료에서 확인합니다. [B5-1 선택 이득](../../experiments/zipformer_b5_1/README.md) · [B7 최초 적용](../../results/summaries/zipformer-b7-20261201.md) · [B14 설정 대조](../../results/summaries/zipformer-b14-20261204.md)
 
 B3 실험은 선택한 Encoder의 고정 모양 ONNX 연산자에서 HailoRT를 호출합니다. 특징 추출, 나머지 Encoder 상태, Predictor·Joiner, 탐색 및 자막 이벤트는 기존 sherpa 스트림에서 처리합니다. Host의 그래프 추출과 RP5의 선택 실행 경로는 [B3 재현 도구](../../experiments/zipformer_b3/README.md)에 있습니다.
 
@@ -41,7 +45,8 @@ Qwen 회귀 경로는 CPU VAD가 음성을 나누고 부분·확정 요청을 �
 | `artifacts.py`, `resources.py`, `runtime.py`, `diagnostics.py` | 원자적 기록·공통 계측·native 경고·런타임 진단 |
 | `tools/probes/`, `thermal.py`, `cooling.py` | 열·시간·메모리 제한과 냉각 점검 |
 | `streaming.py`, `segmentation.py`, `vad*.py`, `textgrid.py` | 재사용 입력·큐·구간/VAD·주석 기반 |
-| `microphone.py` | 모델 독립 ALSA 장치 조회·16kHz 수집·유한 큐·녹음/실패 보존 |
+| `browser_microphone.py` | HTTP PCM 블록의 프레임 검증·워커 전달과 재정렬 |
+| `microphone.py` | ALSA 장치 조회 및 두 마이크 전송원의 16kHz 수집·유한 큐·녹음·실패 보존 |
 | `adapters/`, `legacy/` | 공통 factory와 비교 모델 어댑터, 과거 자막·병합 재현 |
 | `legacy/benchmark_zipformer.py` | M1 Zipformer 전용 반복 프로브. 현재 Qwen의 `qwen/benchmark.py`와 구분 |
 
@@ -93,7 +98,7 @@ GGUF의 text/audio 정밀도는 별도입니다. 기존 자산 명세 v1은 알�
 
 작업자·Python 어댑터·native의 cache reset은 각각 구간/요청·실패/취소·계산 상태의 수명을 관리합니다. 호출이 비슷해도 하나로 합치지 않습니다. [모델/청취 설정 색인](../../configs/README.md), [선택 실행 옵션](../guides/qwen3_optimization.md#부분-음성-창-캐시-실험)을 따릅니다.
 
-Studio의 `viewer/indexer.py`는 저장 기록에서 공통 비교 조건·원음별 수치·시계열을 만든다. HTTP 조회는 이미 만든 색인을 사용한다. 실제 청취용 자막은 원시 이벤트에서 읽는다. 두 실행의 PCM과 원음 범위를 확인한 뒤 하나의 Web Audio 시계에 각각의 발행 시각을 배치한다. [실행·색인](../guides/listener.md)
+Studio는 브라우저의 실행 ID별 색인을 공유하고 동시 목록 요청을 합칩니다. 런의 원전사와 Kiwi 로그를 마지막으로 읽은 완전한 행 뒤에서 이어 읽습니다. `viewer/indexer.py`는 저장 기록에서 공통 비교 조건·원음별 수치·시계열을 만든다. HTTP 조회는 이미 만든 색인을 사용한다. 실제 청취용 자막은 원시 이벤트에서 읽는다. 두 실행의 PCM과 원음 범위를 확인한 뒤 하나의 Web Audio 시계에 각각의 발행 시각을 배치한다. [실행·색인](../guides/listener.md)
 
 ## Q8 전처리·추론·후처리
 

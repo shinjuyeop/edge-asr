@@ -10,7 +10,7 @@ CPU 운영은 2스레드·ORT 스핀 대기 비활성화·Greedy 0.25와 1.5GHz 
 
 | 파일 | 용도·채택 상태 |
 | --- | --- |
-| [zipformer/b0.toml](zipformer/b0.toml) | 주력 개발 기준. 174M INT8 320ms·2스레드·Greedy |
+| [zipformer/b0.toml](zipformer/b0.toml) | Zipformer 기술 회귀 기준. 174M INT8 320ms·2스레드·Greedy |
 | [B1-A](zipformer/b1-a.toml), [B1-B](zipformer/b1-b.toml), [B1-C](zipformer/b1-c.toml) | 같은 모델의 Modified Beam Search 최대 활성 경로 2·4·8 대조 |
 | [B4-H0](zipformer/b4-h0.toml) | A3n HEF 선택 실행. B0 Greedy와 같은 디코딩, asset·런타임 SHA-256 고정. [RP5 실행 조건](../docs/guides/zipformer-b4.md) |
 | [gguf_realtime.toml](gguf_realtime.toml) | 공유 Q8 회귀 참조·생성2T/음성·prefill3T·고정 text prefix KV. 연속 옵션은 별도 지정 |
@@ -38,6 +38,8 @@ CPU 운영은 2스레드·ORT 스핀 대기 비활성화·Greedy 0.25와 1.5GHz 
 `quantization/q4_0_head_realtime.toml`은 2026-11-17 빠른 Q4_0 본체/출력층 후보의 동일 자산·빌드를 공유 경로에서 참조합니다. `listener_continuous.toml`은 이 단일 모델에 연속 수정 정책을 연결하는 선택 청취 프로필입니다. Q8 공유 기본과 과거 2/3회 실험 설정은 변경하지 않습니다.
 
 ## 청취 프로필
+
+V1.3의 청취 프로필 파일명과 ID는 B14 경로를 사용합니다. Studio 컬렉션, 저장 실행과 복구 명령이 이 경로를 참조합니다.
 
 모델 TOML은 정밀도·스레드·native/캐시 자산을, listener TOML은 참조 모델·입력 목록·VAD/요청/표시 옵션을 지정합니다. 아래는 `tools listen-asr --profile`에 전달하며 모델 설정의 `check-config --evaluation`과 구분합니다. `tests/qwen/test_listener.py`는 모든 공유 프로필을 기존 `replay_args()`와 replay parser로 변환하고, 참조 모델이 추적 대상 설정인지·설정 문법과 옵션이 유효한지 자산 없이 확인합니다. 모델·음원 누락은 실제 실행 준비 단계에서 별도로 검사합니다.
 
