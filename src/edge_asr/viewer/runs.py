@@ -173,7 +173,7 @@ def digest_text(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def replay_args(root, profile, output, manifest, *, gap_s=None):
+def replay_args(root, profile, output, manifest, *, gap_s=None, microphone=False):
     args = [
         "--config",
         str(root / profile["config"]),
@@ -185,6 +185,9 @@ def replay_args(root, profile, output, manifest, *, gap_s=None):
         str(root / profile["vad_model"]),
     ]
     options = dict(profile.get("replay", {}))
+    if microphone:
+        # 장치 수집은 stream/producer.jsonl에 실제 수집 프레임을 기록한다.
+        options.pop("compact_decoder_log", None)
     if gap_s is not None:
         options["gap_s"] = gap_s
     for key, value in options.items():
@@ -232,6 +235,8 @@ class Library:
         self.recording_models = settings.get("recording_models")
         self.recording_receipts = {}
         self.allow_microphone = settings.get("allow_microphone", True)
+        self.microphone_profiles = settings.get("microphone_profiles")
+        self.microphone_runs = {}
         studio = settings.get("studio", {})
         self.studio_path = self.root / studio.get("index", "results/listener/studio-index.json")
         self.studio_cache, self.studio_stamp = None, None
@@ -279,21 +284,32 @@ class Library:
         for path in runs:
             self.add(path)
         if collection:
-            for receipt in sorted((self.cache / "inputs").glob("listen-*/launch.json")):
+            inputs = self.cache / "inputs"
+            receipts = list(inputs.glob("listen-*/launch.json"))
+            if self.allow_microphone:
+                receipts.extend(inputs.glob("microphone-*/launch.json"))
+            for receipt in sorted(receipts):
                 saved = read(receipt, {})
                 if saved.get("collection") != self.collection_id:
                     continue
                 output = self.root / "results/optimization/opt3" / receipt.parent.name
                 if (output / "worker.json").is_file():
-                    self.add_live_record(output, saved["profile_id"], saved["dataset"])
+                    self.add_live_record(
+                        output,
+                        saved["profile_id"],
+                        saved["dataset"],
+                        microphone=receipt.parent.name.startswith("microphone-"),
+                    )
 
     def add(self, path):
         value = Run(path)
         self.runs[value.id] = value
         return value
 
-    def add_live_record(self, path, profile_id, dataset):
+    def add_live_record(self, path, profile_id, dataset, *, microphone=False):
         run = self.add(path)
+        if microphone:
+            self.microphone_runs[run.id] = f"RP5 녹음 · {path.name.removeprefix('microphone-')}"
         if dataset in self.datasets and profile_id in self.profiles:
             title = self.profiles[profile_id].get("title", profile_id)
             self.run_labels[run.id] = {"title": f"{title} · {path.name}", "dataset": dataset}
@@ -369,9 +385,17 @@ class Library:
         return choices
 
     def catalog(self, *, include_listening=True):
+        active = self.active if self.process and self.process.poll() is None else None
         catalog = {
-            "active": self.active if self.process and self.process.poll() is None else None,
+            "active": active,
             "allow_microphone": self.allow_microphone,
+            "microphone_runs": [
+                {"id": run_id, "title": title}
+                for run_id, title in reversed(self.microphone_runs.items())
+                if self.runs[run_id].path.joinpath("worker.json").is_file()
+                and self.runs[run_id].path.joinpath("recording.wav").is_file()
+                and (active is None or active["id"] != run_id)
+            ],
             "hailo": self.hailo_status(),
             "runs": [
                 {
@@ -380,6 +404,11 @@ class Library:
                     **self.run_labels.get(r.id, {}),
                 }
                 for r in self.runs.values()
+                if r.id not in self.microphone_runs
+                or (
+                    include_listening
+                    and (not self.collection_id or (active or {}).get("id") == r.id)
+                )
             ],
             "datasets": [
                 {
@@ -397,6 +426,8 @@ class Library:
                     "config": p["config"],
                     "replay": p.get("replay", {}),
                     "requires_hailo": bool(p.get("hailo") or p.get("zipformer_hailo")),
+                    "microphone": self.microphone_profiles is None
+                    or key in self.microphone_profiles,
                     "sources": [
                         {"id": s.id, "reference": s.reference}
                         for s in self.samples_for_profile(key, p)
@@ -411,6 +442,7 @@ class Library:
             for dataset in catalog["datasets"]:
                 value, _ = self.datasets[dataset["id"]]
                 dataset["listening_title"] = value.get("listening_title", value["title"])
+                dataset["listening_category"] = value.get("listening_category")
                 dataset["recordings"] = self.recording_choices(
                     value.get("listen_models", {}), value.get("recordings", {}), indexed
                 )
@@ -529,6 +561,12 @@ class Library:
                 raise ValueError("이미 준비 또는 실행 중인 평가가 있습니다.")
             if microphone is not None and not self.allow_microphone:
                 raise ValueError("이 청취 목록은 WAV 입력을 사용합니다.")
+            if (
+                microphone is not None
+                and self.microphone_profiles is not None
+                and profile_id not in self.microphone_profiles
+            ):
+                raise ValueError("마이크 입력을 지원하는 프로필을 선택하세요.")
             if dataset is not None and (dataset not in self.datasets or microphone is not None):
                 raise ValueError("등록된 WAV 자료를 선택하세요.")
             if dataset is not None and not self.datasets[dataset][0].get("live", True):
@@ -549,7 +587,6 @@ class Library:
                 if cpu_cap is not None and (
                     type(cpu_cap) is not int
                     or cpu_cap not in {1500000, 1800000, 2100000, 2400000}
-                    or microphone is not None
                     or profile["config"]
                     not in {
                         "configs/zipformer/b12a-native-160-int8.toml",
@@ -557,7 +594,7 @@ class Library:
                         "configs/zipformer/cpu-efficient-blank025.toml",
                     }
                 ):
-                    raise ValueError("CPU 상한은 지원하는 Zipformer CPU WAV에만 적용합니다.")
+                    raise ValueError("CPU 상한은 지원하는 Zipformer CPU 프로필에 적용합니다.")
                 gap_s = None
                 if dataset is None:
                     samples, _ = load_manifest(self.root / profile["manifest"], self.root)
@@ -600,7 +637,14 @@ class Library:
                     ],
                 )
                 output = self.root / "results/optimization/opt3" / identifier
-                args = replay_args(self.root, profile, output, manifest, gap_s=gap_s)
+                args = replay_args(
+                    self.root,
+                    profile,
+                    output,
+                    manifest,
+                    gap_s=gap_s,
+                    microphone=microphone is not None,
+                )
                 args += ["--start-signal", str(output / "viewer-start.json")]
                 if dataset is not None and self.warmup_manifest:
                     args += ["--warmup-manifest", str(self.root / self.warmup_manifest)]
@@ -631,6 +675,7 @@ class Library:
                     if check.returncode:
                         raise ValueError(check.stderr.strip() or "B4-H0 실행 자산을 확인하세요.")
                     worker = [*launcher, *args[2:]]
+                guarded_mic = microphone is not None and cpu_cap is not None
                 command = [
                     sys.executable,
                     script,
@@ -639,10 +684,10 @@ class Library:
                     "--output",
                     str(output),
                     "--timeout-s",
-                    "2100" if cpu_cap is not None else "1800",
+                    "2100" if cpu_cap is not None and not guarded_mic else "1800",
                     "--temperature-policy",
-                    "operational",
-                    "--skip-temperature-admission",
+                    "warn75-stop80" if guarded_mic else "operational",
+                    *([] if guarded_mic else ["--skip-temperature-admission"]),
                     "--",
                     *worker,
                 ]
@@ -682,7 +727,9 @@ class Library:
                             "OPENBLAS_NUM_THREADS": "1",
                         },
                     )
-                self.active_id = self.add_live_record(output, profile_id, dataset).id
+                self.active_id = self.add_live_record(
+                    output, profile_id, dataset, microphone=microphone is not None
+                ).id
                 self.stopping = False
                 self.active = {"id": self.active_id, "profile": profile_id, "selection": selection}
                 if dataset is not None:

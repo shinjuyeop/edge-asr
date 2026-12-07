@@ -3,10 +3,15 @@ import {comparableRepresentatives} from '../../src/edge_asr/viewer/web/studio.mj
 import assert from 'node:assert/strict';
 import {createListener, runConditions, synchronizedAudio} from '../../src/edge_asr/viewer/web/listener.mjs';
 import {sourceReview, reviewTranscript} from '../../src/edge_asr/viewer/web/review.mjs';
-import {captionPresentation, continuousCaption} from '../../src/edge_asr/viewer/web/captions.mjs';
+import {captionPresentation, captionVtt, continuousCaption} from '../../src/edge_asr/viewer/web/captions.mjs';
 const sources=[{id:'a',start:0,end:32000,reference:'첫 문장'},{id:'b',start:32000,end:64000,reference:'다음 문장'}];
 const event=(job,start,end,at,text,extra={})=>({job_id:job,segment_id:job,start_frame:start,end_frame:end,published_s:at,hypothesis:text,type:'result',kind:'final',status:'success',displayed:true,...extra});
 const events=[event(0,0,16000,1.5,'첫'),event(1,16000,32000,3.2,'문장',{displayed:false}),event(2,32000,64000,4.5,'다음 문장')];
+
+test('recording VTT uses confirmed audio coordinates and excludes padding',()=>{
+ const rows=[event(0,0,40000,3,'가 < 나',{owned_start_frame:16000}),event(1,40000,50000,4,'끝')];
+ assert.equal(captionVtt(rows,32000),'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n가 &lt; 나\n\n');
+});
 
 test('synchronized playback requires identical PCM and source coordinates on paced runs',()=>{
  const state={

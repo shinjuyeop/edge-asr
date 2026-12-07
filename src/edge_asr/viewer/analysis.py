@@ -16,6 +16,7 @@ def compact_event(row):
         "reason",
         "segment_id",
         "start_frame",
+        "owned_start_frame",
         "end_frame",
         "published_s",
         "displayed",

@@ -25,7 +25,7 @@ class MicrophoneTests(unittest.TestCase):
         self.assertEqual(end - start, len(pcm))
         self.frames.append(pcm)
 
-    def run_capture(self, source, *, seconds=0.2, accept=None, stop_signal=None):
+    def run_capture(self, source, *, seconds=0.2, accept=None, stop_signal=None, **options):
         return record(
             "fixture",
             seconds,
@@ -34,6 +34,7 @@ class MicrophoneTests(unittest.TestCase):
             accept or self.accept,
             stop_signal=stop_signal,
             command=[sys.executable, "-c", source],
+            **options,
         )
 
     def test_device_ids_are_stable_card_names_and_arguments_are_not_shell(self):
@@ -71,6 +72,30 @@ class MicrophoneTests(unittest.TestCase):
         self.assertEqual(self.telemetry["stop_reason"], "requested")
         self.assertTrue(self.telemetry["complete"])
         self.assertEqual(len(audio.samples), sum(len(p) for p in self.frames))
+
+    def test_80_ms_capture_keeps_tail_and_waits_for_start(self):
+        def gate():
+            self.assertFalse((self.root / "recording.wav").exists())
+            self.assertFalse(self.frames)
+
+        audio = self.run_capture(
+            "import sys,time;sys.stdout.buffer.write(b'\\xff\\x7f'*2081);"
+            "sys.stdout.buffer.flush();time.sleep(2)",
+            seconds=0.13,
+            chunk_ms=80,
+            start_gate=gate,
+        )
+        self.assertEqual([len(pcm) for pcm in self.frames], [1280, 800])
+        self.assertEqual(len(audio.samples), 2080)
+        self.assertEqual(self.telemetry["clipped_samples"], 2080)
+        self.assertEqual(self.telemetry["capture_queue_capacity_s"], 0.96)
+
+    def test_stop_without_pcm_does_not_report_success(self):
+        signal = self.root / "finish.json"
+        signal.touch()
+        with self.assertRaisesRegex(RuntimeError, "입력이 비어"):
+            self.run_capture("import time; time.sleep(2)", stop_signal=signal, chunk_ms=80)
+        self.assertFalse(self.telemetry["complete"])
 
     def test_device_disconnect_is_a_failure_with_recording_preserved(self):
         with self.assertRaisesRegex(RuntimeError, "장치가 입력 도중 종료"):

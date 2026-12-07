@@ -45,19 +45,24 @@ def record(
     on_update=None,
     stop_signal=None,
     command=None,
+    chunk_ms=100,
 ):
-    """16kHz PCM16을100ms로 수집한다. 넘침·장치 오류를 숨기지 않고 실패한다.
+    """16kHz PCM16을 지정한 주기로 수집한다. 넘침과 장치 오류는 실패로 기록한다.
 
     command는 실제 ALSA 대신 제한된 입력 프로세스를 쓰는 Host 검사 전용 주입점이다.
     """
     if not math.isfinite(seconds) or not 0 < seconds <= 600:
         raise ValueError("마이크 입력 제한은0초 초과600초 이하입니다.")
+    if type(chunk_ms) is not int or chunk_ms not in (80, 100):
+        raise ValueError("마이크 청크는 80ms 또는 100ms를 사용합니다.")
+    period_bytes = 32 * chunk_ms
+    queue_chunks = 1000 // chunk_ms
     target, limit = output / "recording.wav", round(seconds * 16000)
     if target.exists():
         raise FileExistsError(target)
     directory = output / "stream"
     directory.mkdir()
-    messages, stop = queue.Queue(maxsize=10), threading.Event()
+    messages, stop = queue.Queue(maxsize=queue_chunks), threading.Event()
     stats = {
         "captured_frames": 0,
         "captured_chunks": 0,
@@ -77,14 +82,21 @@ def record(
         "--format=S16_LE",
         "--channels=1",
         "--rate=16000",
-        "--buffer-time=200000",
-        "--period-time=100000",
+        f"--buffer-time={chunk_ms * 2000}",
+        f"--period-time={chunk_ms * 1000}",
     ]
     telemetry["capture_command"] = command
     if start_gate:
         start_gate()
     origin = time.perf_counter_ns()
-    telemetry.update(t0_monotonic_ns=origin, complete=False, dropped_chunks=0)
+    telemetry.update(
+        t0_monotonic_ns=origin,
+        complete=False,
+        dropped_chunks=0,
+        capture_chunk_ms=chunk_ms,
+        capture_queue_capacity_chunks=queue_chunks,
+        capture_queue_capacity_s=queue_chunks * chunk_ms / 1000,
+    )
     if on_start:
         on_start(origin)
 
@@ -134,17 +146,19 @@ def record(
 
                     with selectors.DefaultSelector() as selector:
                         selector.register(process.stdout, selectors.EVENT_READ)
+                        last_data = time.perf_counter()
                         while stats["captured_frames"] < limit and not stop.is_set():
                             if stop_signal and stop_signal.exists():
                                 stats["stop_reason"] = "requested"
                                 break
-                            if (time.perf_counter_ns() - origin) / 1e9 > seconds + 5:
+                            now = time.perf_counter()
+                            if now - last_data > 5 or now - origin / 1e9 > seconds + 5:
                                 raise TimeoutError(
                                     "마이크 입력이 제한 시간 안에 도착하지 않았습니다."
                                 )
                             if not selector.select(0.1):
                                 continue
-                            data = os.read(process.stdout.fileno(), 3200)
+                            data = os.read(process.stdout.fileno(), period_bytes)
                             if not data:
                                 raise RuntimeError(
                                     "마이크 장치가 입력 도중 종료됐습니다. capture.log를 확인하세요."
@@ -154,9 +168,12 @@ def record(
                                 in (output / "capture.log").read_text(errors="replace").lower()
                             ):
                                 raise RuntimeError("ALSA 하드웨어 입력 넘침이 관측됐습니다.")
+                            last_data = time.perf_counter()
                             pending.extend(data)
-                            while len(pending) >= 3200 and stats["captured_frames"] < limit:
-                                count = min(3200, (limit - stats["captured_frames"]) * 2)
+                            while stats["captured_frames"] < limit:
+                                count = min(period_bytes, (limit - stats["captured_frames"]) * 2)
+                                if len(pending) < count:
+                                    break
                                 publish(bytes(pending[:count]))
                                 del pending[:count]
                         if pending and stats["captured_frames"] < limit and not stop.is_set():

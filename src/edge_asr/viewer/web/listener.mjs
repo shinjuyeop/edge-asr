@@ -1,5 +1,5 @@
 import {sourceReview, reviewTranscript} from './review.mjs';
-import {captionPresentation, continuousCaption, finalRecords, isCaptionEvent} from './captions.mjs';
+import {captionPresentation, captionVtt, continuousCaption, finalRecords, isCaptionEvent} from './captions.mjs';
 const schedulerNames={
   latest:'최신 입력 우선', paced:'처리량에 따라 간격 조절', headroom:'예상 완료 시간과 남은 여유',
   headroom_followup:'후속 요청의 접두부 시간과 여유', first_text:'첫 유용한 본문까지의 예상 시간',
@@ -207,6 +207,9 @@ export function createListener(browser=globalThis) {
     $('play').disabled=busy||selectionDirty||(mode==='mic'&&follow&&run?.status==='replaying')||(mode==='mic'?(!run||(!run.terminal&&!['ready','replaying'].includes(run.status))||(run.terminal&&!buffer)):(!buffer||(mode==='live'&&(run?.terminal||!['ready','replaying'].includes(run?.status)))));
     $('stopRun').disabled=busy||!isLive()||!run?.can_stop;
     $('finishMic').disabled=busy||mode!=='mic'||!run?.can_stop||run?.status!=='replaying';
+    $('openMic').disabled=busy||Boolean(catalog?.active)||!$('savedMic').value;
+    $('micExports').hidden=!(isMic()&&run.terminal&&run.audio);
+    for(const id of ['saveMicRaw','saveMicSpaced','saveMicVtt'])$(id).disabled=!events.some(e=>e.type==='result'&&e.kind==='final'&&e.status==='success'&&e.hypothesis);
     $('seek').disabled=busy||isLive()||!buffer;$('rewind').disabled=$('seek').disabled;
     for(const button of $('sourceRows').querySelectorAll('button')){button.disabled=$('seek').disabled;button.closest('tr').classList.toggle('listenable',!button.disabled);}
   }
@@ -309,7 +312,7 @@ export function createListener(browser=globalThis) {
     $('selectedRun').textContent=select.selectedOptions[0]?.textContent||'';
   }
   function profileOptions(preferred=$('profileSelect').value){
-    const profiles=catalog.profiles;
+    const profiles=catalog.profiles.filter(p=>mode!=='mic'||p.microphone!==false);
     const showResearch=$('liveResearch').checked;
     const ordinary=profiles.filter(p=>{
       const model=profileModel(p.id);
@@ -338,6 +341,10 @@ export function createListener(browser=globalThis) {
     const datasets=catalog.datasets||[];
     const liveDatasets=datasets.filter(d=>d.live!==false);
     $('micTab').hidden=catalog.allow_microphone===false;
+    const recordings=catalog.microphone_runs||[], saved=$('savedMic'), savedId=saved.value;
+    $('micHistory').hidden=!recordings.length;
+    saved.replaceChildren(...recordings.map(r=>option(r.id,r.title)));
+    if(recordings.some(r=>r.id===savedId))saved.value=savedId;
     const replayDatasets=curated()?datasets.filter(d=>Object.keys(d.recordings).length):datasets;
     $('recordDataset').hidden=$('recordDatasetLabel').hidden=!replayDatasets.length;
     $('liveDataset').hidden=$('liveDatasetLabel').hidden=!liveDatasets.length||mode==='mic';
@@ -346,7 +353,19 @@ export function createListener(browser=globalThis) {
       const options=(id==='recordDataset'?replayDatasets:liveDatasets)
         .map(d=>option(d.id,curated()?d.listening_title||d.title:d.title));
       if(id==='recordDataset'&&!curated())options.unshift(option('','전체 자료'));
-      select.replaceChildren(...options);
+      if(id==='recordDataset'&&curated()&&replayDatasets.some(d=>d.listening_category)){
+        const groups=new Map();
+        for(const [index,dataset] of replayDatasets.entries()){
+          const label=dataset.listening_category||'기타 기록';
+          if(!groups.has(label)){
+            const group=document.createElement('optgroup');
+            group.label=label;
+            groups.set(label,group);
+          }
+          groups.get(label).append(options[index]);
+        }
+        select.replaceChildren(...groups.values());
+      }else select.replaceChildren(...options);
       if([...select.options].some(o=>o.value===value))select.value=value;
       else if(id==='recordDataset'&&curated()){
         const current=Object.keys(catalog.recording_models)[0];
@@ -439,7 +458,7 @@ export function createListener(browser=globalThis) {
     $('failures').textContent=`실패 ${run?.failed_calls??'—'} · 최종 우선 취소 ${run?.cancelled_calls??0} · 입력 드롭 ${run?.dropped_chunks??'—'}`;
     for(const id of ['firstMetric','fourMetric','finalMetric','cerMetric'])$(id).dataset.empty=String(['—','미측정','평가 대기'].includes($(id).textContent));
     $('micTelemetry').hidden=!isMic();
-    if(isMic()){const t=run.capture||{},d=run.device_status||{};$('micTelemetry').textContent=`입력 ${sec(t.captured_frames==null?null:t.captured_frames/16000)} · 레벨 ${t.rms_dbfs==null?'—':t.rms_dbfs.toFixed(1)+' dBFS'} · 클리핑 ${t.clipped_samples??'—'}샘플 · 하드웨어 넘침 ${t.hardware_overruns??'—'} · 온도 ${d.temperature_mc==null?'—':(d.temperature_mc/1000).toFixed(1)+'°C'} · 제한 플래그 ${d.current_limits??'—'}`;}
+    if(isMic()){const t=run.capture||{},d=run.device_status||{};$('micTelemetry').textContent=`입력 ${sec(t.captured_frames==null?null:t.captured_frames/16000)} · 레벨 ${t.rms_dbfs==null?'—':t.rms_dbfs.toFixed(1)+' dBFS'} · 드롭 ${t.dropped_chunks??'—'}청크 · 클리핑 ${t.clipped_samples??'—'}샘플 · 하드웨어 넘침 ${t.hardware_overruns??'—'} · CPU ${d.cpu0_freq_khz==null?'—':Math.round(d.cpu0_freq_khz/1000)+'MHz'} · 온도 ${d.temperature_mc==null?'—':(d.temperature_mc/1000).toFixed(1)+'°C'} · 제한 플래그 ${d.current_limits??'—'}`;}
   }
   function highlightSource(){
     for(const tr of $('sourceRows').querySelectorAll('tr[data-index]')){
@@ -591,7 +610,7 @@ export function createListener(browser=globalThis) {
   }
   async function play(){
     if(mode==='mic'){
-      if(run.terminal){const id=run.id;changeMode('replay');await selectRun(id);return play();}
+      if(run.terminal){await openMicRecording(run.id);return play();}
       await calibrate();if(!run.clock){await api('/api/start',{id:run.id});}follow=true;notice('마이크 입력이 시작됩니다. RP5에 연결한 마이크에 말하세요.');return;
     }
     if(!buffer)return;const myEpoch=epoch;await audioContext().resume();if(epoch!==myEpoch)return;
@@ -645,10 +664,16 @@ export function createListener(browser=globalThis) {
     $('recordPicker').hidden=Boolean(selection);
     if(selection){
       $('archiveNames').textContent=[selection.id,selection.other].filter(Boolean).map(id=>{
-        const record=catalog.runs.find(r=>r.id===id);
+        const record=[...catalog.runs,...(catalog.microphone_runs||[])].find(r=>r.id===id);
         return record?.title||record?.name||id;
       }).join(' / ');
     }
+  }
+  async function openMicRecording(id){
+    changeMode('replay');
+    showArchive({id});
+    await selectRun(id);
+    $('primaryCaptionTitle').textContent='마이크 녹음 자막';
   }
   function openRepresentatives(id,other){
     for(const dataset of catalog.datasets){
@@ -688,8 +713,12 @@ export function createListener(browser=globalThis) {
   });
   $('micTab').onclick=action(async()=>{
     changeMode('mic');await refreshCatalog();await refreshDevices();
-    if(catalog.active){await selectRun(catalog.active.id);if(isMic()){$('profileSelect').value=catalog.active.profile;follow=Boolean(run.clock);await calibrate();}else notice('다른 WAV 평가가 실행 중입니다. 종료 후 마이크를 준비하세요.');}
+    if(catalog.active?.selection==='microphone'){
+      await selectRun(catalog.active.id);
+      $('profileSelect').value=catalog.active.profile;follow=Boolean(run.clock);await calibrate();
+    }else if(catalog.active)notice('다른 WAV 평가가 실행 중입니다. 종료 후 마이크를 준비하세요.');
   });
+  $('openMic').onclick=action(()=>openMicRecording($('savedMic').value));
   for(const id of ['replayTab','liveTab','micTab'])$(id).onkeydown=event=>{
     if(busy)return;
     const tabs=['replayTab','liveTab','micTab'].filter(tab=>!$(tab).hidden),index=tabs.indexOf(id);
@@ -729,6 +758,21 @@ export function createListener(browser=globalThis) {
   $('rewind').onclick=()=>{if(reviewing()&&review){selectReview(review.index);return;}stopAudio();position=0;lastEventKey='';renderCaption(0);$('play').textContent='재생';};
   $('seek').oninput=()=>{if(mode!=='replay')return;const was=playing;stopAudio();position=Number($('seek').value);reviewDone=false;lastEventKey='';if(was)playAudio(position);else $('play').textContent='재생';$('clockText').textContent=`${clock(Math.min(position,buffer?.duration||0))} / ${clock(buffer?.duration||0)}`;renderCaption(position);drawWave();};
   $('volume').oninput=()=>{if(gain)gain.gain.value=Number($('volume').value);};$('sort').onchange=renderTable;
+  function saveMic(extension, content){
+    const a=document.createElement('a');
+    a.href=content===undefined?`/api/audio?id=${encodeURIComponent(run.id)}`:
+      URL.createObjectURL(new Blob([content],{type:extension==='vtt'?'text/vtt':'text/plain'}));
+    a.download=`microphone-${run.id}.${extension}`;
+    a.click();
+    if(content!==undefined)setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  function micFinals(policy){
+    return finalRecords(captionPresentation(events,Infinity,policy)).filter(e=>e.status==='success'&&e.hypothesis?.trim());
+  }
+  $('saveMicWav').onclick=()=>saveMic('wav');
+  $('saveMicRaw').onclick=()=>saveMic('txt',micFinals('raw').map(e=>e.hypothesis).join('\n'));
+  $('saveMicSpaced').onclick=()=>saveMic('txt',micFinals('live').map(e=>e.hypothesis).join('\n'));
+  $('saveMicVtt').onclick=()=>saveMic('vtt',captionVtt(micFinals('live'),run.capture?.captured_frames));
   $('download').onclick=()=>{const blob=new Blob([JSON.stringify({run:run?.id,mode,userAgent:navigator.userAgent,audioOutputLatency:context?.outputLatency??null,scope:'브라우저 수신, DOM 텍스트 적용 및 재생 추정 시각. 물리 화면·음향 출력 미측정.',observations},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`listener-${run?.id||'session'}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
   window.addEventListener('resize',drawWave);
   async function start(){

@@ -52,6 +52,7 @@ edge-asr/
 │   ├── zipformer_b14/          V1.1의 입력·확정·표시·조회와 지속 대조
 │   ├── zipformer_b15/           한국어 문맥·저음량·표시 후보 선별
 │   ├── zipformer_b16/           WAV 준비·장시간·자원 제한 실험과 검산
+│   ├── zipformer_b20/           전체 데이터셋·마이크 검증과 집계
 │   ├── zipformer_b5_1/          저음량·첫 토큰 대조 실행과 채점
 │   ├── zipformer_b5_2/          탐색·선행 문맥·환경 잡음 대조
 │   ├── zipformer_b6b/           CPU 런타임·스레드·Encoder 진단

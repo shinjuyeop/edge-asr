@@ -130,6 +130,11 @@
           </select>
           <label for="micReference">읽을 정답 문장 <span class="optional">선택</span></label>
           <textarea id="micReference" rows="3" maxlength="1000" placeholder="비워두면 자유 발화 · CER 미측정"></textarea>
+          <div id="micHistory" hidden>
+            <label for="savedMic">저장한 녹음</label>
+            <select id="savedMic"></select>
+            <button id="openMic" class="full">녹음 불러오기</button>
+          </div>
         </div>
         <button id="prepare" class="primary full" disabled>RP5 실행 준비</button>
         <p id="inputHelp" class="help">모델 준비가 끝나면 시작을 누르세요.</p>
@@ -169,6 +174,12 @@
       </section>
 
       <p id="micTelemetry" class="help telemetry" hidden></p>
+      <div id="micExports" class="transport-controls" hidden>
+        <button id="saveMicWav">녹음 WAV</button>
+        <button id="saveMicRaw">원전사 TXT</button>
+        <button id="saveMicSpaced">띄어쓰기 TXT</button>
+        <button id="saveMicVtt">타임스탬프 VTT</button>
+      </div>
       <section class="caption-grid" aria-label="정답과 인식 자막">
         <article class="caption reference">
           <div class="caption-head"><h2>정답 문장</h2>

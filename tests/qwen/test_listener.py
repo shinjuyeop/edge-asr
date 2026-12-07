@@ -556,6 +556,39 @@ class ListenerTests(unittest.TestCase):
                 self.assertIn("--caption-runtime", command)
                 self.assertNotIn("LD_PRELOAD", " ".join(command))
 
+    def test_zipformer_microphone_keeps_caption_profile_and_capture_lock(self):
+        self.library.microphone_profiles = ["cpu"]
+        self.library.profiles["cpu"] = {
+            "config": "configs/zipformer/cpu-efficient-blank025.toml",
+            "manifest": "manifest.jsonl",
+            "vad_model": "vad.onnx",
+            "cpu_max_khz": 1500000,
+            "replay": {
+                "input_chunk_ms": 80,
+                "native_result_on_decode": True,
+                "caption_runtime": "kiwi",
+                "caption_partial": "0.28",
+                "compact_caption_log": True,
+                "compact_decoder_log": True,
+            },
+        }
+        mic = {"device": "plughw:CARD=Fixture,DEV=0", "seconds": 30}
+        with (
+            patch("edge_asr.microphone.devices", return_value=[{"id": mic["device"]}]),
+            patch("edge_asr.viewer.runs.subprocess.Popen") as popen,
+        ):
+            popen.return_value.poll.return_value = None
+            self.library.launch("cpu", "all", microphone=mic)
+            with self.assertRaisesRegex(ValueError, "이미 준비 또는 실행"):
+                self.library.launch("cpu", "all")
+        command = popen.call_args.args[0]
+        self.assertIn("B5_CPU_MAX_KHZ=1500000", command)
+        self.assertIn("warn75-stop80", command)
+        self.assertIn("--compact-caption-log", command)
+        self.assertIn("--native-result-on-decode", command)
+        self.assertNotIn("--compact-decoder-log", command)
+        self.assertEqual(command[command.index("--input-chunk-ms") + 1], "80")
+
     def test_curated_picker_keeps_an_explicit_representative_and_separate_history(self):
         for name, worker in (
             ("run", self.worker),

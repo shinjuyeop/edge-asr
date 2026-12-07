@@ -107,7 +107,7 @@ def queue_windows(run, telemetry, chunk_s):
     }
 
 
-def metrics(trial):
+def metrics(trial, *, annotation=None):
     run = trial / "run"
     guard = read(run / "execution.json") if (run / "execution.json").exists() else {}
     result = {
@@ -139,9 +139,11 @@ def metrics(trial):
         for row in iter_caption_events(captions):
             caption_delays[row["kind"]].append(row["published_s"] - row["raw_published_s"])
     jobs = list(iter_jsonl(run / "jobs.jsonl"))
+    if annotation is None and elapsed_audio < 100:
+        annotation = ANNOTATION
     labels = (
-        annotated_words(ANNOTATION, worker["sources"], 16000)
-        if elapsed_audio < 100 and worker["input_pacing"] == "realtime"
+        annotated_words(annotation, worker["sources"], 16000)
+        if annotation and worker["input_pacing"] == "realtime"
         else {}
     )
     clock = (trial / "resources.txt").read_text().split()

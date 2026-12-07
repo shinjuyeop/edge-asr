@@ -158,10 +158,12 @@ def run(
     config = load_evaluation_config(config_path)
     family = config["model"]["family"]
     native = family in ONLINE_TRANSDUCERS
-    if input_chunk_ms not in ZIPFORMER_INPUT_CHUNK_MS or (
-        input_chunk_ms != 100 and (family != "zipformer" or microphone_device)
+    if (
+        input_chunk_ms not in ZIPFORMER_INPUT_CHUNK_MS
+        or (input_chunk_ms != 100 and family != "zipformer")
+        or (microphone_device and input_chunk_ms not in (80, 100))
     ):
-        raise ValueError("--input-chunk-ms 변경은 Zipformer WAV 입력에만 지원합니다.")
+        raise ValueError("Zipformer 마이크는 80ms 또는 100ms를 지원합니다.")
     if input_gain is not None and (
         input_gain not in INPUT_GAIN_POLICIES or family != "zipformer" or microphone_device
     ):
@@ -171,8 +173,8 @@ def run(
     a3n_hef = os.environ.get("EDGE_ASR_B4_H0_HEF")
     fast = settings.get("fast", False)
     trace_native = settings.get("trace_native", False)
-    if caption_runtime is not None and (family != "zipformer" or microphone_device or fast):
-        raise ValueError("--caption-runtime은 Zipformer WAV 1배속 전용입니다.")
+    if caption_runtime is not None and (family != "zipformer" or fast):
+        raise ValueError("--caption-runtime은 Zipformer 실시간 입력 전용입니다.")
     if caption_partial is not None and caption_runtime is None:
         raise ValueError("--caption-partial에는 --caption-runtime이 필요합니다.")
     if compact_caption_log and caption_partial is None:
@@ -183,10 +185,8 @@ def run(
         raise ValueError("--fast는 예약 시작 없는 Transducer WAV 입력을 지원합니다.")
     if trace_native and not native:
         raise ValueError("--trace-native는 Transducer 전용입니다.")
-    if (native_result_on_decode or trace_transducer_stages) and (
-        family != "zipformer" or microphone_device
-    ):
-        raise ValueError("native 결과 조회 정책과 단계 계측은 Zipformer WAV 전용입니다.")
+    if (native_result_on_decode or trace_transducer_stages) and family != "zipformer":
+        raise ValueError("native 결과 조회 정책과 단계 계측은 Zipformer 전용입니다.")
     if microphone_device and (
         not math.isfinite(microphone_seconds) or not 0 < microphone_seconds <= 600
     ):
@@ -257,8 +257,10 @@ def run(
                 "reference": reference,
                 "clock_scope": "arecord 시작 직전 시계와16kHz 프레임 기준. 하드웨어 ADC·음향 단어 시각 미계측.",
             }
+            boundary = "native endpoint·EOF" if native else "VAD 구간·EOF"
             info["scope"] = (
-                "RP5 ALSA 마이크16kHz·모노 PCM16 수집과 추론 동시 진행. 원음 recording.wav 보존. 지연은 입력 프레임/VAD 구간 기준으로 하드웨어 ADC·음향 단어 시각 미계측."
+                f"RP5 ALSA 16kHz·모노 PCM16, {input_chunk_ms}ms 수집과 동시 추론. "
+                f"확정 기준은 {boundary}. 지연은 수집 프레임 기준이며 하드웨어 ADC 시각 미계측."
             )
             audio, sources = None, []
         else:
@@ -487,17 +489,18 @@ def run(
             if microphone_device:
                 from edge_asr.microphone import record
 
-                session.start_stream()
+                stream = session.start_stream()
                 audio = record(
                     microphone_device,
                     microphone_seconds,
                     output,
                     info["telemetry"],
-                    lambda pcm, start, end: session.accept_at(session, pcm, start, end),
+                    lambda pcm, start, end: session.accept_at(stream, pcm, start, end),
                     start_gate=start_gate if start_signal else None,
                     on_start=started,
                     on_update=lambda: write_json(receipt, info),
                     stop_signal=stop_signal,
+                    chunk_ms=input_chunk_ms,
                 )
                 sources = [
                     {
@@ -510,7 +513,7 @@ def run(
                 ]
                 info.update(sources=sources, audio=audio.metadata(), status="draining")
                 write_json(receipt, info)
-                hypothesis = session.finish_stream(session)
+                hypothesis = session.finish_stream(stream)
             elif fast:
                 hypothesis = run_unpaced(session, audio, paced["chunk_ms"], info["telemetry"])
             else:
@@ -547,6 +550,11 @@ def run(
         )
     except Exception as error:
         info.update(status="failed", error={"type": type(error).__name__, "message": str(error)})
+        if microphone_device and info["telemetry"].get("captured_frames") and not info.get("audio"):
+            try:
+                info["audio"] = load_audio(output / "recording.wav", 16000).metadata()
+            except (OSError, ValueError, EOFError) as capture_error:
+                info["recording_error"] = str(capture_error)
     finally:
         if formatter is not None:
             info["caption_display"] = formatter.finish()

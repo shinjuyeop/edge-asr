@@ -81,6 +81,20 @@ export function finalRecords(events, at=Infinity) {
   return [...done.values()].sort((a,b)=>a.start_frame-b.start_frame||a.segment_id-b.segment_id);
 }
 
+export function captionVtt(finals, frames) {
+  const timestamp = frame => new Date(Math.round(frame / 16)).toISOString().slice(11, 23);
+  const cues = finals.flatMap(row => {
+    const start = row.owned_start_frame ?? row.start_frame;
+    const end = Math.min(frames, row.end_frame ?? NaN);
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 ||
+        Math.round(end / 16) <= Math.round(start / 16)) return [];
+    const text = row.hypothesis.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])
+      .replace(/\r?\n/g, ' ');
+    return [`${timestamp(start)} --> ${timestamp(end)}\n${text}\n\n`];
+  });
+  return 'WEBVTT\n\n' + cues.join('');
+}
+
 export function continuousCaption(events, deferProvisionalPunctuation=false, latestOnly=false, sequential=false) {
   const segments=new Map();
   let change,currentSegment=-1;
