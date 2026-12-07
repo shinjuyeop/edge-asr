@@ -704,10 +704,11 @@ export function createListener(browser=globalThis) {
       });
       follow=true;notice('현재 브라우저 마이크가 입력을 보내고 있습니다.');
     }catch(error){
-      if(started)await end({error:error.message.slice(0,160)}).catch(()=>{});
-      else await api('/api/stop',{id,...access}).catch(()=>{});
-      if(error.name==='NotAllowedError')throw Error('브라우저 마이크 권한을 허용한 뒤 다시 준비하세요.');
-      throw error;
+      const message=error.name==='NotAllowedError'
+        ?'브라우저 마이크 권한을 허용한 뒤 다시 준비하세요.':error.message.slice(0,160);
+      if(started)await end({error:message}).catch(()=>{});
+      else await api('/api/stop',{id,...access,microphone_error:message}).catch(()=>{});
+      throw Error(message);
     }
   }
   async function play(){

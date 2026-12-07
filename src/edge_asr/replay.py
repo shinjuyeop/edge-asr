@@ -18,6 +18,7 @@ from edge_asr.adapters.input_gain import InputGain
 from edge_asr.adapters.transducer_session import TransducerSession
 from edge_asr.artifacts import digest, iter_jsonl, write_event, write_json
 from edge_asr.audio_policy import VAD_POLICIES
+from edge_asr.browser_microphone import check_browser_stop
 from edge_asr.captions.incremental import POLICIES as SPACING_POLICIES
 from edge_asr.captions.stability import content_updates
 from edge_asr.captions.stability import summarize as summarize_stability
@@ -475,6 +476,8 @@ def run(
             write_json(receipt, info)
             deadline = time.perf_counter() + 180
             while not start_signal.exists():
+                if browser_microphone_socket:
+                    check_browser_stop(stop_signal)
                 if time.perf_counter() > deadline:
                     raise TimeoutError("청취 화면의 시작 요청을 180초 동안 받지 못했습니다.")
                 time.sleep(0.02)

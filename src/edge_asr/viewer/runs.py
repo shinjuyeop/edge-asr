@@ -826,16 +826,29 @@ class Library:
                 write_json(path, {"requested_monotonic_s": time.perf_counter()})
             return {"status": "draining"}
 
-    def stop(self, run_id, *, token=None):
+    def stop(self, run_id, *, token=None, microphone_error=None):
         with self.lock:
             if run_id != self.active_id or not self.process:
                 raise ValueError("이 서버에서 실행한 평가만 중단할 수 있습니다.")
             if self.process.poll() is None:
-                if self.browser_input and not self.stopping:
-                    self.browser_access(run_id, token)
                 if not self.stopping:
-                    # guard가 자기 추론 그룹을 정리한다. 정리 중 SIGINT를 반복하지 않는다.
-                    self.process.send_signal(signal.SIGINT)
+                    if self.browser_input:
+                        self.browser_access(run_id, token)
+                        if microphone_error is not None and (
+                            not isinstance(microphone_error, str) or len(microphone_error) > 160
+                        ):
+                            raise ValueError("마이크 오류 정보가 올바르지 않습니다.")
+                        output = self.runs[run_id].path
+                        output.mkdir(parents=True, exist_ok=True)
+                        write_json(
+                            output / "viewer-finish.json",
+                            {
+                                "error": microphone_error or "브라우저 마이크 입력을 중단했습니다.",
+                            },
+                        )
+                    else:
+                        # guard가 자기 추론 그룹을 정리한다. 정리 중 SIGINT를 반복하지 않는다.
+                        self.process.send_signal(signal.SIGINT)
                     self.stopping = True
                 try:
                     self.process.wait(timeout=15)

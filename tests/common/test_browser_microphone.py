@@ -5,7 +5,7 @@ import unittest
 import wave
 from pathlib import Path
 
-from edge_asr.artifacts import iter_jsonl
+from edge_asr.artifacts import iter_jsonl, write_json
 from edge_asr.browser_microphone import (
     FINISH,
     FRAMES,
@@ -88,3 +88,12 @@ class BrowserMicrophoneTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "종료 프레임"):
                     list(source.chunks(3 * FRAMES, threading.Event(), stats, {}))
             self.assertEqual(stats["dropped_chunks"], 1)
+
+    def test_explicit_cancel_does_not_wait_for_pcm_or_report_a_normal_finish(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "input.sock"
+            stop = Path(temp) / "viewer-finish.json"
+            with BrowserInput(path) as source:
+                write_json(stop, {"error": "브라우저 입력 중단"})
+                with self.assertRaisesRegex(RuntimeError, "브라우저 입력 중단"):
+                    list(source.chunks(3 * FRAMES, threading.Event(), {}, {}, stop))

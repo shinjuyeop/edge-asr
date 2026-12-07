@@ -222,7 +222,7 @@ def record(
                             write_event(log, row)
 
                     if browser:
-                        source = browser.chunks(limit, stop, stats, telemetry)
+                        source = browser.chunks(limit, stop, stats, telemetry, stop_signal)
                     else:
                         source = alsa_chunks(
                             command,

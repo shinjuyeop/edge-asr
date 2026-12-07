@@ -727,6 +727,12 @@ class ListenerTests(unittest.TestCase):
                 },
             )
             self.assertEqual(post(endpoint, packet, token=token)["frame"], 0)
+            denial = "브라우저 마이크 권한을 허용한 뒤 다시 준비하세요."
+            post("/api/stop", {"id": run_id, "microphone_token": token, "microphone_error": denial})
+            self.assertEqual(
+                json.loads((output / "viewer-finish.json").read_text())["error"], denial
+            )
+            popen.return_value.send_signal.assert_not_called()
 
     def test_optional_stage_fields_remain_unmeasured(self):
         self.assertEqual(compact_event(event(0, 0, 3200, 0.3, "전사"))["stages"], {})

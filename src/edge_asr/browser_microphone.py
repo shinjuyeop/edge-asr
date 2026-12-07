@@ -1,5 +1,6 @@
 """Studio와 추론 워커 사이의 브라우저 PCM 전송."""
 
+import json
 import math
 import os
 import socket
@@ -13,6 +14,11 @@ UPLOAD_HEADER = struct.Struct("!Id")
 RELAY_HEADER = struct.Struct("!BIdd")
 UPLOAD_MAX = UPLOAD_HEADER.size + FRAMES * 2
 PCM, FINISH, ABORT = range(3)
+
+
+def check_browser_stop(path):
+    if path and path.exists():
+        raise RuntimeError(json.loads(path.read_text())["error"])
 
 
 @contextmanager
@@ -65,7 +71,7 @@ class BrowserInput:
         self.sock.close()
         self.path.unlink(missing_ok=True)
 
-    def chunks(self, limit, stopped, stats, telemetry):
+    def chunks(self, limit, stopped, stats, telemetry, stop_signal=None):
         expected = 0
         pending = {}
         last_capture = last_arrival = None
@@ -76,6 +82,7 @@ class BrowserInput:
             browser_duplicate_chunks=0,
         )
         while not stopped.is_set():
+            check_browser_stop(stop_signal)
             try:
                 packet = self.sock.recv(RELAY_HEADER.size + FRAMES * 2 + 1)
             except TimeoutError:

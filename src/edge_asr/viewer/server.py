@@ -185,7 +185,11 @@ def handler(library):
                         )
                     )
                 if self.path == "/api/stop":
-                    return self.json(library.stop(data["id"], token=token))
+                    return self.json(
+                        library.stop(
+                            data["id"], token=token, microphone_error=data.get("microphone_error")
+                        )
+                    )
                 self.json({"error": "찾을 수 없습니다."}, 404)
             except PermissionError as error:
                 self.json({"error": str(error)}, 403)
