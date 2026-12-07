@@ -747,7 +747,7 @@ export function createListener(browser=globalThis) {
   $('joinRun').onclick=action(async()=>{await selectRun($('joinSelect').value);if(run.terminal){const id=run.id;changeMode('replay');if(curated())showArchive({id});await selectRun(id);}});
   $('prepare').onclick=action(async()=>{const request={profile:$('profileSelect').value,selection:$('sourceSelect').value};if(mode==='mic')request.microphone={device:$('deviceSelect').value,seconds:Number($('micDuration').value),reference:$('micReference').value};else if($('liveDataset').value)request.dataset=$('liveDataset').value;const r=await api('/api/launch',request);await refreshCatalog();await selectRun(r.id);});
   $('refreshDevices').onclick=action(refreshDevices);
-  for(const id of ['deviceSelect','micDuration','micReference'])$(id).onchange=action(resetSelection);
+  for(const id of ['deviceSelect','micDuration'])$(id).onchange=action(resetSelection);
   $('finishMic').onclick=action(async()=>{await api('/api/finish',{id:run.id});$('finishMic').disabled=true;notice('마이크 입력을 종료하고 남은 추론을 기다립니다. 결과와 녹음은 보존됩니다.');});
   $('stopRun').onclick=action(async()=>{
     stopAudio();follow=false;epoch++;loadingAudio=false;selectionDirty=true;notice('평가 종료 중입니다.');
