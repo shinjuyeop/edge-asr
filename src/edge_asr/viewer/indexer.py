@@ -315,6 +315,7 @@ def evidence(run, entry, annotation=None):
             "sources": scope_hash(sources) if sources else None,
             "pacing": mode,
             "input_chunk_ms": receipt.get("input_chunk_ms"),
+            "trace_native": settings.get("trace_native"),
             "gap_s": settings.get("gap_s"),
             "cpu_max_khz": entry.get("cpu_max_khz") or settings.get("cpu_max_khz"),
             "normalization": score.get("normalization"),
@@ -338,7 +339,7 @@ def compare(baseline, candidates):
         ]
         mismatch.extend(
             key
-            for key in ("warmup_pcm", "warmup_passes")
+            for key in ("warmup_pcm", "warmup_passes", "trace_native")
             if baseline["conditions"].get(key) is not None
             and candidate["conditions"].get(key) is not None
             and baseline["conditions"][key] != candidate["conditions"][key]

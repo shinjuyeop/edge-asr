@@ -16,11 +16,19 @@ profiles = [
   "configs/listener_hailo_boundary.toml",
 ]
 
-[recording_models.edge_v12]
-title = "Edge ASR V1.2"
-description = "원래 인식 모델을 사용하면서 자막과 띄어쓰기를 더 자주 갱신합니다."
+[recording_models.edge_v13]
+title = "Edge ASR V1.3"
+description = "긴 WAV 입력을 준비할 때 중복 메모리를 줄인 운영 구성입니다."
 profile = "listener_zipformer_b14"
 preferred = true
+
+[recording_models.edge_v12_b19]
+title = "Edge ASR V1.2 · B19 기준"
+description = "V1.3과 같은 원음과 진단 설정으로 실행한 당일 복구 태그 대조입니다."
+
+[recording_models.edge_v12]
+title = "Edge ASR V1.2"
+description = "PCM 80ms와 Kiwi 0.28초를 적용한 이전 운영 기록입니다."
 
 [recording_models.edge]
 title = "Edge ASR V1.1"
@@ -251,6 +259,8 @@ manifest = "results/optimization/zipformer-b5-2-20261201-01/inputs/paced.jsonl"
 gap_s = 2
 
 [datasets.paired.listen_models]
+edge_v13 = ["Edge ASR V1.3 · B19 대표 5개"]
+edge_v12_b19 = ["Edge ASR V1.2 · B19 당일 기준"]
 edge_v12 = ["Edge ASR V1.2 · 띄어쓰기 비교"]
 edge = ["Edge ASR V1.1 · B14 당일 기준", "Edge ASR V1.1 · 새 냉각 1.5GHz", "Edge ASR V1.1 · 새 냉각 2.4GHz", "Edge ASR V1.1 · 재학습 당일 기준", "Edge ASR V1.1 · 양자화 당일 기준", "Edge ASR V1.1 · 공급 주기 당일 기준 A", "Edge ASR V1.1 · 공급 주기 당일 기준 B", "Edge ASR V1.1 · 160ms 당일 기준", "Edge ASR V1 · B10-C 당일 기준", "Edge ASR V1.1 · B11 · 띄어쓰기 비교"]
 int4 = ["Zipformer · INT4 경량화 · 1배속"]
@@ -267,6 +277,13 @@ hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
 kernel_q2 = ["Zipformer Q2 · B10-C · 1배속"]
 
 [datasets.paired.recordings]
+"Edge ASR V1.3 · B19 대표 5개" = "results/optimization/zipformer-b19-20261207-01/short-candidate/run"
+"Edge ASR V1.2 · B19 당일 기준" = "results/optimization/zipformer-b19-20261207-01/short-v12/run"
+"Edge ASR V1.3 · B19 3시간 후 재인식" = "results/optimization/zipformer-b19-20261207-01/resume/run"
+"B19 · 1.5GHz · 2코어 2스레드" = "results/optimization/zipformer-b19-20261207-01/two-cores/run"
+"B19 · 1.5GHz · 2코어 1스레드" = "results/optimization/zipformer-b19-20261207-01/one-thread/run"
+"B19 · 1.5GHz · 1코어 1스레드" = "results/optimization/zipformer-b19-20261207-01/one-core/run"
+"B19 · 2.4GHz · 4코어 2스레드" = "results/optimization/zipformer-b19-20261207-01/clock2400/run"
 "Edge ASR V1.2 · 띄어쓰기 비교" = "results/optimization/zipformer-b14-20261204-01/integrated-paired/paired-paced-80-integrated"
 "Edge ASR V1.1 · B14 당일 기준" = "results/optimization/zipformer-b14-20261204-01/paired-main/paired-paced-100-stock"
 "Edge ASR V1.1 · 재학습 당일 기준" = "results/optimization/zipformer-b13-20261204-01/paired/paired-paced-100-stock"
@@ -345,12 +362,17 @@ gap_s = 0
 live = false
 
 [datasets.stress.listen_models]
+edge_v13 = ["Edge ASR V1.3 · B19 30분 지속"]
+edge_v12_b19 = ["Edge ASR V1.2 · B19 당일 30분 기준"]
 edge_v12 = ["Edge ASR V1.2 · 30분 지속"]
 edge = ["Edge ASR V1.1 · B14 당일 지속 기준"]
 edge_spacing = ["Edge ASR V1 · B10-B · 실시간 띄어쓰기"]
 edge_final = ["Edge ASR V1 · B10-B · 확정 시 띄어쓰기", "CPU Efficient · Greedy 0.25 · 1.5GHz · 운영"]
 
 [datasets.stress.recordings]
+"Edge ASR V1.3 · B19 30분 지속" = "results/optimization/zipformer-b19-20261207-01/soak30-candidate/run"
+"Edge ASR V1.2 · B19 당일 30분 기준" = "results/optimization/zipformer-b19-20261207-01/soak30-v12/run"
+"B19 · 2코어 2스레드 · 30분 지속" = "results/optimization/zipformer-b19-20261207-01/soak30-2cores/run"
 "Edge ASR V1.2 · 30분 지속" = "results/optimization/zipformer-b14-20261204-01/integrated-stress/stress-paced-80-integrated"
 "Edge ASR V1.1 · B14 당일 지속 기준" = "results/optimization/zipformer-b14-20261204-01/baseline/stress-paced-100-stock"
 "Edge ASR V1 · B10-B · 실시간 띄어쓰기" = "results/optimization/zipformer-b10b-20261202-01/stress-paced-s1"
@@ -407,6 +429,32 @@ hybrid_full = ["Hybrid FULL · B9 · 1.5GHz"]
 "Edge ASR V1 · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/long5-edge-paced"
 "Hybrid LIVE · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/long5-live-paced"
 "Hybrid FULL · B9 · 1.5GHz" = "results/optimization/hybrid-b9-20261201-02/long5-full-paced"
+
+[datasets.b19_3600]
+title = "B19 · 1시간 반복 입력"
+manifest = "results/optimization/zipformer-b19-20261207-01/inputs/3600.jsonl"
+gap_s = 2
+live = false
+optional = true
+
+[datasets.b19_3600.listen_models]
+edge_v13 = ["B19 · 1시간 반복 입력"]
+
+[datasets.b19_3600.recordings]
+"B19 · 1시간 반복 입력" = "results/optimization/zipformer-b19-20261207-01/soak60/run"
+
+[datasets.b19_10800]
+title = "B19 · 3시간 반복 입력"
+manifest = "results/optimization/zipformer-b19-20261207-01/inputs/10800.jsonl"
+gap_s = 2
+live = false
+optional = true
+
+[datasets.b19_10800.listen_models]
+edge_v13 = ["B19 · 3시간 반복 입력"]
+
+[datasets.b19_10800.recordings]
+"B19 · 3시간 반복 입력" = "results/optimization/zipformer-b19-20261207-01/soak180/run"
 
 [studio]
 index = "results/listener/studio-index.json"
@@ -689,3 +737,68 @@ dataset = "pilot"
 [studio.runs."results/optimization/hybrid-b9-20261201-02/pilot-full-fast"]
 title = "Hybrid FULL · B9 고속 파일럿"
 dataset = "pilot"
+
+[studio.summaries.zipformer-b19]
+stage = "B19"
+title = "Edge ASR V1.3 · RP5 최종 검증"
+report = "results/summaries/zipformer-b19-20261207.md"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/short-candidate/run"]
+cpu_max_khz = 1500000
+role = "운영"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/short-v12/run"]
+cpu_max_khz = 1500000
+role = "복구 기준"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/soak30-candidate/run"]
+cpu_max_khz = 1500000
+role = "운영"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/soak30-v12/run"]
+cpu_max_khz = 1500000
+role = "복구 기준"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/soak60/run"]
+cpu_max_khz = 1500000
+role = "지속 시험"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/soak180/run"]
+cpu_max_khz = 1500000
+role = "지속 시험"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/resume/run"]
+cpu_max_khz = 1500000
+role = "복구 확인"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/two-cores/run"]
+cpu_max_khz = 1500000
+role = "CPU 제한 대조"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/one-thread/run"]
+cpu_max_khz = 1500000
+role = "CPU 제한 대조"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/one-core/run"]
+cpu_max_khz = 1500000
+role = "CPU 제한 대조"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/clock2400/run"]
+cpu_max_khz = 2400000
+role = "CPU 제한 대조"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/soak30-2cores/run"]
+cpu_max_khz = 1500000
+role = "CPU 제한 대조"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/fast1500/run"]
+cpu_max_khz = 1500000
+role = "고속 진단"
+title = "B19 · 1.5GHz · 고속 공급"
+dataset = "paired"
+
+[studio.runs."results/optimization/zipformer-b19-20261207-01/fast2400/run"]
+cpu_max_khz = 2400000
+role = "고속 진단"
+title = "B19 · 2.4GHz · 고속 공급"
+dataset = "paired"

@@ -259,7 +259,10 @@ class Library:
             )[0]
             manifests = [*manifests, self.root / value["manifest"]]
         for key, value in settings.get("datasets", {}).items():
-            samples, _ = load_manifest(self.root / value["manifest"], self.root)
+            manifest = self.root / value["manifest"]
+            if value.get("optional") and not manifest.is_file():
+                continue
+            samples, _ = load_manifest(manifest, self.root)
             self.datasets[key] = (value, samples)
             for title, path in value.get("recordings", {}).items():
                 if not (self.root / path / "worker.json").is_file():

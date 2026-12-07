@@ -2,11 +2,11 @@
 
 Raspberry Pi 5(RP5)에서 한국어 음성을 받아 부분 자막을 갱신하고 발화가 끝나면 확정합니다. 주력 모델은 **한국어 Zipformer 174M INT8**입니다. 16kHz 모노 음성을 80ms씩 공급하고, CPU에서 320ms 증분 추론을 수행하며 encoder 상태를 이어 갑니다. WAV 1배속 입력으로 문자 오류와 자막 대기 시간을 함께 측정합니다.
 
-## Edge ASR V1.2 운영과 평가
+## Edge ASR V1.3 운영과 평가
 
-**Edge ASR V1.2는 CPU Efficient Greedy 0.25 · 2스레드 · ORT 스핀 대기 비활성화 · 1.5GHz 상한**입니다. 원전사는 즉시 발행하고 Kiwi가 말하는 동안 최근 자막의 띄어쓰기를 0.28초 정책으로 다듬습니다. V1.1과 같은 원음 5개에서 단어 표시 p95는 0.819→0.790초, 발화 중 갱신 공백 p95는 0.700→0.640초였습니다. [설치](docs/guides/setup.md) · [배포 명령](docs/guides/zipformer.md#b8-운영-실행) · [B14 실측](results/summaries/zipformer-b14-20261204.md)
+**Edge ASR V1.3은 CPU Efficient Greedy 0.25 · 2스레드 · ORT 스핀 대기 비활성화 · 1.5GHz 상한**입니다. 원전사는 즉시 발행하고 Kiwi가 말하는 동안 최근 자막의 띄어쓰기를 0.28초 정책으로 다듬습니다. RP5에서 V1.2와 같은 원음 5개의 CER는 4.15%였고 native 토큰·타임스탬프와 자막 확정이 일치했습니다. 30분 28초 WAV 준비의 최대 RSS는 354.9→185.3MiB였으며 3시간 52초 연속 입력을 완료했습니다. [설치](docs/guides/setup.md) · [배포 명령](docs/guides/zipformer.md#b8-운영-실행) · [B19 최종 실측](results/summaries/zipformer-b19-20261207.md)
 
-**[Benchmark Studio](http://127.0.0.1:8765)**에서 Edge ASR V1.2의 실제 추론과 Qwen·Zipformer·Hailo·Hybrid의 저장 실측을 확인합니다. **띄어쓰기 비교 5개**와 **30분 지속·재개**에서 같은 PCM의 V1.1·V1.2 자막을 실제 발행 시각에 맞춰 들을 수 있습니다. [실행·색인·청취 방법](docs/guides/listener.md)
+**[Benchmark Studio](http://127.0.0.1:8765)**에서 Edge ASR V1.3의 실제 추론과 Qwen·Zipformer·Hailo·Hybrid의 저장 실측을 확인합니다. **띄어쓰기 비교 5개**와 **30분 지속·재개**에서 같은 PCM의 V1.1·V1.2·V1.3 자막을 실제 발행 시각에 맞춰 들을 수 있습니다. [실행·색인·청취 방법](docs/guides/listener.md)
 
 Zipformer 후보 검증은 저장 이벤트, 고속 스트리밍, 실제 1배속 중 목적에 맞는 실행을 선택합니다. [E0 평가 절차](docs/guides/zipformer-e0.md)
 
@@ -38,7 +38,7 @@ edge-asr/
 │   ├── guides/                  설치·청취·동기화
 │   ├── reference/               구조·환경·측정 계약
 │   ├── research/                평가 설계·최적화 과정
-│   └── status.md                현재 판정·다음 작업
+│   └── status.md                현재 운영·검증 판정
 ├── experiments/                 초기 실험, Zipformer Hailo 파티션 및 선택 실행
 │   ├── hybrid_b9/              Hybrid ASR와 V1 직접 비교
 │   ├── zipformer_b10a/         ONNX Encoder와 실시간 띄어쓰기 측정
@@ -79,8 +79,8 @@ edge-asr/
 └── tests/                       Host 회귀 검사
 ```
 
-## 현재 상태와 다음 작업
+## 운영 검증과 복구
 
-B15~B18에서 Host 입력 준비 메모리와 한국어 정확도 후보를 비교했습니다. RP5는 V1.2 운영을 유지하며 새 1·3시간 실측과 최소 자원 판정이 남았습니다. [종합 보고서](results/summaries/zipformer-b18-20261204.md)
+운영 복구 기준은 `edge-asr-v1.3`과 이전 `edge-asr-v1.2`입니다. 1시간·3시간 실제 1배속 시험과 CPU 자원 범위는 B19에, 모델·탐색·학습 후보의 판정은 B18에 있습니다. [B19 검증](results/summaries/zipformer-b19-20261207.md) · [B18 종합](results/summaries/zipformer-b18-20261204.md) · [복구 절차](docs/guides/deployment.md#설치-확인과-복구)
 
 새 팬 케이스의 RP5는 CPU 단독으로 운영합니다. B12-B에서 V1.1의 클럭, 72M과 160ms 모델을 같은 원음으로 대조했습니다. Studio에서는 소형·160ms·INT4와 B0·Beam 8·Hailo·Qwen의 이전 1배속 기록도 확인할 수 있습니다. [B12-C 실측](results/summaries/zipformer-b12c-20261204.md) · [B12-B 실측](results/summaries/zipformer-b12b-20261204.md) · [현재 상태](docs/status.md) · [실측 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)

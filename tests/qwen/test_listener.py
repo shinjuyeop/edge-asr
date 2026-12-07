@@ -574,6 +574,7 @@ class ListenerTests(unittest.TestCase):
             "[datasets.pilot.recordings]\n"
             'official = "run"\nold = "earlier"\nfailed = "failed"\nfast = "fast"\n'
             '[datasets.pilot.listen_models]\nedge = ["official", "old", "failed", "fast"]\n'
+            '[datasets.soak]\ntitle = "지속 시험"\nmanifest = "repeat.jsonl"\noptional = true\n'
         )
         library = Library(self.root, [], [], [], collection=collection)
         catalog = library.catalog()
@@ -583,6 +584,11 @@ class ListenerTests(unittest.TestCase):
         self.assertEqual([row["title"] for row in choice["history"]], ["old"])
         self.assertEqual(choice["history"][0]["pcm"], choice["representative"]["pcm"])
         self.assertEqual(choice["history"][0]["sources"], choice["representative"]["sources"])
+        self.assertEqual([row["id"] for row in catalog["datasets"]], ["pilot"])
+
+        (self.root / "repeat.jsonl").write_bytes((self.root / "manifest.jsonl").read_bytes())
+        with_repeat = Library(self.root, [], [], [], collection=collection).catalog()
+        self.assertEqual([row["id"] for row in with_repeat["datasets"]], ["pilot", "soak"])
 
         collection.write_text(
             collection.read_text().replace('"official", "old"', '"failed", "old"')

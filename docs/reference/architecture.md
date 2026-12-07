@@ -1,6 +1,8 @@
 # RP5 시스템과 코드 구조
 
-청취 화면은 개발 PC 브라우저에서 열고 추론은 RP5에서 실행합니다. V1.2는 16kHz PCM을 80ms씩 한 인식기 스트림에 공급합니다. 320ms 단위로 Encoder cache와 Predictor 상태를 이어 가고, Decode 후 본문 변경을 부분 이벤트로 발행합니다. native endpoint와 EOF에서 확정합니다. 청취 화면은 SSH 터널과 기본 포트 8765에서 같은 이벤트를 재생합니다. [Zipformer 설정과 명령](../guides/zipformer.md)
+청취 화면은 개발 PC 브라우저에서 열고 추론은 RP5에서 실행합니다. Edge ASR V1.3은 16kHz PCM을 80ms씩 한 인식기 스트림에 공급합니다. 320ms 단위로 Encoder cache와 Predictor 상태를 이어 가고, Decode 후 본문 변경을 부분 이벤트로 발행합니다. native endpoint와 EOF에서 확정합니다. 청취 화면은 SSH 터널과 기본 포트 8765에서 같은 이벤트를 재생합니다. [Zipformer 설정과 명령](../guides/zipformer.md)
+
+V1.3의 WAV 준비는 PCM16을 블록 단위로 읽어 연결된 float32 배열에 추가합니다. 같은 배열에서 PCM SHA-256을 계산하고 원본 WAV 해시와 시작·끝 프레임을 보존합니다. 연결 PCM은 실행 중 워커에 남습니다. RP5에서 확인한 준비 단계와 입력 중 워커 PSS는 B19에 각각 기록했습니다. [B19 실측](../../results/summaries/zipformer-b19-20261207.md)
 
 B5-1 선택형 WAV 입력 이득은 도착한 PCM을 Transducer에 전달하기 직전에 적용합니다. 원본 WAV와 시간축을 유지하며, 사용한 경우 원음·전처리 PCM 해시를 분리해 기록합니다. [B5-1 대조 실행](../../experiments/zipformer_b5_1/README.md)
 
@@ -75,7 +77,7 @@ GGUF의 text/audio 정밀도는 별도입니다. 기존 자산 명세 v1은 알�
 
 공통 코드와 Qwen은 `legacy`를 import하지 않습니다. CLI dispatch는 예외이며 보고서는 실행 probe에 의존하지 않습니다. `write_json`은 원자적 체크포인트, JSONL 이벤트는 행별 보존입니다. 입력·출력/실패·`ko_cer_v1` 계약을 유지하며 Host 모의 검사와 RP5 실제 추론을 구분합니다. [테스트](../../tests/README.md), [경로 이행](structure_migration.md).
 
-새 개발은 [Edge ASR V1.2 운영 프로필](../../configs/listener_zipformer_b14.toml)과 [개발 안내](../../CONTRIBUTING.md)에서 시작합니다. CLI 목록은 현재·이전 Qwen 진단·legacy·유지보수로 구분하지만 기존 명령은 같은 실행기로 전달합니다. 환경·외부 바이너리는 [환경 기록](environment.md)에, 모델 없는 자동 검사는 `.github/workflows/host.yml`에 있습니다.
+운영은 [Edge ASR V1.3 프로필](../../configs/listener_zipformer_b14.toml)과 [개발 안내](../../CONTRIBUTING.md)에서 시작합니다. CLI 목록은 현재·이전 Qwen 진단·legacy·유지보수로 구분하지만 기존 명령은 같은 실행기로 전달합니다. 환경·외부 바이너리는 [환경 기록](environment.md)에, 모델 없는 자동 검사는 `.github/workflows/host.yml`에 있습니다.
 
 ## 실행기·상태와 캐시 범위
 

@@ -9,7 +9,7 @@ const METRICS=[
 const CONDITION_NAMES={pcm:'연결 PCM',sources:'원음 순서·정답·좌표',pacing:'공급 모드',
   input_chunk_ms:'PCM 공급 간격 (ms)',
   gap_s:'파일 사이 무음',cpu_max_khz:'CPU 상한',normalization:'CER 정규화',
-  warmup_pcm:'워밍업 PCM',warmup_passes:'워밍업 호출 수'};
+  warmup_pcm:'워밍업 PCM',warmup_passes:'워밍업 호출 수',trace_native:'native 토큰 진단 기록'};
 const STATUS={completed:'완료',failed:'실패',interrupted:'중단',summary:'요약 전용',unavailable:'원시 없음',unindexed:'색인 대기',
   preparing:'준비 중',ready:'준비',replaying:'실행 중'};
 const MODE={realtime:'실제 1배속',unpaced:'고속'};

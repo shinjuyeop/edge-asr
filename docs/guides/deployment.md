@@ -72,7 +72,7 @@ git merge --ff-only origin/main
 
 `scripts/deploy_rp5.sh`는 과거 rsync 배포 재현용입니다. 현재 업데이트 절차는 위 Git 동기화이며, 이 스크립트로 새로운 운영 폴더를 계속 만들지 않습니다.
 
-## V1.2 설치 확인과 복구
+## 설치 확인과 복구
 
 새 장비의 Python·Kiwi 환경과 원음은 [설치](setup.md), [운영 실행](zipformer.md#b8-운영-실행)에 따라 준비한다. 저장소 루트에서 다음 읽기 전용 검사로 파일 누락·내용 변경·남은 공간을 확인한다.
 
@@ -84,4 +84,4 @@ vcgencmd get_throttled
 cat /sys/devices/system/cpu/cpufreq/policy0/scaling_{max_freq,governor}
 ```
 
-모델 해시가 다르면 해당 실행을 중단하고 Host의 검증된 파일과 상대 경로를 대조한다. 공간 부족 시 진행 중인 실험과 Studio 참조 경로를 확인한 뒤 위 회수 절차를 따른다. 터널 단절 후에는 기존 평가 상태를 확인하고 [8765 청취 명령](listener.md)으로 다시 연결한다. 서버 중단 시 완료된 기록은 같은 컬렉션에서 다시 열 수 있다. 재부팅 뒤에도 수동 실행한다. V1.2 복구 기준은 태그 `edge-asr-v1.2`의 `configs/listener_zipformer_b14.toml`이며 V1.1 복구 기준은 별도 태그에 있다. 운영 자산 및 원시 기록 위에 연구 결과를 덮어쓰지 않는다.
+모델 해시가 다르면 해당 실행을 중단하고 Host의 검증된 파일과 상대 경로를 대조한다. 공간 부족 시 진행 중인 실험과 Studio 참조 경로를 확인한 뒤 위 회수 절차를 따른다. 터널 단절 후에는 기존 평가 상태를 확인하고 [8765 청취 명령](listener.md)으로 다시 연결한다. 서버 중단 시 완료된 기록은 같은 컬렉션에서 다시 열 수 있다. 재부팅 뒤에도 수동 실행한다. 운영 태그는 `edge-asr-v1.3`이다. V1.2로 돌아갈 때는 현재 평가가 끝난 뒤 8765 서버를 종료하고 RP5 저장소 루트에서 `git switch --detach edge-asr-v1.2`를 실행한다. 태그 내 `configs/listener_zipformer_b14.toml`을 사용해 같은 포트에서 Studio를 시작한다. 현재 운영으로 복귀하려면 평가와 서버를 종료한 뒤 `git switch main`과 위 동기화 절차를 적용한다. 모델과 원시 결과에는 Git 체크아웃을 적용하지 않는다. [B19 검증](../../results/summaries/zipformer-b19-20261207.md)

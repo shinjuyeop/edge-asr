@@ -61,3 +61,5 @@ bash experiments/zipformer_b16/run.sh "$d/one-core" "$paired" 2 600 1500000 0 1
 클럭만 바꿀 때는 sysfs 지원 목록의 값을 사용한다. 메모리만 바꿀 때는 위 standard에 `2G`, `1536M`, `1G`를 각각 지정한다. 사용자 systemd scope가 위임되지 않은 장비에서는 해당 시험을 보류한다. 물리 RAM 판정에는 커널·캐시·Studio·원격 세션 여유도 필요하다. 최저 조건의 후보 선정에는 장시간 시험과 전사·경계 대조가 모두 필요하다.
 
 `PYTHONPATH=src:. .venv/bin/python -Bm experiments.zipformer_b16.report results/summaries`는 보존 영수증, Host 실험과 40개 holdout 해시를 검증해 4개 JSON을 갱신한다. [장시간 결과](../../results/summaries/zipformer-b16-20261204.md) · [최소 조건](../../results/summaries/zipformer-b17-20261204.md)
+
+B19 회수 결과는 `PYTHONPATH=src:. .venv/bin/python -Bm experiments.zipformer_b16.final_report <회수 루트> <RP5 SHA-256 목록> <새 요약 JSON>`으로 집계한다. SHA-256 목록의 경로는 회수 루트 기준이다. 본문·타임스탬프·공급 좌표의 전수 대조는 회수한 원시 자료로 수행하고 공개 요약에는 판정과 수치만 남긴다.

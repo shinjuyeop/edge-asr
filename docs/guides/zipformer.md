@@ -54,7 +54,7 @@ B5-2의 CPU Greedy `blank_penalty=0.25`는 [원래 ORT 설정](../../experiments
 
 ## B8 운영 실행
 
-현재 배포는 **Edge ASR V1.2**입니다. 아래의 ASR과 표시 설정은 [V1.2 운영 프로필](../../configs/listener_zipformer_b14.toml)로 [8765 Studio](listener.md)에서 실행합니다.
+현재 배포는 **Edge ASR V1.3**입니다. 아래의 ASR과 표시 설정은 [V1.3 운영 프로필](../../configs/listener_zipformer_b14.toml)로 [8765 Studio](listener.md)에서 실행합니다.
 
 CPU Efficient Greedy 0.25와 1.5GHz 상한으로 WAV를 실제 1배속 처리합니다. `manifest`에는 음원과 순서가 있는 JSONL을, `run`에는 새 결과 경로를 지정합니다. 후처리 런타임은 별도 경로에 준비합니다. 클럭 가드는 종료 시 실행 전 상한과 governor를 복원합니다. [Kiwi 런타임 준비](../../experiments/zipformer_b7/README.md) · [B8 CPU 설정·상한](../../configs/zipformer/b8-validation.toml) · [청취 메뉴](listener.md)
 

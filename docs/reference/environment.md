@@ -2,6 +2,10 @@
 
 2026-11-11 KST에 Host 셸과 SSH로 접속한 RP5에서 직접 확인했습니다. 확인 당시 양쪽 소스는 `258a6503c913a9c5e6aef388278691169c2a4de3`입니다. 이 문서는 설치 상태의 스냅샷이며 새 환경의 설치 성공이나 모델 성능을 보증하는 lock 파일은 아닙니다.
 
+## 2026-12-07 B19 운영 보드
+
+RP5의 Python은 3.11.18이며 `sherpa-onnx`와 core는 2.0.1, 내장 ONNX Runtime은 1.28.2다. 커널이 노출한 CPU 상한은 1.5~2.4GHz이며 100MHz 간격이다. 운영은 1.5GHz 상한을 쓰고 종료 뒤 2.4GHz·`ondemand`를 복원했다. 사용자 systemd scope에는 `cpu`·`pids` 컨트롤러가 위임돼 있다. 메모리 컨트롤러가 없어 사용자 scope의 상한 적용과 물리 RAM 최소량은 확인하지 못했다. [B19 실측](../../results/summaries/zipformer-b19-20261207.md)
+
 ## 2026-12-04 팬 케이스와 CPU 단독 구성
 
 RP5의 외부 PCIe는 TS256GMTE110S NVMe SSD에 사용한다. ext4 루트 장치는 `/dev/nvme0n1p2`다. Hailo-8L은 제거됐으며 기본 청취 서버는 CPU 라이브와 이전 저장 결과를 제공한다. 보드 원래 설정은 2.4GHz 상한·ondemand이고 V1.2 라이브와 기본 평가는 실행 동안 1.5GHz 상한을 사용한다. 팬 RPM, NVMe 건강 상태와 새 케이스의 성능 범위는 B12-B에 기록했다. [장비 확인과 클럭 실측](../../results/summaries/zipformer-b12b-20261204.md)
