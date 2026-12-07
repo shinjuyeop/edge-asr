@@ -13163,8 +13163,13 @@
       "b19_2": "PASS",
       "b19_3_cpu": "PASS",
       "b19_3_memory": "OPEN",
-      "b19_3_below_1_5_ghz": "OPEN"
-    }
+      "b19_3_below_1_5_ghz": "OPEN",
+      "b19_4": "PASS",
+      "b19_5": "PASS"
+    },
+    "release_commit": "97f2dbffe777847da31fc2f873c7301487f7b355",
+    "release_ci": "https://github.com/shinjuyeop/edge-asr/actions/runs/47807448638",
+    "release_ci_conclusion": "success"
   },
   "board_preflight": {
     "root_fs": "ext4",
@@ -13237,7 +13242,11 @@
     "before_3h_memavailable_kib": 7300032,
     "after_3h_memavailable_kib": 7014912,
     "before_3h_swap_free_kib": 2097136,
-    "after_3h_swap_free_kib": 2097136
+    "after_3h_swap_free_kib": 2097136,
+    "b19_studio_raw": {
+      "file_count": 32,
+      "sha256": "be79f66e2df4d4d1b578ca133a66ef76ac624e48b4b4ea977d50228fb8d753b5"
+    }
   },
   "verified_host": {
     "full_python_tests": 547,
@@ -13288,5 +13297,91 @@
       "clock_round_trip_ms": 1.5748699111863829,
       "final_visible": true
     }
+  },
+  "post_benchmark_board": {
+    "timestamp": "2026-12-07T20:09:22.694428+09:00",
+    "git_head": "788ef3b62bdccba7e1a44636b1c0a4ead61a8a6e",
+    "git_fsck": "PASS",
+    "nvme_smart_passed": true,
+    "nvme_media_errors": 0,
+    "nvme_critical_warning": 0,
+    "nvme_data_units_written": 305029,
+    "kernel_storage_errors": 0,
+    "disk_free_bytes": 150044045312,
+    "cpu_max_khz": 2400000,
+    "cpu_governor": "ondemand",
+    "throttled_flags": 0,
+    "cpu_temperature": "temp=53.2'C"
+  },
+  "cleanup": {
+    "host_ruff_cache_allocated_bytes_before": 192512,
+    "host_ruff_cache_allocated_bytes_after": 0,
+    "host_reclaimed_allocated_bytes": 192512,
+    "rp5_reclaimed_bytes": 0
+  },
+  "browser_release": {
+    "catalog_runs": 130,
+    "long_records": {
+      "B19 · 1시간 반복 입력": 13,
+      "B19 · 3시간 반복 입력": 37
+    },
+    "replay": {
+      "title": "Edge ASR V1.2 · B19 기준",
+      "raw_live_toggle": true,
+      "played_both": true
+    },
+    "extra_replay": {
+      "title": "Edge ASR V1.1",
+      "raw_live_toggle": true,
+      "played_both": true
+    },
+    "browser": "158.0.8127.107",
+    "grouped_comparison": true,
+    "representative_options": 7,
+    "all_comparison_options": 139,
+    "cross_dataset_warning": true,
+    "live_default": "Edge ASR V1.3",
+    "live": {
+      "run": "74068e5be3717910",
+      "source": "fleurs-1441445080190694850",
+      "profile": "listener_zipformer_b14",
+      "publish_to_received_ms": {
+        "n": 20,
+        "mean": 77.57905329635832,
+        "p50": 87.49951067147776,
+        "p95": 146.96405053837225,
+        "max": 167.29010548442602
+      },
+      "publish_to_dom_ms": {
+        "n": 20,
+        "mean": 76.37412766653567,
+        "p50": 85.98874050052885,
+        "p95": 145.73525359993766,
+        "max": 166.622805488295
+      },
+      "received_to_dom_ms": {
+        "n": 1,
+        "mean": 0.29999995231833054,
+        "p50": null,
+        "p95": null,
+        "max": 0.29999995231833054
+      },
+      "clock_round_trip_ms": 1.677703021094601,
+      "final_visible": true
+    },
+    "restart_on_8765": [
+      "old_endpoint_closed",
+      "same_port_http_200"
+    ],
+    "indexed_runs_before": 143,
+    "indexed_runs_after": 164,
+    "live_worker": {
+      "release_source": "97f2dbffe777847da31fc2f873c7301487f7b355",
+      "finals": 1,
+      "drops": 0,
+      "failures": 0,
+      "duration_s": 11.72
+    },
+    "live_browser_trace_sha256": "877843a619e2a5d598a26c16efde2187c10fe8ba671d801ba0de25c7d2c5e5b6"
   }
 }
