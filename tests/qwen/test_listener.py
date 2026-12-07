@@ -20,6 +20,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from edge_asr.artifacts import digest, write_json, write_jsonl
+from edge_asr.browser_microphone import FRAMES, UPLOAD_HEADER, BrowserInput
 from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import Audio, load_audio, prepare_track, write_wav
 from edge_asr.replay import argument_parser
@@ -659,6 +660,73 @@ class ListenerTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as error:
             urlopen(request)
         self.assertEqual(error.exception.code, 403)
+
+    def test_browser_microphone_requires_same_origin_start_and_run_token(self):
+        self.library.allow_browser_microphone = True
+        self.library.profiles["browser"] = {
+            "config": "configs/zipformer/cpu-efficient-blank025.toml",
+            "manifest": "manifest.jsonl",
+            "vad_model": "vad.onnx",
+            "replay": {"input_chunk_ms": 80},
+        }
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler(self.library))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        origin = f"http://127.0.0.1:{server.server_port}"
+
+        def post(path, data, *, source=origin, token=None):
+            binary = isinstance(data, bytes)
+            headers = {
+                "Content-Type": "application/octet-stream" if binary else "application/json",
+            }
+            if source is not None:
+                headers["Origin"] = source
+            if token:
+                headers["X-Microphone-Token"] = token
+            request = Request(
+                origin + path, data=data if binary else json.dumps(data).encode(), headers=headers
+            )
+            with urlopen(request) as response:
+                return json.load(response)
+
+        launch = {"profile": "browser", "microphone": {"source": "browser", "seconds": 30}}
+        with patch("edge_asr.viewer.runs.subprocess.Popen") as popen:
+            popen.return_value.poll.return_value = None
+            with self.assertRaises(HTTPError) as blocked:
+                post("/api/launch", launch, source=None)
+            self.assertEqual(blocked.exception.code, 403)
+            active = post("/api/launch", launch)
+        run_id, token = active["id"], active["microphone_token"]
+        self.assertNotIn(token, json.dumps(self.library.catalog()))
+        output = self.library.runs[run_id].path
+        output.mkdir(parents=True)
+        write_json(output / "worker.json", {**self.worker, "status": "ready"})
+        endpoint = f"/api/microphone?id={run_id}"
+        packet = UPLOAD_HEADER.pack(0, 0.08) + bytes(FRAMES * 2)
+        with BrowserInput(self.library.browser_input[1]):
+            for source, secret, status in (
+                (None, token, 403),
+                (origin, "wrong", 403),
+                (origin, token, 400),
+            ):
+                with self.subTest(status=status), self.assertRaises(HTTPError) as blocked:
+                    post(endpoint, packet, source=source, token=secret)
+                self.assertEqual(blocked.exception.code, status)
+            post(
+                "/api/start",
+                {
+                    "id": run_id,
+                    "microphone_token": token,
+                    "browser_capture": {
+                        "context_rate": 48000,
+                        "track_rate": 44100,
+                        "clock_offset_s": 1,
+                        "clock_rtt_s": 0.05,
+                    },
+                },
+            )
+            self.assertEqual(post(endpoint, packet, token=token)["frame"], 0)
 
     def test_optional_stage_fields_remain_unmeasured(self):
         self.assertEqual(compact_event(event(0, 0, 3200, 0.3, "전사"))["stages"], {})

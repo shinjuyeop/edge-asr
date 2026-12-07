@@ -1,5 +1,6 @@
 import {sourceReview, reviewTranscript} from './review.mjs';
 import {captionPresentation, captionVtt, continuousCaption, finalRecords, isCaptionEvent} from './captions.mjs';
+import {microphoneAvailable, openBrowserMic} from './browser-mic.mjs';
 const schedulerNames={
   latest:'최신 입력 우선', paced:'처리량에 따라 간격 조절', headroom:'예상 완료 시간과 남은 여유',
   headroom_followup:'후속 요청의 접두부 시간과 여유', first_text:'첫 유용한 본문까지의 예상 시간',
@@ -113,6 +114,12 @@ export function createListener(browser=globalThis) {
   let archiveSelection=null, formattedRun=false, formattedPeer=false;
   let runLiveSpacing=false, peerLiveSpacing=false, captionViewChosen=false;
   let livePresentation;
+  let browserTicket=null, browserCapture=null, micClockOrigin=null, micFrames=0;
+  let micLatency=null, micUpload=null, micRtt=null, micInFlight=null;
+  const browserSelected=()=>$('microphoneSource').value==='browser';
+  const remoteRun=()=>run?.input?.source==='browser'||
+    Boolean(run&&catalog?.active?.id===run.id&&catalog.active.microphone_source==='browser');
+  const ticket=id=>browserTicket?.id===id?{microphone_token:browserTicket.value}:{};
   const reviewing = () => mode==='replay' && !isMic() && $('replayStyle').value==='source';
   const isMic = () => run?.input?.kind==='microphone';
   const isLive = () => mode!=='replay';
@@ -187,7 +194,11 @@ export function createListener(browser=globalThis) {
   }
   async function calibrate(){for(let i=0;i<4;i++)await synchronize();}
   function updateControls(){
-    for(const id of ['replayTab','liveTab','micTab','runSelect','profileSelect','recordDataset','recordResearch','liveResearch','historyRun','historyPeer','backToModels','liveDataset','sourceSelect','joinSelect','joinRun','deviceSelect','micDuration','micReference','refreshDevices'])$(id).disabled=busy;
+    for(const id of ['replayTab','liveTab','micTab','runSelect','profileSelect','recordDataset','recordResearch','liveResearch','historyRun','historyPeer','backToModels','liveDataset','sourceSelect','joinSelect','joinRun','deviceSelect','microphoneSource','micDuration','micReference','refreshDevices'])$(id).disabled=busy;
+    $('browserMicOption').hidden=!catalog?.allow_browser_microphone;
+    const owner=Boolean(run&&browserTicket?.id===run.id);
+    const recording=Boolean((remoteRun()&&run&&!run.terminal)||browserCapture);
+    for(const id of ['microphoneSource','deviceSelect','micDuration','refreshDevices'])$(id).disabled||=mode==='mic'&&recording;
     $('loadRun').disabled=busy||!replaySelection().id;
     $('runSelect').disabled=busy||!$('runSelect').value;
     $('joinSelect').disabled=busy||(curated()?!$('joinSelect').value:!catalog?.runs.length);$('joinRun').disabled=$('joinSelect').disabled;
@@ -207,6 +218,11 @@ export function createListener(browser=globalThis) {
     $('play').disabled=busy||selectionDirty||(mode==='mic'&&follow&&run?.status==='replaying')||(mode==='mic'?(!run||(!run.terminal&&!['ready','replaying'].includes(run.status))||(run.terminal&&!buffer)):(!buffer||(mode==='live'&&(run?.terminal||!['ready','replaying'].includes(run?.status)))));
     $('stopRun').disabled=busy||!isLive()||!run?.can_stop;
     $('finishMic').disabled=busy||mode!=='mic'||!run?.can_stop||run?.status!=='replaying';
+    if(remoteRun()&&!run.terminal){
+      $('play').disabled||=!owner||Boolean(browserCapture)||run.status!=='ready';
+      $('stopRun').disabled||=!owner;
+      $('finishMic').disabled||=!owner||!browserCapture;
+    }
     $('openMic').disabled=busy||Boolean(catalog?.active)||!$('savedMic').value;
     $('micExports').hidden=!(isMic()&&run.terminal&&run.audio);
     for(const id of ['saveMicRaw','saveMicSpaced','saveMicVtt'])$(id).disabled=!events.some(e=>e.type==='result'&&e.kind==='final'&&e.status==='success'&&e.hypothesis);
@@ -214,6 +230,8 @@ export function createListener(browser=globalThis) {
     for(const button of $('sourceRows').querySelectorAll('button')){button.disabled=$('seek').disabled;button.closest('tr').classList.toggle('listenable',!button.disabled);}
   }
   function clearRun(){
+    browserCapture?.close();browserCapture=null;
+    micClockOrigin=micLatency=micUpload=micRtt=micInFlight=null;micFrames=0;
     stopAudio();epoch++;run=null;events=[];historyKey=null;lastDomText=null;buffer=null;cursor=0;position=0;lastEventKey='';tableKey='';
     livePresentation=null;
     review=null;reviewDone=false;$('seek').min=0;
@@ -236,18 +254,39 @@ export function createListener(browser=globalThis) {
     $('replaySetup').hidden=value!=='replay';$('liveSetup').hidden=value==='replay';
     $('micFields').hidden=value!=='mic';$('sourceSelect').hidden=value==='mic';$('sourceLabel').hidden=value==='mic';$('finishMic').hidden=value!=='mic';
     $('liveDataset').hidden=$('liveDatasetLabel').hidden=value==='mic'||!catalog?.datasets?.length;
-    $('inputHelp').textContent=value==='mic'?'RP5에 연결된 마이크를 사용합니다. 녹음은 입력 종료 후 재생할 수 있습니다.':'모델 준비가 끝나면 시작을 누르세요.';
+    $('inputHelp').textContent=value==='mic'?'장치를 선택한 뒤 마이크 시작을 눌러 입력을 시작하세요.':'모델 준비가 끝나면 시작을 누르세요.';
     $('liveSetup').setAttribute('aria-labelledby',value==='mic'?'micTab':'liveTab');
-    $('modeBadge').textContent=value==='mic'?'RP5 마이크':value==='live'?'RP5 라이브':'기록 재생';
+    $('modeBadge').textContent=value==='mic'?'마이크':value==='live'?'RP5 라이브':'기록 재생';
     notice(value==='mic'?'입력 장치와 구성을 선택해 준비하세요.':value==='live'?'구성과 음원을 선택해 준비하세요.':'저장된 실행을 선택한 뒤 기록 불러오기를 누르세요.');
   }
-  async function refreshDevices(){const data=await api('/api/devices');$('deviceSelect').replaceChildren(...(data.devices.length?data.devices.map(d=>option(d.id,d.name)):[option('','입력 장치 없음')]));if(!data.devices.length)notice('RP5에서 녹음 장치를 찾지 못했습니다. 연결 후 장치 새로 확인을 누르세요.',true);updateControls();}
+  async function refreshDevices(){
+    const select=$('deviceSelect'),previous=select.value;
+    let devices=[];
+    if(browserSelected()){
+      $('deviceLabel').textContent='브라우저 입력 장치';
+      if(microphoneAvailable(browser)){
+        const listed=await navigator.mediaDevices.enumerateDevices();
+        devices=[{id:'default',name:'브라우저 기본 마이크'},...listed
+          .filter(d=>d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications')
+          .map((d,i)=>({id:d.deviceId,name:d.label||`브라우저 마이크 ${i+1}`}))];
+        notice('마이크 시작을 누르면 브라우저가 장치 사용 권한을 요청합니다.');
+      }else notice('집 PC 브라우저에서 SSH 터널의 localhost 주소를 여세요.',true);
+    }else{
+      $('deviceLabel').textContent='RP5 입력 장치';
+      devices=(await api('/api/devices')).devices;
+      if(!devices.length)notice('RP5에서 녹음 장치를 찾지 못했습니다. 연결 후 장치 새로 확인을 누르세요.',true);
+    }
+    select.replaceChildren(...(devices.length?devices.map(d=>option(d.id,d.name)):[option('','입력 장치 없음')]));
+    if(devices.some(d=>d.id===previous))select.value=previous;
+    updateControls();
+  }
   async function resetSelection(){
     // 종료가 실패하면 이전 실행을 유지해 재시도할 수 있게 한다.
     stopAudio();follow=false;epoch++;loadingAudio=false;selectionDirty=true;
     if(run?.can_stop){
       notice('이전 평가 종료 중입니다. 종료 확인 후 새 음원을 준비할 수 있습니다.');
-      await api('/api/stop',{id:run.id});
+      browserCapture?.close();browserCapture=null;
+      await api('/api/stop',{id:run.id,...ticket(run.id)});
     }
     clearRun();await refreshCatalog();
     notice('선택이 변경되었습니다. RP5 실행 준비를 누르세요.');
@@ -458,7 +497,13 @@ export function createListener(browser=globalThis) {
     $('failures').textContent=`실패 ${run?.failed_calls??'—'} · 최종 우선 취소 ${run?.cancelled_calls??0} · 입력 드롭 ${run?.dropped_chunks??'—'}`;
     for(const id of ['firstMetric','fourMetric','finalMetric','cerMetric'])$(id).dataset.empty=String(['—','미측정','평가 대기'].includes($(id).textContent));
     $('micTelemetry').hidden=!isMic();
-    if(isMic()){const t=run.capture||{},d=run.device_status||{};$('micTelemetry').textContent=`입력 ${sec(t.captured_frames==null?null:t.captured_frames/16000)} · 레벨 ${t.rms_dbfs==null?'—':t.rms_dbfs.toFixed(1)+' dBFS'} · 드롭 ${t.dropped_chunks??'—'}청크 · 클리핑 ${t.clipped_samples??'—'}샘플 · 하드웨어 넘침 ${t.hardware_overruns??'—'} · CPU ${d.cpu0_freq_khz==null?'—':Math.round(d.cpu0_freq_khz/1000)+'MHz'} · 온도 ${d.temperature_mc==null?'—':(d.temperature_mc/1000).toFixed(1)+'°C'} · 제한 플래그 ${d.current_limits??'—'}`;}
+    if(isMic()){
+      const t=run.capture||{},d=run.device_status||{},format=run.input.browser_capture;
+      const device=remoteRun()
+        ?`트랙/Worklet ${format?.track_rate??'—'}/${format?.context_rate??'—'}Hz · 전송 최대 ${micInFlight??'—'}/4 · RP5 입력 큐 최대 ${t.capture_queue_peak_chunks??'—'}/4 · 재정렬/중복 ${t.browser_reordered_chunks??'—'}/${t.browser_duplicate_chunks??'—'}`
+        :`하드웨어 넘침 ${t.hardware_overruns??'—'}`;
+      $('micTelemetry').textContent=`입력 ${sec(t.captured_frames==null?null:t.captured_frames/16000)} · 레벨 ${t.rms_dbfs==null?'—':t.rms_dbfs.toFixed(1)+' dBFS'} · 드롭 ${t.dropped_chunks??'—'}청크 · 클리핑 ${t.clipped_samples??'—'}샘플 · ${device} · CPU ${d.cpu0_freq_khz==null?'—':Math.round(d.cpu0_freq_khz/1000)+'MHz'} · 온도 ${d.temperature_mc==null?'—':(d.temperature_mc/1000).toFixed(1)+'°C'} · 제한 플래그 ${d.current_limits??'—'}`;
+    }
   }
   function highlightSource(){
     for(const tr of $('sourceRows').querySelectorAll('tr[data-index]')){
@@ -547,9 +592,14 @@ export function createListener(browser=globalThis) {
     renderPeer(horizon,formattedPeer?formatted:false);
     const domText=$('hypothesis').textContent;
     if(run&&changed&&domText!==lastDomText){
+      const applied=performance.now()/1000;
+      const captureToDom=mode==='mic'&&micClockOrigin!==null&&Number.isFinite(changed.end_frame)
+        ?applied-micClockOrigin-Math.min(micFrames,changed.end_frame)/16000:null;
+      if(captureToDom!==null)micLatency=captureToDom;
       observations.push({type:'dom_caption',mode,review_source:reviewing()?review?.index:null,
         job_id:changed.job_id,segment_id:changed.segment_id,revision:changed.revision??null,token_index:changed.token_index??null,
-        published_s:changed.display_published_s??changed.published_s,browser_applied_s:performance.now()/1000,track_s:at,text:domText});
+        published_s:changed.display_published_s??changed.published_s,browser_applied_s:applied,track_s:at,text:domText,
+        capture_end_to_dom_s:captureToDom});
     }
     lastDomText=domText;
     if(!resultsShown&&((buffer&&at>=buffer.duration)||(isLive()&&follow&&run?.terminal))){resultsShown=true;$('finalResult').open=true;}
@@ -595,6 +645,7 @@ export function createListener(browser=globalThis) {
         }
       }
       events.push(...state.events);cursor=state.cursor;run=state;
+      if(run.terminal&&browserCapture){browserCapture.close();browserCapture=null;}
       if(isLive()&&follow&&state.events.length)renderCaption(nowPosition());
       const names={preparing:'모델 준비·워밍업 중',ready:'준비 완료',replaying:isMic()?'마이크 입력·추론 중':audioEnded?'음원 종료 · 추론 결과 대기':'1배속 입력·추론 중',draining:'입력 종료 · 남은 추론 처리 중',completed:'추론 완료 · 결과 보존',failed:'실패 기록 있음',interrupted:'중단됨'};
       $('runStatus').textContent=names[run.status]||run.status;$('runStatus').dataset.state=run.status;connection(true);
@@ -604,13 +655,65 @@ export function createListener(browser=globalThis) {
       renderConditions();renderMetrics();if(run.error)notice(run.error.message||String(run.error),true);
       const key=`${run.sources.length}:${Boolean(run.summary)}:${$('sort').value}`;if(key!==tableKey){tableKey=key;renderTable();}
       if(withAudio&&run.audio&&!buffer&&!selectionDirty&&(!isMic()||run.terminal))await loadAudio(myEpoch);
-      if(isLive()&&run.terminal&&follow&&!completionNotified){completionNotified=true;notice(isMic()?'입력이 종료되었습니다. 결과를 확인하거나 녹음 재생을 누르세요.':'추론이 종료되었습니다. 확정 전사와 측정값을 확인하세요.');await refreshCatalog();}
+      if(isLive()&&run.terminal&&follow&&!completionNotified){completionNotified=true;if(!run.error)notice(isMic()?'입력이 종료되었습니다. 결과를 확인하거나 녹음 재생을 누르세요.':'추론이 종료되었습니다. 확정 전사와 측정값을 확인하세요.');await refreshCatalog();}
       if(mode==='mic')$('play').textContent=run.terminal?'녹음 재생':run.status==='ready'?'마이크 시작':'마이크 입력 중';
     }catch(e){if(epoch===myEpoch){connection(false);notice(e.message,true);}}
+  }
+  async function playBrowserMic(){
+    const id=run.id, access=ticket(id);
+    if(!access.microphone_token)throw Error('이 브라우저에서 준비한 마이크 입력만 시작할 수 있습니다.');
+    let started=false;
+    const end=request=>api('/api/finish',{id,...access,...request});
+    try{
+      browserCapture=await openBrowserMic(browser,{
+        device:$('deviceSelect').value,seconds:Number($('micDuration').value),
+        start:async format=>{
+          await calibrate();
+          await api('/api/start',{id,...access,browser_capture:{
+            ...format,clock_offset_s:calibration.offset,clock_rtt_s:calibration.rtt,
+          }});
+          started=true;
+        },
+        transmit:async (packet,signal)=>{
+          const r=await fetch(`/api/microphone?id=${encodeURIComponent(id)}`,{
+            method:'POST',headers:{'Content-Type':'application/octet-stream','X-Microphone-Token':access.microphone_token},
+            body:packet,signal,
+          });
+          const value=await r.json();
+          if(!r.ok)throw Error(value.error||`HTTP ${r.status}`);
+          return value;
+        },
+        finish:frame=>end({frame}),
+        observe:row=>{
+          if(row.type==='microphone_produced'){
+            micFrames=row.frame+row.frames;
+            micClockOrigin??=row.captured_s-micFrames/16000;
+          }
+          if(row.type==='microphone_chunk'){
+            micRtt=row.ack_s-row.sent_s;micInFlight=row.max_in_flight;
+            micUpload=calibration?row.received_rp5_s-calibration.offset-row.captured_s:null;
+            row.upload_estimate_s=micUpload;
+          }
+          observations.push(row);
+        },
+        failed:async error=>{
+          browserCapture=null;
+          notice(error.message,true);
+          if(started)await end({error:error.message.slice(0,160)}).catch(()=>{});
+        },
+      });
+      follow=true;notice('현재 브라우저 마이크가 입력을 보내고 있습니다.');
+    }catch(error){
+      if(started)await end({error:error.message.slice(0,160)}).catch(()=>{});
+      else await api('/api/stop',{id,...access}).catch(()=>{});
+      if(error.name==='NotAllowedError')throw Error('브라우저 마이크 권한을 허용한 뒤 다시 준비하세요.');
+      throw error;
+    }
   }
   async function play(){
     if(mode==='mic'){
       if(run.terminal){await openMicRecording(run.id);return play();}
+      if(remoteRun())return playBrowserMic();
       await calibrate();if(!run.clock){await api('/api/start',{id:run.id});}follow=true;notice('마이크 입력이 시작됩니다. RP5에 연결한 마이크에 말하세요.');return;
     }
     if(!buffer)return;const myEpoch=epoch;await audioContext().resume();if(epoch!==myEpoch)return;
@@ -649,7 +752,10 @@ export function createListener(browser=globalThis) {
       if(isLive()&&calibration){const serverNow=performance.now()/1000+calibration.offset;const origin=run?.clock?.t0_monotonic_s||run?.scheduled?.start_monotonic_s;
         const drift=origin&&playing?at-(serverNow-origin):null;
         $('sync').textContent=`왕복 ${(calibration.rtt*1000).toFixed(0)}ms · 재생 차이 ${drift==null?'—':`${(drift*1000).toFixed(0)}ms`}`;
-        $('network').textContent=`서버 발행→브라우저 수신 추정 ${lastArrival==null?'—':sec(lastArrival)} · 왕복/2 ${(calibration.rtt*500).toFixed(0)}ms (시계 추정 참고, 편도 실측 아님)`;
+        const ms=value=>value==null?'—':`${(value*1000).toFixed(0)}ms`;
+        $('network').textContent=remoteRun()
+          ?`시계 확인 왕복 ${ms(calibration.rtt)} · 블록 왕복 ${ms(micRtt)} · 수집→RP5 추정 ${ms(micUpload)} · 음향 프레임 끝→자막 적용 추정 ${ms(micLatency)}`
+          :`서버 발행→브라우저 수신 추정 ${lastArrival==null?'—':sec(lastArrival)} · 왕복/2 ${(calibration.rtt*500).toFixed(0)}ms (시계 추정 참고, 편도 실측 아님)`;
       }else $('sync').textContent=buffer?(reviewing()?'원음별 확인 · 측정값은 원래 연속 입력 기준':'실측 시간축 재생 · 네트워크 지연 제외'):'음원 준비 전';
     }
     requestAnimationFrame(tick);
@@ -712,7 +818,9 @@ export function createListener(browser=globalThis) {
     }
   });
   $('micTab').onclick=action(async()=>{
-    changeMode('mic');await refreshCatalog();await refreshDevices();
+    changeMode('mic');await refreshCatalog();
+    if(catalog.active?.selection==='microphone')$('microphoneSource').value=catalog.active.microphone_source||'alsa';
+    await refreshDevices();
     if(catalog.active?.selection==='microphone'){
       await selectRun(catalog.active.id);
       $('profileSelect').value=catalog.active.profile;follow=Boolean(run.clock);await calibrate();
@@ -745,13 +853,32 @@ export function createListener(browser=globalThis) {
   $('sourceSelect').onchange=action(resetSelection);
   $('loadRun').onclick=action(()=>{const {id,other}=replaySelection();return selectRun(id,other);});$('play').onclick=action(play);
   $('joinRun').onclick=action(async()=>{await selectRun($('joinSelect').value);if(run.terminal){const id=run.id;changeMode('replay');if(curated())showArchive({id});await selectRun(id);}});
-  $('prepare').onclick=action(async()=>{const request={profile:$('profileSelect').value,selection:$('sourceSelect').value};if(mode==='mic')request.microphone={device:$('deviceSelect').value,seconds:Number($('micDuration').value),reference:$('micReference').value};else if($('liveDataset').value)request.dataset=$('liveDataset').value;const r=await api('/api/launch',request);await refreshCatalog();await selectRun(r.id);});
+  $('prepare').onclick=action(async()=>{
+    const request={profile:$('profileSelect').value,selection:$('sourceSelect').value};
+    if(mode==='mic')request.microphone={
+      source:$('microphoneSource').value,
+      ...(browserSelected()?{}:{device:$('deviceSelect').value}),
+      seconds:Number($('micDuration').value),reference:$('micReference').value,
+    };
+    else if($('liveDataset').value)request.dataset=$('liveDataset').value;
+    const r=await api('/api/launch',request);
+    browserTicket=r.microphone_token?{id:r.id,value:r.microphone_token}:null;
+    await refreshCatalog();await selectRun(r.id);
+  });
+  $('microphoneSource').onchange=action(async()=>{await resetSelection();await refreshDevices();});
   $('refreshDevices').onclick=action(refreshDevices);
   for(const id of ['deviceSelect','micDuration'])$(id).onchange=action(resetSelection);
-  $('finishMic').onclick=action(async()=>{await api('/api/finish',{id:run.id});$('finishMic').disabled=true;notice('마이크 입력을 종료하고 남은 추론을 기다립니다. 결과와 녹음은 보존됩니다.');});
+  $('finishMic').onclick=action(async()=>{
+    if(remoteRun()){
+      const capture=browserCapture;browserCapture=null;
+      await capture?.stop();
+    }else await api('/api/finish',{id:run.id});
+    $('finishMic').disabled=true;notice('마이크 입력을 종료하고 남은 추론을 기다립니다. 결과와 녹음은 보존됩니다.');
+  });
   $('stopRun').onclick=action(async()=>{
     stopAudio();follow=false;epoch++;loadingAudio=false;selectionDirty=true;notice('평가 종료 중입니다.');
-    await api('/api/stop',{id:run.id});await refreshCatalog();await poll();notice('평가가 종료되었습니다. 기록은 보존되며 다시 준비할 수 있습니다.');
+    browserCapture?.close();browserCapture=null;
+    await api('/api/stop',{id:run.id,...ticket(run.id)});await refreshCatalog();await poll();notice('평가가 종료되었습니다. 기록은 보존되며 다시 준비할 수 있습니다.');
   });
   $('replayStyle').onchange=()=>{if(!buffer)return;if(isHybrid(run)||isHybrid(peer))$('replayStyle').value='continuous';const index=Math.max(0,currentSource);stopAudio();if(reviewing())selectReview(index);else{review=null;reviewDone=false;$('play').textContent='재생';$('seek').min=0;$('seek').max=playbackEnd();lastEventKey='';renderCaption(position);updateControls();notice('원래 발행 시간축으로 연속 재생합니다.');}};
   $('nextSource').onclick=action(async()=>{if(!review||review.index+1>=run.sources.length)return;await audioContext().resume();selectReview(review.index+1);playAudio(position);});
@@ -773,8 +900,9 @@ export function createListener(browser=globalThis) {
   $('saveMicRaw').onclick=()=>saveMic('txt',micFinals('raw').map(e=>e.hypothesis).join('\n'));
   $('saveMicSpaced').onclick=()=>saveMic('txt',micFinals('live').map(e=>e.hypothesis).join('\n'));
   $('saveMicVtt').onclick=()=>saveMic('vtt',captionVtt(micFinals('live'),run.capture?.captured_frames));
-  $('download').onclick=()=>{const blob=new Blob([JSON.stringify({run:run?.id,mode,userAgent:navigator.userAgent,audioOutputLatency:context?.outputLatency??null,scope:'브라우저 수신, DOM 텍스트 적용 및 재생 추정 시각. 물리 화면·음향 출력 미측정.',observations},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`listener-${run?.id||'session'}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+  $('download').onclick=()=>{const blob=new Blob([JSON.stringify({run:run?.id,mode,userAgent:navigator.userAgent,audioOutputLatency:context?.outputLatency??null,scope:'브라우저 수집 프레임, DOM 텍스트 적용 및 재생 추정 시각. 물리 ADC·화면·음향 출력 미측정.',observations},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`listener-${run?.id||'session'}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
   window.addEventListener('resize',drawWave);
+  window.addEventListener('pagehide',()=>browserCapture?.close());
   async function start(){
   await refreshCatalog().catch(e=>{connection(false);notice(e.message,true);});
   setInterval(()=>{

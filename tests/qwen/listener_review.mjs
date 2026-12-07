@@ -4,9 +4,44 @@ import assert from 'node:assert/strict';
 import {createListener, runConditions, synchronizedAudio} from '../../src/edge_asr/viewer/web/listener.mjs';
 import {sourceReview, reviewTranscript} from '../../src/edge_asr/viewer/web/review.mjs';
 import {captionPresentation, captionVtt, continuousCaption} from '../../src/edge_asr/viewer/web/captions.mjs';
+import {PcmResampler, pcm16} from '../../src/edge_asr/viewer/web/pcm-resampler.mjs';
+import {pcmPacket} from '../../src/edge_asr/viewer/web/browser-mic.mjs';
 const sources=[{id:'a',start:0,end:32000,reference:'첫 문장'},{id:'b',start:32000,end:64000,reference:'다음 문장'}];
 const event=(job,start,end,at,text,extra={})=>({job_id:job,segment_id:job,start_frame:start,end_frame:end,published_s:at,hypothesis:text,type:'result',kind:'final',status:'success',displayed:true,...extra});
 const events=[event(0,0,16000,1.5,'첫'),event(1,16000,32000,3.2,'문장',{displayed:false}),event(2,32000,64000,4.5,'다음 문장')];
+
+test('browser PCM keeps the same sample clock across render blocks and flushes its tail',()=>{
+ for(const rate of [16000,44100,48000]){
+  const input=Float32Array.from({length:rate+123},(_,i)=>0.6*Math.sin(2*Math.PI*1000*i/rate));
+  function convert(block){
+   const resampler=new PcmResampler(rate), output=[];
+   const emit=x=>output.push(pcm16(x));
+   for(let i=0;i<input.length;i+=block)resampler.push([input.subarray(i,i+block)],emit);
+   resampler.drain(emit,true);
+   return output;
+  }
+  const fragmented=convert(128);
+  assert.deepEqual(fragmented,convert(389));
+  assert.equal(fragmented.length,Math.floor(input.length*16000/rate));
+  assert.ok(Math.max(...fragmented.slice(320,1600))>19000);
+ }
+});
+
+test('browser PCM attenuates aliases, mixes channels and uses little endian audio in the packet',()=>{
+ const rate=48000, input=Float32Array.from({length:4800},(_,i)=>Math.sin(2*Math.PI*12000*i/rate));
+ const out=[], convert=new PcmResampler(rate);
+ convert.push([input],v=>out.push(v));
+ assert.ok(Math.max(...out.slice(40,-40).map(Math.abs))<0.02);
+ const one=new PcmResampler(16000), mono=[];
+ one.push([new Float32Array([1,-1]),new Float32Array([0,0])],v=>mono.push(pcm16(v)));
+ assert.deepEqual(mono,[16384,-16384]);
+ const iv=new DataView(new ArrayBuffer(4));
+ mono.forEach((v,i)=>iv.setInt16(i*2,v,true));
+ const packet=pcmPacket(1280,2.5,iv.buffer), header=new DataView(packet.buffer);
+ assert.equal(header.getUint32(0),1280);
+ assert.equal(header.getFloat64(4),2.5);
+ assert.deepEqual([...packet.slice(12)],[0,64,0,192]);
+});
 
 test('recording VTT uses confirmed audio coordinates and excludes padding',()=>{
  const rows=[event(0,0,40000,3,'가 < 나',{owned_start_frame:16000}),event(1,40000,50000,4,'끝')];

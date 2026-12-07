@@ -2,7 +2,9 @@
 
 import fcntl
 import json
+import math
 import os
+import secrets
 import signal
 import subprocess
 import sys
@@ -12,6 +14,7 @@ import tomllib
 import uuid
 
 from edge_asr.artifacts import digest, write_json, write_jsonl
+from edge_asr.browser_microphone import ABORT, FINISH, PCM, relay, unpack_upload
 from edge_asr.captions.sidecar import CaptionSidecar
 from edge_asr.dataset import load_manifest, prepare_track, write_wav
 from edge_asr.replay import QWEN_REPLAY_KIND, REPLAY_KINDS, argument_parser
@@ -235,6 +238,10 @@ class Library:
         self.recording_models = settings.get("recording_models")
         self.recording_receipts = {}
         self.allow_microphone = settings.get("allow_microphone", True)
+        self.allow_browser_microphone = self.allow_microphone and settings.get(
+            "allow_browser_microphone", False
+        )
+        self.browser_input = None
         self.microphone_profiles = settings.get("microphone_profiles")
         self.microphone_runs = {}
         studio = settings.get("studio", {})
@@ -299,6 +306,7 @@ class Library:
                         saved["profile_id"],
                         saved["dataset"],
                         microphone=receipt.parent.name.startswith("microphone-"),
+                        browser=saved.get("microphone_source") == "browser",
                     )
 
     def add(self, path):
@@ -306,10 +314,13 @@ class Library:
         self.runs[value.id] = value
         return value
 
-    def add_live_record(self, path, profile_id, dataset, *, microphone=False):
+    def add_live_record(self, path, profile_id, dataset, *, microphone=False, browser=False):
         run = self.add(path)
         if microphone:
-            self.microphone_runs[run.id] = f"RP5 녹음 · {path.name.removeprefix('microphone-')}"
+            source = "브라우저" if browser else "RP5"
+            self.microphone_runs[run.id] = (
+                f"{source} 녹음 · {path.name.removeprefix('microphone-')}"
+            )
         if dataset in self.datasets and profile_id in self.profiles:
             title = self.profiles[profile_id].get("title", profile_id)
             self.run_labels[run.id] = {"title": f"{title} · {path.name}", "dataset": dataset}
@@ -389,6 +400,7 @@ class Library:
         catalog = {
             "active": active,
             "allow_microphone": self.allow_microphone,
+            "allow_browser_microphone": self.allow_browser_microphone,
             "microphone_runs": [
                 {"id": run_id, "title": title}
                 for run_id, title in reversed(self.microphone_runs.items())
@@ -561,6 +573,12 @@ class Library:
                 raise ValueError("이미 준비 또는 실행 중인 평가가 있습니다.")
             if microphone is not None and not self.allow_microphone:
                 raise ValueError("이 청취 목록은 WAV 입력을 사용합니다.")
+            source = microphone.get("source", "alsa") if microphone is not None else None
+            if microphone is not None and source not in ("alsa", "browser"):
+                raise ValueError("마이크 입력 방식을 선택하세요.")
+            browser = source == "browser"
+            if browser and not self.allow_browser_microphone:
+                raise ValueError("이 청취 목록에는 브라우저 마이크가 설정되지 않았습니다.")
             if (
                 microphone is not None
                 and self.microphone_profiles is not None
@@ -604,7 +622,7 @@ class Library:
                 if microphone is not None:
                     from edge_asr.microphone import devices
 
-                    if microphone["device"] not in {d["id"] for d in devices()}:
+                    if not browser and microphone["device"] not in {d["id"] for d in devices()}:
                         raise ValueError("마이크 목록을 새로 확인해 장치를 선택하세요.")
                     seconds, reference = microphone["seconds"], microphone.get("reference", "")
                     if type(seconds) is not int or not 5 <= seconds <= 600:
@@ -651,7 +669,7 @@ class Library:
                 if microphone is not None:
                     args += [
                         "--microphone-device",
-                        microphone["device"],
+                        "브라우저 마이크" if browser else microphone["device"],
                         "--microphone-seconds",
                         str(seconds),
                         "--reference",
@@ -659,6 +677,11 @@ class Library:
                         "--stop-signal",
                         str(output / "viewer-finish.json"),
                     ]
+                if browser:
+                    private = inputs / "browser-input"
+                    private.mkdir(mode=0o700)
+                    socket_path = private / "pcm.sock"
+                    args += ["--browser-microphone-socket", str(socket_path)]
                 argument_parser().parse_args(args)
                 script = str(self.root / "scripts/edge_asr.py")
                 worker = [*worker_prefix, sys.executable, script, "tools", "replay-qwen3", *args]
@@ -709,6 +732,7 @@ class Library:
                         "profile_id": profile_id,
                         "dataset": dataset,
                         "collection": self.collection_id,
+                        "microphone_source": source,
                         "scope": "청취 도구 동시 실행. 기존 무관측 벤치마크와 구분.",
                     },
                 )
@@ -728,15 +752,53 @@ class Library:
                         },
                     )
                 self.active_id = self.add_live_record(
-                    output, profile_id, dataset, microphone=microphone is not None
+                    output, profile_id, dataset, microphone=microphone is not None, browser=browser
                 ).id
+                self.browser_input = (
+                    (secrets.token_urlsafe(32), socket_path, seconds * 16000) if browser else None
+                )
                 self.stopping = False
                 self.active = {"id": self.active_id, "profile": profile_id, "selection": selection}
+                if microphone is not None:
+                    self.active["microphone_source"] = source
                 if dataset is not None:
                     self.active["dataset"] = dataset
                 return self.active_id
 
-    def finish(self, run_id):
+    def launch_response(self, profile, selection, *, microphone, dataset):
+        with self.lock:
+            run_id = self.launch(profile, selection, microphone=microphone, dataset=dataset)
+            response = {"id": run_id}
+            if self.browser_input:
+                response["microphone_token"] = self.browser_input[0]
+            return response
+
+    def browser_access(self, run_id, token):
+        if not self.browser_input or run_id != self.active_id:
+            raise ValueError("진행 중인 브라우저 입력이 없습니다.")
+        secret, path, frames = self.browser_input
+        if (
+            not isinstance(token, str)
+            or not token.isascii()
+            or not secrets.compare_digest(token, secret)
+        ):
+            raise PermissionError("이 브라우저에서 준비한 마이크 입력만 조작할 수 있습니다.")
+        if self.process.poll() is not None or self.stopping:
+            raise ValueError("RP5 브라우저 입력이 종료됐습니다.")
+        return path, frames
+
+    def upload_microphone(self, run_id, token, packet, received):
+        frame, captured, pcm = unpack_upload(packet)
+        with self.lock:
+            path, limit = self.browser_access(run_id, token)
+            if not (self.runs[run_id].path / "viewer-start.json").exists():
+                raise ValueError("마이크 시작을 먼저 눌러 주세요.")
+            if frame + len(pcm) // 2 > limit:
+                raise ValueError("마이크 녹음 제한을 넘었습니다.")
+            relay(path, PCM, frame, captured, received, pcm)
+        return {"frame": frame, "received_s": received}
+
+    def finish(self, run_id, *, token=None, frame=None, error=None):
         with self.lock:
             if run_id != self.active_id or not self.process or self.process.poll() is not None:
                 raise ValueError("이 서버에서 진행 중인 마이크 입력만 종료할 수 있습니다.")
@@ -744,6 +806,19 @@ class Library:
             run.refresh()
             if run.worker.get("input", {}).get("kind") != "microphone":
                 raise ValueError("마이크 입력이 아닙니다.")
+            if self.browser_input:
+                path, limit = self.browser_access(run_id, token)
+                if not (run.path / "viewer-start.json").exists():
+                    raise ValueError("마이크 입력 시작 후 종료할 수 있습니다.")
+                if error is not None:
+                    if not isinstance(error, str) or len(error) > 160:
+                        raise ValueError("마이크 오류 정보가 올바르지 않습니다.")
+                    relay(path, ABORT, 0, 0, time.perf_counter(), error.encode())
+                else:
+                    if type(frame) is not int or not 0 <= frame <= limit:
+                        raise ValueError("종료 프레임이 올바르지 않습니다.")
+                    relay(path, FINISH, frame, 0, time.perf_counter())
+                return {"status": "draining"}
             if run.worker.get("status") not in ("replaying", "draining"):
                 raise ValueError("마이크 입력 시작 후 종료할 수 있습니다.")
             path = run.path / "viewer-finish.json"
@@ -751,11 +826,13 @@ class Library:
                 write_json(path, {"requested_monotonic_s": time.perf_counter()})
             return {"status": "draining"}
 
-    def stop(self, run_id):
+    def stop(self, run_id, *, token=None):
         with self.lock:
             if run_id != self.active_id or not self.process:
                 raise ValueError("이 서버에서 실행한 평가만 중단할 수 있습니다.")
             if self.process.poll() is None:
+                if self.browser_input and not self.stopping:
+                    self.browser_access(run_id, token)
                 if not self.stopping:
                     # guard가 자기 추론 그룹을 정리한다. 정리 중 SIGINT를 반복하지 않는다.
                     self.process.send_signal(signal.SIGINT)
@@ -773,7 +850,7 @@ class Library:
                     write_json(run.path / "viewer-stop.json", {"status": "stopped"})
             return {"status": "stopped"}
 
-    def start(self, run_id):
+    def start(self, run_id, *, token=None, browser_capture=None):
         with self.lock:
             if (
                 run_id != self.active_id
@@ -785,10 +862,41 @@ class Library:
             run = self.runs[run_id]
             run.refresh()
             path = run.path / "viewer-start.json"
+            if self.browser_input:
+                self.browser_access(run_id, token)
             if path.exists():
                 return read(path)
             if run.worker.get("status") != "ready":
                 raise ValueError("워밍업·입력 준비가 완료되어야 시작할 수 있습니다.")
-            value = {"start_monotonic_s": time.perf_counter() + 3}
+            value = {"start_monotonic_s": time.perf_counter() + (0 if self.browser_input else 3)}
+            if self.browser_input:
+                if not isinstance(browser_capture, dict):
+                    raise ValueError("브라우저 샘플링 설정이 필요합니다.")
+                rate = browser_capture.get("context_rate")
+                track = browser_capture.get("track_rate")
+                if (
+                    type(rate) is not int
+                    or not 8000 <= rate <= 192000
+                    or (
+                        track is not None
+                        and (type(track) is not int or not 8000 <= track <= 192000)
+                    )
+                ):
+                    raise ValueError("브라우저 샘플링 주파수가 올바르지 않습니다.")
+                offset, rtt = (
+                    browser_capture.get("clock_offset_s"),
+                    browser_capture.get("clock_rtt_s"),
+                )
+                if (
+                    any(type(v) not in (int, float) or not math.isfinite(v) for v in (offset, rtt))
+                    or rtt < 0
+                ):
+                    raise ValueError("브라우저 시간 보정값이 올바르지 않습니다.")
+                value["browser_capture"] = {
+                    "context_rate": rate,
+                    "track_rate": track,
+                    "clock_offset_s": offset,
+                    "clock_rtt_s": rtt,
+                }
             write_json(path, value)
             return value

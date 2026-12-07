@@ -117,7 +117,12 @@
         <label id="sourceLabel" for="sourceSelect">원음</label>
         <select id="sourceSelect"></select>
         <div id="micFields" hidden>
-          <label for="deviceSelect">RP5 입력 장치</label>
+          <label for="microphoneSource">입력 방식</label>
+          <select id="microphoneSource">
+            <option value="alsa">로컬 장치 · RP5 USB 마이크</option>
+            <option id="browserMicOption" value="browser" hidden>원격 장치 · 현재 브라우저 마이크</option>
+          </select>
+          <label id="deviceLabel" for="deviceSelect">RP5 입력 장치</label>
           <select id="deviceSelect"></select>
           <button id="refreshDevices" class="full">장치 새로 확인</button>
           <label for="micDuration">최대 녹음 시간</label>

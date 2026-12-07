@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from edge_asr.browser_microphone import UPLOAD_HEADER, UPLOAD_MAX
 from edge_asr.viewer.indexer import compare
 from edge_asr.viewer.runs import Library
 
@@ -20,6 +21,8 @@ ASSETS = Path(__file__).parent / "web"
 
 def handler(library):
     class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
         def log_message(self, *_):
             pass
 
@@ -29,6 +32,8 @@ def handler(library):
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            if self.close_connection:
+                self.send_header("Connection", "close")
             self.end_headers()
             self.wfile.write(body)
 
@@ -40,12 +45,15 @@ def handler(library):
             )
             self.send_header("Content-Length", str(size))
             self.send_header("Cache-Control", "no-cache")
+            if self.close_connection:
+                self.send_header("Connection", "close")
             self.end_headers()
             with path.open("rb") as stream:
                 while block := stream.read(65536):
                     self.wfile.write(block)
 
         def do_GET(self):
+            self.close_connection = True
             received = time.perf_counter()
             try:
                 if urlparse("http://" + self.headers.get("Host", "")).hostname not in (
@@ -89,6 +97,9 @@ def handler(library):
                     "/": "index.html",
                     "/app.js": "app.js",
                     "/listener.mjs": "listener.mjs",
+                    "/browser-mic.mjs": "browser-mic.mjs",
+                    "/mic-worklet.mjs": "mic-worklet.mjs",
+                    "/pcm-resampler.mjs": "pcm-resampler.mjs",
                     "/review.mjs": "review.mjs",
                     "/captions.mjs": "captions.mjs",
                     "/studio.mjs": "studio.mjs",
@@ -103,6 +114,8 @@ def handler(library):
                 self.json({"error": str(error)}, 400)
 
         def do_POST(self):
+            keep_alive = not self.close_connection
+            self.close_connection = True
             try:
                 if urlparse("http://" + self.headers.get("Host", "")).hostname not in (
                     "localhost",
@@ -112,32 +125,72 @@ def handler(library):
                     return self.json({"error": "localhost 접속만 지원합니다."}, 403)
                 # localhost 전용. 다른 웹 사이트가 브라우저를 통해 실행을 요청하지 못하게 한다.
                 origin = self.headers.get("Origin")
-                if origin and urlparse(origin).netloc != self.headers.get("Host"):
+                same_origin = origin == "http://" + self.headers.get("Host", "")
+                if origin and not same_origin:
                     return self.json({"error": "같은 출처 요청만 지원합니다."}, 403)
+                url = urlparse(self.path)
+                if url.path == "/api/microphone":
+                    if not same_origin:
+                        return self.json({"error": "같은 출처 요청만 지원합니다."}, 403)
+                    if self.headers.get("Content-Type") != "application/octet-stream":
+                        return self.json({"error": "PCM 바이너리가 필요합니다."}, 415)
+                    size = int(self.headers.get("Content-Length", "0"))
+                    if not UPLOAD_HEADER.size + 2 <= size <= UPLOAD_MAX:
+                        raise ValueError("요청 크기 오류")
+                    self.connection.settimeout(2)
+                    pcm = self.rfile.read(size)
+                    if len(pcm) != size:
+                        raise ValueError("PCM 요청이 전송 도중 종료됐습니다.")
+                    receipt = library.upload_microphone(
+                        parse_qs(url.query)["id"][0],
+                        self.headers.get("X-Microphone-Token"),
+                        pcm,
+                        time.perf_counter(),
+                    )
+                    self.close_connection = not keep_alive
+                    return self.json(receipt)
                 if self.headers.get("Content-Type") != "application/json":
                     return self.json({"error": "application/json이 필요합니다."}, 415)
                 size = int(self.headers.get("Content-Length", "0"))
                 if not 0 < size <= 8192:
                     raise ValueError("요청 크기 오류")
                 data = json.loads(self.rfile.read(size))
+                token = data.get("microphone_token")
+                if not same_origin and (
+                    token is not None or (data.get("microphone") or {}).get("source") == "browser"
+                ):
+                    return self.json({"error": "같은 출처 요청만 지원합니다."}, 403)
                 if self.path == "/api/launch":
                     return self.json(
-                        {
-                            "id": library.launch(
-                                data["profile"],
-                                data.get("selection", "all"),
-                                microphone=data.get("microphone"),
-                                dataset=data.get("dataset"),
-                            )
-                        }
+                        library.launch_response(
+                            data["profile"],
+                            data.get("selection", "all"),
+                            microphone=data.get("microphone"),
+                            dataset=data.get("dataset"),
+                        )
                     )
                 if self.path == "/api/finish":
-                    return self.json(library.finish(data["id"]))
+                    return self.json(
+                        library.finish(
+                            data["id"],
+                            token=token,
+                            frame=data.get("frame"),
+                            error=data.get("error"),
+                        )
+                    )
                 if self.path == "/api/start":
-                    return self.json(library.start(data["id"]))
+                    return self.json(
+                        library.start(
+                            data["id"], token=token, browser_capture=data.get("browser_capture")
+                        )
+                    )
                 if self.path == "/api/stop":
-                    return self.json(library.stop(data["id"]))
+                    return self.json(library.stop(data["id"], token=token))
                 self.json({"error": "찾을 수 없습니다."}, 404)
+            except PermissionError as error:
+                self.json({"error": str(error)}, 403)
+            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+                pass
             except Exception as error:
                 self.json({"error": str(error)}, 400)
 

@@ -141,6 +141,7 @@ def run(
     start_signal=None,
     warmup_manifest=None,
     microphone_device=None,
+    browser_microphone_socket=None,
     microphone_seconds=120,
     stop_signal=None,
     reference="",
@@ -158,6 +159,10 @@ def run(
     config = load_evaluation_config(config_path)
     family = config["model"]["family"]
     native = family in ONLINE_TRANSDUCERS
+    if browser_microphone_socket and (
+        not microphone_device or not start_signal or family != "zipformer" or input_chunk_ms != 80
+    ):
+        raise ValueError("브라우저 마이크는 예약 시작과 Zipformer 80ms 입력이 필요합니다.")
     if (
         input_chunk_ms not in ZIPFORMER_INPUT_CHUNK_MS
         or (input_chunk_ms != 100 and family != "zipformer")
@@ -252,6 +257,7 @@ def run(
         if microphone_device:
             info["input"] = {
                 "kind": "microphone",
+                "source": "browser" if browser_microphone_socket else "alsa",
                 "device": microphone_device,
                 "duration_limit_s": microphone_seconds,
                 "reference": reference,
@@ -472,11 +478,15 @@ def run(
                 if time.perf_counter() > deadline:
                     raise TimeoutError("청취 화면의 시작 요청을 180초 동안 받지 못했습니다.")
                 time.sleep(0.02)
-            target = json.loads(start_signal.read_text())["start_monotonic_s"]
+            request = json.loads(start_signal.read_text())
+            target = request["start_monotonic_s"]
             if not isinstance(target, (int, float)) or not math.isfinite(target):
                 raise ValueError("유한한 예약 시작 시각이 필요합니다.")
-            if not 0 <= target - time.perf_counter() <= 10:
+            earliest = -3 if browser_microphone_socket else 0
+            if not earliest <= target - time.perf_counter() <= 10:
                 raise ValueError("예약 시작 시각은 현재부터 10초 이내여야 합니다.")
+            if browser_microphone_socket:
+                info["input"]["browser_capture"] = request["browser_capture"]
             time.sleep(max(0, target - time.perf_counter()))
 
         def started(t0):
@@ -487,21 +497,30 @@ def run(
         info["replay_resources"] = {}
         with measure_process(info["replay_resources"], sample_device=True):
             if microphone_device:
+                from edge_asr.browser_microphone import BrowserInput
                 from edge_asr.microphone import record
 
                 stream = session.start_stream()
-                audio = record(
-                    microphone_device,
-                    microphone_seconds,
-                    output,
-                    info["telemetry"],
-                    lambda pcm, start, end: session.accept_at(stream, pcm, start, end),
-                    start_gate=start_gate if start_signal else None,
-                    on_start=started,
-                    on_update=lambda: write_json(receipt, info),
-                    stop_signal=stop_signal,
-                    chunk_ms=input_chunk_ms,
+                source = (
+                    BrowserInput(browser_microphone_socket)
+                    if browser_microphone_socket
+                    else nullcontext()
                 )
+                with source as browser:
+                    audio = record(
+                        microphone_device,
+                        microphone_seconds,
+                        output,
+                        info["telemetry"],
+                        lambda pcm, start, end: session.accept_at(stream, pcm, start, end),
+                        start_gate=start_gate if start_signal else None,
+                        on_start=started,
+                        on_update=lambda: write_json(receipt, info),
+                        stop_signal=stop_signal,
+                        chunk_ms=input_chunk_ms,
+                        browser=browser,
+                        browser_timing=lambda: info["input"]["browser_capture"],
+                    )
                 sources = [
                     {
                         "id": "microphone",
@@ -622,6 +641,7 @@ def argument_parser():
         "--microphone-device", help="RP5 ALSA 입력 장치. 지정하면 manifest는 워밍업에만 사용"
     )
     parser.add_argument("--microphone-seconds", type=float, default=120)
+    parser.add_argument("--browser-microphone-socket", type=Path, help=argparse.SUPPRESS)
     parser.add_argument(
         "--stop-signal", type=Path, help="마이크 입력만 정상 종료하고 최종 추론 배출"
     )
