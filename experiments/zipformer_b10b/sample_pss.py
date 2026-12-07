@@ -11,6 +11,45 @@ from pathlib import Path
 from edge_asr.artifacts import write_event
 
 FIELDS = ("Rss", "Pss", "Pss_Anon", "Pss_File", "Pss_Shmem", "Private_Dirty", "Anonymous", "Swap")
+SYSTEM_FIELDS = ("MemTotal", "MemAvailable", "Cached", "SwapFree")
+
+
+def read_kib(path, names):
+    result = {}
+    for line in path.read_text().splitlines():
+        key, _, value = line.partition(":")
+        if key in names:
+            result[key + "_kib"] = int(value.split()[0])
+    return result
+
+
+def replay_processes(worker):
+    proc = Path(f"/proc/{worker}")
+    guard = int((proc / "stat").read_text().rsplit(")", 1)[1].split()[1])
+    children = [
+        int(pid) for path in (proc / "task").glob("*/children") for pid in path.read_text().split()
+    ]
+    processes = [(guard, "guard"), *((pid, "worker_child") for pid in children)]
+    records = []
+    for pid, role in processes:
+        try:
+            path = Path(f"/proc/{pid}")
+            cmdline = (path / "cmdline").read_bytes()
+            if b"multiprocessing.resource_tracker" in cmdline:
+                role = "resource_tracker"
+            elif b"multiprocessing.spawn" in cmdline:
+                role = "feeder"
+            records.append(
+                {
+                    "pid": pid,
+                    "role": role,
+                    "allowed_cpus": sorted(os.sched_getaffinity(pid)),
+                    **read_kib(path / "smaps_rollup", FIELDS),
+                }
+            )
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+    return records
 
 
 def read_pmic():
@@ -41,16 +80,18 @@ def main(run, output, *, system_cpu=False, pmic=False, timeout_s=2130, process_s
                     return
                 proc = Path(f"/proc/{pid}/smaps_rollup")
                 sampled = time.monotonic()
-                fields = {}
-                for line in proc.read_text().splitlines()[1:]:
-                    key, _, value = line.partition(":")
-                    if key in FIELDS:
-                        fields[key + "_kib"] = int(value.split()[0])
+                fields = read_kib(proc, FIELDS)
                 for name in ("jobs", "captions"):
                     path = run / f"{name}.jsonl"
                     fields[f"{name}_bytes"] = path.stat().st_size if path.is_file() else 0
                 if process_scope:
                     fields["allowed_cpus"] = sorted(os.sched_getaffinity(pid))
+                    related = replay_processes(pid)
+                    fields["related_processes"] = related
+                    fields["tree_pss_kib"] = fields["Pss_kib"] + sum(
+                        row["Pss_kib"] for row in related
+                    )
+                    fields["system_memory"] = read_kib(Path("/proc/meminfo"), SYSTEM_FIELDS)
                     v2 = next(
                         (
                             line[3:]
@@ -86,7 +127,7 @@ def main(run, output, *, system_cpu=False, pmic=False, timeout_s=2130, process_s
                 guard = run / "execution.json"
                 if guard.is_file() and json.loads(guard.read_text()).get("finished_at_utc"):
                     return
-            time.sleep(10)
+            time.sleep(1 if process_scope and time.monotonic() < stop_at - timeout_s + 30 else 10)
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ restore() {
 trap restore EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
-case "${B5_CPU_MAX_KHZ:-1500000}" in 800000|900000|1000000|1100000|1200000|1500000|1800000|2100000|2400000) ;; *) exit 2 ;; esac
+[[ ${B5_CPU_MAX_KHZ:-1500000} =~ ^[0-9]+$ ]] || exit 2
 if ! tr ' ' '\n' < "${freq%/*}/scaling_available_frequencies" | grep -Fxq "${B5_CPU_MAX_KHZ:-1500000}"; then
   printf '지원하지 않는 RP5 CPU 상한입니다.\n' >&2
   exit 2
