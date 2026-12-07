@@ -110,7 +110,9 @@ t = w["telemetry"]
 allowed = {"0": [0], "0-1": [0,1], "0-3": [0,1,2,3]}[sys.argv[3]]
 limit = {"unlimited":None,"2G":2*1024**3,"1536M":1536*1024**2,"1G":1024**3}[sys.argv[4]]
 samples = [json.loads(line) for line in open(sys.argv[2])]
-if sys.argv[5] != "fast" and not any(s["worker_status"]=="replaying" for s in samples):
+start = t["t0_monotonic_ns"] / 1e9
+end = start + t["replay_elapsed_s"]
+if sys.argv[5] != "fast" and not any(start <= s["monotonic_s"] <= end for s in samples):
     raise SystemExit("실제 입력 중 PSS 표본 없음")
 for s in samples:
     if s.get("allowed_cpus") != allowed or (limit and (s.get("memory.max") != str(limit)
