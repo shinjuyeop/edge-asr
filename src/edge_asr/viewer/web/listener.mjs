@@ -194,18 +194,23 @@ export function createListener(browser=globalThis) {
   }
   async function calibrate(){for(let i=0;i<4;i++)await synchronize();}
   function updateControls(){
-    for(const id of ['replayTab','liveTab','micTab','runSelect','profileSelect','recordDataset','recordResearch','liveResearch','historyRun','historyPeer','backToModels','liveDataset','sourceSelect','joinSelect','joinRun','deviceSelect','microphoneSource','micDuration','micReference','refreshDevices'])$(id).disabled=busy;
+    for(const id of ['replayTab','liveTab','micTab','runSelect','profileSelect','recordDataset','recordResearch','liveResearch','historyRun','historyPeer','backToModels','savedMic','liveDataset','sourceSelect','joinSelect','joinRun','deviceSelect','microphoneSource','micDuration','micReference','refreshDevices'])$(id).disabled=busy;
+    const micMode=mode==='mic';
+    const micActive=micMode&&Boolean(run&&!run.terminal);
+    const micStarted=micActive&&Boolean(follow||run.scheduled||['replaying','draining'].includes(run.status));
     $('browserMicOption').hidden=!catalog?.allow_browser_microphone;
     const owner=Boolean(run&&browserTicket?.id===run.id);
     const recording=Boolean((remoteRun()&&run&&!run.terminal)||browserCapture);
     for(const id of ['microphoneSource','deviceSelect','micDuration','refreshDevices'])$(id).disabled||=mode==='mic'&&recording;
     $('loadRun').disabled=busy||!replaySelection().id;
+    $('loadRun').hidden=mode==='replay'&&isMic();
     $('runSelect').disabled=busy||!$('runSelect').value;
     $('joinSelect').disabled=busy||(curated()?!$('joinSelect').value:!catalog?.runs.length);$('joinRun').disabled=$('joinSelect').disabled;
     $('profileSelect').disabled=busy||!catalog?.profiles.length;
     $('sourceSelect').disabled=busy||!catalog?.profiles.length;
     $('sort').disabled=busy||!run?.sources?.length;
     $('replayStyle').disabled=busy||isMic();
+    $('replayOptions').hidden=Boolean(isMic());
     $('nextSource').hidden=!reviewing();
     $('nextSource').disabled=busy||!buffer||!review||review.index+1>=run.sources.length;
     $('rewind').textContent=reviewing()?'이 음원 처음부터':'처음부터';
@@ -214,19 +219,30 @@ export function createListener(browser=globalThis) {
     const profile=catalog?.profiles.find(row=>row.id===$('profileSelect').value);
     $('prepare').disabled ||= curated()&&(!profile||Boolean(profileBlocked(profile)));
     $('prepare').disabled ||= Boolean(profile?.requires_hailo && catalog?.hailo?.status==='unavailable');
+    $('prepare').hidden=micActive;
     $('peerSelect').disabled=busy||mode!=='replay';
-    $('play').disabled=busy||selectionDirty||(mode==='mic'&&follow&&run?.status==='replaying')||(mode==='mic'?(!run||(!run.terminal&&!['ready','replaying'].includes(run.status))||(run.terminal&&!buffer)):(!buffer||(mode==='live'&&(run?.terminal||!['ready','replaying'].includes(run?.status)))));
+    const canPlay=micMode?(micActive?!micStarted&&run.status==='ready':Boolean(buffer)):
+      buffer&&(mode!=='live'||(!run?.terminal&&['ready','replaying'].includes(run?.status)));
+    $('play').disabled=busy||selectionDirty||!canPlay;
+    $('play').hidden=micMode&&(micActive?(micStarted||run.status!=='ready'):!run?.audio);
     $('stopRun').disabled=busy||!isLive()||!run?.can_stop;
+    $('stopRun').hidden=micMode&&!(micActive&&run.can_stop);
+    $('stopRun').textContent=micMode?(micStarted?'강제 중단':'준비 취소'):'이 평가 중단';
     $('finishMic').disabled=busy||mode!=='mic'||!run?.can_stop||run?.status!=='replaying';
+    $('finishMic').hidden=!micMode||run?.status!=='replaying';
     if(remoteRun()&&!run.terminal){
       $('play').disabled||=!owner||Boolean(browserCapture)||run.status!=='ready';
       $('stopRun').disabled||=!owner;
       $('finishMic').disabled||=!owner||!browserCapture;
     }
-    $('openMic').disabled=busy||Boolean(catalog?.active)||!$('savedMic').value;
     $('micExports').hidden=!(isMic()&&run.terminal&&run.audio);
     for(const id of ['saveMicRaw','saveMicSpaced','saveMicVtt'])$(id).disabled=!events.some(e=>e.type==='result'&&e.kind==='final'&&e.status==='success'&&e.hypothesis);
     $('seek').disabled=busy||isLive()||!buffer;$('rewind').disabled=$('seek').disabled;
+    $('seek').hidden=$('rewind').hidden=$('volumeControl').hidden=$('sync').hidden=micMode;
+    $('wave').hidden=$('clockText').hidden=micMode&&!micStarted&&!run?.audio;
+    $('referenceCaption').hidden=micMode&&!run?.input?.reference;
+    $('measurement').hidden=$('sourceReview').hidden=micMode&&!run?.terminal;
+    $('finalResult').hidden=$('networkHistory').hidden=micMode&&!micStarted&&!run?.terminal;
     for(const button of $('sourceRows').querySelectorAll('button')){button.disabled=$('seek').disabled;button.closest('tr').classList.toggle('listenable',!button.disabled);}
   }
   function releaseBrowserCapture(){
@@ -247,7 +263,7 @@ export function createListener(browser=globalThis) {
     currentSource=-2;loadingAudio=false;follow=false;selectionDirty=false;observations=[];lastArrival=null;calibration=null;clockSamples=[];
     audioEnded=false;completionNotified=false;resultsShown=false;$('finalResult').open=false;$('finalTranscript').textContent='확정 결과 대기';
     $('clockText').textContent='00:00 / 00:00';$('seek').value=0;$('seek').max=1;$('sync').textContent='음원 준비 전';
-    $('play').textContent=mode==='mic'?'마이크 시작':mode==='live'?'시작':'재생';$('runStatus').textContent=isLive()?'실행을 준비하세요':'기록을 불러오세요';$('runStatus').dataset.state='';
+    $('play').textContent=mode==='mic'?'녹음 시작':mode==='live'?'시작':'재생';$('runStatus').textContent=mode==='mic'?'녹음 대기':isLive()?'실행을 준비하세요':'기록을 불러오세요';$('runStatus').dataset.state='';
     const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent='실행';dd.textContent='선택 전';
     $('conditions').replaceChildren(dt,dd);$('history').replaceChildren();$('network').textContent='관측 기록 없음';
     renderMetrics();renderTable();renderCaption(0);drawWave();updateControls();
@@ -257,12 +273,13 @@ export function createListener(browser=globalThis) {
     if(mode===value)return;
     mode=value;clearRun();
     $('replaySetup').hidden=value!=='replay';$('liveSetup').hidden=value==='replay';
-    $('micFields').hidden=value!=='mic';$('sourceSelect').hidden=value==='mic';$('sourceLabel').hidden=value==='mic';$('finishMic').hidden=value!=='mic';
+    $('micFields').hidden=value!=='mic';$('sourceSelect').hidden=value==='mic';$('sourceLabel').hidden=value==='mic';
     $('liveDataset').hidden=$('liveDatasetLabel').hidden=value==='mic'||!catalog?.datasets?.length;
-    $('inputHelp').textContent=value==='mic'?'장치를 선택한 뒤 마이크 시작을 눌러 입력을 시작하세요.':'모델 준비가 끝나면 시작을 누르세요.';
+    $('inputHelp').hidden=$('joinSetup').hidden=value==='mic';
+    $('prepare').textContent=value==='mic'?'마이크 준비':'RP5 실행 준비';
     $('liveSetup').setAttribute('aria-labelledby',value==='mic'?'micTab':'liveTab');
     $('modeBadge').textContent=value==='mic'?'마이크':value==='live'?'RP5 라이브':'기록 재생';
-    notice(value==='mic'?'입력 장치와 구성을 선택해 준비하세요.':value==='live'?'구성과 음원을 선택해 준비하세요.':'저장된 실행을 선택한 뒤 기록 불러오기를 누르세요.');
+    notice(value==='mic'?'장치를 선택한 뒤 마이크 준비를 누르세요.':value==='live'?'구성과 음원을 선택해 준비하세요.':'저장된 실행을 선택한 뒤 기록 불러오기를 누르세요.');
   }
   async function refreshDevices(){
     const select=$('deviceSelect'),previous=select.value;
@@ -274,7 +291,7 @@ export function createListener(browser=globalThis) {
         devices=[{id:'default',name:'브라우저 기본 마이크'},...listed
           .filter(d=>d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications')
           .map((d,i)=>({id:d.deviceId,name:d.label||`브라우저 마이크 ${i+1}`}))];
-        notice('마이크 시작을 누르면 브라우저가 장치 사용 권한을 요청합니다.');
+        notice('녹음 시작을 누르면 브라우저가 장치 사용 권한을 요청합니다.');
       }else notice('집 PC 브라우저에서 SSH 터널의 localhost 주소를 여세요.',true);
     }else{
       $('deviceLabel').textContent='RP5 입력 장치';
@@ -365,6 +382,7 @@ export function createListener(browser=globalThis) {
     const visible=curated()?profiles.filter(p=>showResearch||ordinary.includes(p)||p.id===catalog.active?.profile):profiles;
     $('liveResearchLabel').hidden=!curated()||ordinary.length===profiles.length;
     const select=$('profileSelect');
+    select.hidden=$('profileLabel').hidden=mode==='mic'&&visible.length===1;
     select.replaceChildren(...(visible.length?visible.map(p=>{
       const item=option(p.id,profileModel(p.id)?.title||p.title);
       if(curated()&&profileBlocked(p)){
@@ -387,8 +405,9 @@ export function createListener(browser=globalThis) {
     $('micTab').hidden=catalog.allow_microphone===false;
     const recordings=catalog.microphone_runs||[], saved=$('savedMic'), savedId=saved.value;
     $('micHistory').hidden=!recordings.length;
-    saved.replaceChildren(...recordings.map(r=>option(r.id,r.title)));
-    if(recordings.some(r=>r.id===savedId))saved.value=savedId;
+    const prompt=option('','녹음 선택');prompt.disabled=true;
+    saved.replaceChildren(prompt,...recordings.map(r=>option(r.id,r.title)));
+    saved.value=recordings.some(r=>r.id===savedId)?savedId:'';
     const replayDatasets=curated()?datasets.filter(d=>Object.keys(d.recordings).length):datasets;
     $('recordDataset').hidden=$('recordDatasetLabel').hidden=!replayDatasets.length;
     $('liveDataset').hidden=$('liveDatasetLabel').hidden=!liveDatasets.length||mode==='mic';
@@ -431,7 +450,7 @@ export function createListener(browser=globalThis) {
     select.replaceChildren(option('six','앞 6개 · 빠른 확인'),option('all','전체 목록 · 연속 입력'),...(dataset?.sources||profile?.sources||[]).map((s,i)=>option(s.id,`${i+1}. ${s.reference.slice(0,36)}`)));
     if([...select.options].some(o=>o.value===selected))select.value=selected;
     const hailo=$('hailoStatus'), hw=catalog?.hailo;
-    $('profileDescription').textContent=profileModel(profile?.id)?.description||'';
+    $('profileDescription').textContent=mode==='mic'?'':profileModel(profile?.id)?.description||'';
     const failed=hw?.last_failure||(hw?.status==='last_failed'?hw.reason:null);
     const failure=failed?.match(/Hailo infer \d+/)?.[0]||failed;
     const recent=failure?`Hailo H0 최근 실패 · ${failure}`:'';
@@ -445,7 +464,8 @@ export function createListener(browser=globalThis) {
     if(curated()&&!archiveSelection&&mode==='replay'){
       $('primaryCaptionTitle').textContent=modelInfo($('runSelect').value)?.title||'인식 자막';
     }
-    notice('실행 정보와 원음을 불러오는 중입니다.');await poll(!peerId||mode!=='replay');
+    notice(mode==='mic'?'마이크를 준비하고 있습니다.':'실행 정보와 원음을 불러오는 중입니다.');await poll(!peerId||mode!=='replay');
+    if(mode==='replay'&&isMic())$('primaryCaptionTitle').textContent='마이크 녹음 자막';
     if(mode!=='replay'||!peerId)return;
     const other=await api(`/api/state?id=${encodeURIComponent(peerId)}`);
     if(!synchronizedAudio(run,other))throw Error('연결 PCM·음원 범위 또는 1배속 조건이 달라 동시 재생할 수 없습니다.');
@@ -476,7 +496,7 @@ export function createListener(browser=globalThis) {
       if(isHybrid(run))$('replayStyle').value='continuous';
       $('seek').max=playbackEnd();
       if(reviewing())selectReview(0);drawWave();
-      notice(mode==='live'?'준비 완료. 시작을 누르면 3초 뒤 입력과 재생이 시작됩니다.':'음원 준비 완료. 재생하거나 원음 번호를 선택하세요.');
+      notice(mode==='live'?'준비 완료. 시작을 누르면 3초 뒤 입력과 재생이 시작됩니다.':isMic()?'녹음 재생 준비 완료.':'음원 준비 완료. 재생하거나 원음 번호를 선택하세요.');
     }catch(e){if(epoch===myEpoch)notice(e.message,true);}finally{if(epoch===myEpoch)loadingAudio=false;}
   }
   function renderConditions(){
@@ -649,11 +669,14 @@ export function createListener(browser=globalThis) {
           observations.push({type:'received',job_id:e.job_id,segment_id:e.segment_id,revision:e.revision??null,token_index:e.token_index??null,event:e.type,published_s:e.published_s,browser_received_s:received,forwarding_estimate_s:extra});
         }
       }
+      const becameReady=state.status==='ready'&&run.status!=='ready';
       events.push(...state.events);cursor=state.cursor;run=state;
       if(run.terminal)releaseBrowserCapture()?.close();
       if(isLive()&&follow&&state.events.length)renderCaption(nowPosition());
       const names={preparing:'모델 준비·워밍업 중',ready:'준비 완료',replaying:isMic()?'마이크 입력·추론 중':audioEnded?'음원 종료 · 추론 결과 대기':'1배속 입력·추론 중',draining:'입력 종료 · 남은 추론 처리 중',completed:'추론 완료 · 결과 보존',failed:'실패 기록 있음',interrupted:'중단됨'};
       $('runStatus').textContent=names[run.status]||run.status;$('runStatus').dataset.state=run.status;connection(true);
+      if(mode==='mic')$('play').textContent=run.terminal?'녹음 재생':'녹음 시작';
+      if(mode==='mic'&&becameReady)notice('녹음 시작을 누르세요.');
       if(catalog.active?.id===run.id&&!run.can_stop)catalog.active=null;
       updateControls();
       if(!run.terminal&&['blocked','failed'].includes(run.guard))notice('평가가 중단되었습니다. 실행 기록과 제한 상태를 확인하세요.',true);
@@ -661,7 +684,6 @@ export function createListener(browser=globalThis) {
       const key=`${run.sources.length}:${Boolean(run.summary)}:${$('sort').value}`;if(key!==tableKey){tableKey=key;renderTable();}
       if(withAudio&&run.audio&&!buffer&&!selectionDirty&&(!isMic()||run.terminal))await loadAudio(myEpoch);
       if(isLive()&&run.terminal&&follow&&!completionNotified){completionNotified=true;if(!run.error)notice(isMic()?'입력이 종료되었습니다. 결과를 확인하거나 녹음 재생을 누르세요.':'추론이 종료되었습니다. 확정 전사와 측정값을 확인하세요.');await refreshCatalog();}
-      if(mode==='mic')$('play').textContent=run.terminal?'녹음 재생':run.status==='ready'?'마이크 시작':'마이크 입력 중';
     }catch(e){if(epoch===myEpoch){connection(false);notice(e.message,true);}}
   }
   async function playBrowserMic(){
@@ -774,7 +796,10 @@ export function createListener(browser=globalThis) {
     archiveSelection=selection;
     $('archiveSelection').hidden=!selection;
     $('recordPicker').hidden=Boolean(selection);
+    const recording=(catalog.microphone_runs||[]).find(r=>r.id===selection?.id);
+    $('savedMic').value=recording?.id||'';
     if(selection){
+      $('archiveLabel').textContent=recording?'선택한 마이크 녹음':'선택한 실험 기록';
       $('archiveNames').textContent=[selection.id,selection.other].filter(Boolean).map(id=>{
         const record=[...catalog.runs,...(catalog.microphone_runs||[])].find(r=>r.id===id);
         return record?.title||record?.name||id;
@@ -785,7 +810,6 @@ export function createListener(browser=globalThis) {
     changeMode('replay');
     showArchive({id});
     await selectRun(id);
-    $('primaryCaptionTitle').textContent='마이크 녹음 자막';
   }
   function openRepresentatives(id,other){
     for(const dataset of catalog.datasets){
@@ -809,7 +833,7 @@ export function createListener(browser=globalThis) {
     return false;
   }
   function changeRecording(){
-    if(curated())clearRun();
+    if(curated()||isMic())clearRun();
     recordingOptions();
     updateControls();
   }
@@ -824,6 +848,7 @@ export function createListener(browser=globalThis) {
     }
   });
   $('micTab').onclick=action(async()=>{
+    if(mode==='mic')return;
     changeMode('mic');await refreshCatalog();
     if(catalog.active?.selection==='microphone')$('microphoneSource').value=catalog.active.microphone_source||'alsa';
     await refreshDevices();
@@ -832,7 +857,7 @@ export function createListener(browser=globalThis) {
       $('profileSelect').value=catalog.active.profile;follow=Boolean(run.clock);await calibrate();
     }else if(catalog.active)notice('다른 WAV 평가가 실행 중입니다. 종료 후 마이크를 준비하세요.');
   });
-  $('openMic').onclick=action(()=>openMicRecording($('savedMic').value));
+  $('savedMic').onchange=action(()=>openMicRecording($('savedMic').value));
   for(const id of ['replayTab','liveTab','micTab'])$(id).onkeydown=event=>{
     if(busy)return;
     const tabs=['replayTab','liveTab','micTab'].filter(tab=>!$(tab).hidden),index=tabs.indexOf(id);
