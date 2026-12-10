@@ -838,8 +838,9 @@ class Library:
                             },
                         )
                     else:
-                        # guard가 자기 추론 그룹을 정리한다. 정리 중 SIGINT를 반복하지 않는다.
-                        self.process.send_signal(signal.SIGINT)
+                        # Bash가 자식을 기다리는 동안에도 열 감시기가 SIGINT를 받아 추론 그룹을 정리한다.
+                        with suppress(ProcessLookupError):
+                            os.killpg(self.process.pid, signal.SIGINT)
                     self.stopping = True
                 try:
                     self.process.wait(timeout=15)

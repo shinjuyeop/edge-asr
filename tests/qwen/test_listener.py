@@ -390,32 +390,36 @@ class ListenerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "종료 중"):
             self.library.launch("test", "all")
 
-    def test_stop_waits_for_cleanup_is_idempotent_and_preserves_worker(self):
+    @patch("edge_asr.viewer.runs.os.killpg")
+    def test_stop_waits_for_cleanup_is_idempotent_and_preserves_worker(self, killpg):
         self.worker.update(status="ready", telemetry={})
         write_json(self.output / "worker.json", self.worker)
         before = digest(self.output / "worker.json")
         self.library.active_id = self.run.id
         process = self.library.process = Mock()
+        process.pid = 1234
         process.poll.return_value = None
         process.wait.side_effect = lambda **_: setattr(process.poll, "return_value", 0)
         self.assertEqual(self.library.stop(self.run.id), {"status": "stopped"})
-        process.send_signal.assert_called_once_with(signal.SIGINT)
+        killpg.assert_called_once_with(process.pid, signal.SIGINT)
         process.wait.assert_called_once_with(timeout=15)
         self.assertEqual(self.library.stop(self.run.id), {"status": "stopped"})
-        process.send_signal.assert_called_once()
+        killpg.assert_called_once()
         self.assertEqual(digest(self.output / "worker.json"), before)
         self.assertEqual(self.run.snapshot()["status"], "interrupted")
         self.assertIsNone(self.run.snapshot()["score"])
 
-    def test_stop_timeout_keeps_run_reserved_and_does_not_interrupt_cleanup_twice(self):
+    @patch("edge_asr.viewer.runs.os.killpg")
+    def test_stop_timeout_keeps_run_reserved_and_does_not_interrupt_cleanup_twice(self, killpg):
         self.library.active_id = self.run.id
         process = self.library.process = Mock()
+        process.pid = 1234
         process.poll.return_value = None
         process.wait.side_effect = subprocess.TimeoutExpired("guard", 15)
         for _ in range(2):
             with self.assertRaisesRegex(ValueError, "종료 중"):
                 self.library.stop(self.run.id)
-        process.send_signal.assert_called_once_with(signal.SIGINT)
+        killpg.assert_called_once_with(process.pid, signal.SIGINT)
         with self.assertRaisesRegex(ValueError, "이미 준비"):
             self.library.launch("unused", "all")
         with self.assertRaises(ValueError):
@@ -424,16 +428,17 @@ class ListenerTests(unittest.TestCase):
         self.library.stop(self.run.id)
         self.assertTrue((self.output / "viewer-stop.json").exists())
 
-    def test_stale_stop_does_not_stop_a_newer_run(self):
+    @patch("edge_asr.viewer.runs.os.killpg")
+    def test_stale_stop_does_not_stop_a_newer_run(self, killpg):
         self.library.active_id = "newer"
         process = self.library.process = Mock()
         process.poll.return_value = None
         with self.assertRaises(ValueError):
             self.library.stop(self.run.id)
-        process.send_signal.assert_not_called()
+        killpg.assert_not_called()
 
     def test_launch_lease_survives_only_in_child_and_releases_after_stop_or_error(self):
-        # 실제 모델 대신 준비 완료 표식을 남기고 대기하는 프로세스로 잠금 수명을 검증한다.
+        # CPU 가드처럼 Bash가 준비 완료 표식을 남긴 자식을 기다리는 동안 중단한다.
         self.library.profiles["test"] = {
             "config": "config.toml",
             "manifest": "manifest.jsonl",
@@ -450,8 +455,23 @@ class ListenerTests(unittest.TestCase):
                 "Path(sys.argv[1]).parent.mkdir(parents=True,exist_ok=True); "
                 "Path(sys.argv[1]).touch(); time.sleep(60)"
             )
-            child = popen([sys.executable, "-c", code, str(marker)], **kwargs)
-            self.addCleanup(lambda: child.poll() is None and (child.kill(), child.wait()))
+            child = popen(
+                [
+                    "bash",
+                    "-c",
+                    'trap "exit 130" INT; "$@"',
+                    "bash",
+                    sys.executable,
+                    "-c",
+                    code,
+                    str(marker),
+                ],
+                **kwargs,
+            )
+            self.addCleanup(
+                lambda: child.poll() is None
+                and (os.killpg(child.pid, signal.SIGKILL), child.wait(timeout=5))
+            )
             deadline = time.monotonic() + 5
             while not marker.exists() and time.monotonic() < deadline:
                 time.sleep(0.01)
