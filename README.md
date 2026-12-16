@@ -2,7 +2,7 @@
 
 Raspberry Pi 5(RP5) CPU에서 한국어 음성을 받아 말하는 동안 부분 자막을 표시하고, 발화가 끝나면 확정합니다. 공개 Zipformer 174M INT8을 기반으로 모델 선정, 보드 실행 최적화, 오디오·자막·청취 통합과 실측 검증을 수행한 프로젝트입니다. Zipformer의 기본 구조와 운영 가중치는 공개 모델에서 제공됩니다.
 
-Edge ASR 자체 코드는 [MIT 라이선스](LICENSE)로 공개합니다. 누구나 상업적 이용, 수정, 재배포 및 판매가 가능합니다. 코드의 사본이나 상당 부분을 배포할 때는 저작권 표시와 허가문을 함께 포함하세요. [외부 코드·모델·음원의 이용 조건](THIRD_PARTY.md)은 자료별로 다릅니다.
+Edge ASR 자체 코드는 [MIT-0 라이선스](LICENSE)로 공개합니다. 누구나 출처 표기나 라이선스 사본 첨부 없이 수정, 재배포, 상업적 이용과 판매를 할 수 있습니다. [외부 코드·모델·음원](THIRD_PARTY.md)에는 각 배포처의 조건이 적용됩니다.
 
 [패키지 1.3.1 변경 이력](CHANGELOG.md) · [운영 V1.3 검증 범위](docs/status.md)
 
@@ -209,7 +209,7 @@ edge-asr/
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── install.sh                   새 장비 설치·무결성 검사
-├── LICENSE                      자체 코드의 MIT 라이선스
+├── LICENSE                      자체 코드의 MIT-0 라이선스
 ├── pyproject.toml
 ├── README.md
 ├── start.sh                     새 장비 Studio 실행·진단

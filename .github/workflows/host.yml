@@ -50,7 +50,7 @@ jobs:
           with zipfile.ZipFile(wheel) as archive:
               info = f"edge_asr-{__version__}.dist-info"
               metadata = BytesParser().parsebytes(archive.read(f"{info}/METADATA"))
-              assert metadata["License-Expression"] == "MIT"
+              assert metadata["License-Expression"] == "MIT-0"
               for name in ("LICENSE", "THIRD_PARTY.md"):
                   assert name in metadata.get_all("License-File", [])
                   assert archive.read(f"{info}/licenses/{name}") == Path(name).read_bytes()
