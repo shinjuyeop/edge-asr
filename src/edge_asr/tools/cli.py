@@ -109,7 +109,7 @@ def command_group(command):
 
 def list_commands(argv):
     groups = {
-        "current": "현재 Qwen·공통 도구",
+        "current": "Zipformer·Qwen·공통 도구",
         "reference": "이전 Qwen 진단·호환 명령",
         "legacy": "과거 모델 비교·자막 재현",
         "maintenance": "일회성 유지보수",
@@ -135,7 +135,7 @@ def main(argv=None):
         argv[0] = LEGACY_COMMANDS.get(argv[0], argv[0])
     parser = argparse.ArgumentParser(
         prog="edge-asr tools",
-        description="현재 Qwen·공통 도구는 tools list, 과거 재현은 tools list --group legacy",
+        description="Zipformer·Qwen·공통 도구는 tools list, 과거 재현은 tools list --group legacy",
     )
     parser.add_argument(
         "tool", choices=["list", *COMMANDS], metavar="도구", nargs="?", default="list"

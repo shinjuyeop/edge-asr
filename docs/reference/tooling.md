@@ -1,5 +1,9 @@
 # 실행 명령
 
+새 장비에서는 `bash install.sh`로 준비하고 `bash start.sh --check-rp5`로 확인한 뒤 `bash start.sh`로 시작합니다. [장비별 진단](../guides/setup.md#서버를-열지-않고-진단하기) · [첫 설치와 기존 연구 환경 구분](../guides/deployment.md#설치-확인과-복구)
+
+## 기존 연구 환경
+
 명령은 선택한 도구만 지연 import하며 모델을 자동 다운로드하지 않는다. 설치된 `edge-asr`, `python -m edge_asr`, 체크아웃의 `scripts/edge_asr.py`는 같은 진입점이다. 기존 RP5는 재설치 없이 체크아웃 진입점을 사용한다.
 
 ```bash

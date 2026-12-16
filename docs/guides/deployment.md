@@ -37,11 +37,11 @@ sha256sum -c experiments/m1_zipformer/SHA256SUMS
 
 Host와 RP5의 HEAD가 같아도 OS·패키지·자산·native 빌드가 같은 것은 아닙니다. Git pull은 Python 환경·모델을 갱신하지 않습니다. 실행 중에는 pull·checkout·패키지 변경을 하지 않습니다.
 
-현재 Qwen의 설정·명령·평가 순서는 [실행 안내](qwen3_optimization.md#현재-개발용-대표-명령)를 사용합니다. `scripts/benchmark_zipformer.py`와 `tools repeat-zipformer`는 과거 M1 재현용입니다.
+V1.3은 [Zipformer 운영 실행](zipformer.md#b8-운영-실행)을 따릅니다. Qwen 회귀는 [기존 실행 안내](qwen3_optimization.md#현재-개발용-대표-명령)를 사용합니다. `scripts/benchmark_zipformer.py`와 `tools repeat-zipformer`는 과거 M1 재현용입니다.
 
 ## SSH와 자산·결과 전달
 
-현재 Host는 `rp5` SSH 별칭으로 읽기·원격 실행·결과 회수가 가능합니다. SSH 접속 설정은 장비별로 준비합니다. 개인 키·비밀번호·개인 접속 설정은 저장소에 넣지 않습니다.
+기존 Host는 원격 실행과 결과 회수에 `rp5` SSH 별칭을 사용합니다. 먼저 아래 명령으로 연결을 확인하세요. SSH 접속 설정은 장비별로 준비합니다. 개인 키·비밀번호·개인 접속 설정은 저장소에 넣지 않습니다.
 
 ```bash
 ssh -o BatchMode=yes -o ConnectTimeout=10 rp5 \
@@ -81,7 +81,29 @@ git merge --ff-only origin/main
 
 ## 설치 확인과 복구
 
-새 장비의 Python·Kiwi 환경과 원음은 [설치](setup.md), [운영 실행](zipformer.md#b8-운영-실행)에 따라 준비한다. 저장소 루트에서 다음 읽기 전용 검사로 파일 누락·내용 변경·남은 공간을 확인한다.
+### 새 설치와 업데이트
+
+`bash install.sh`로 만든 환경은 `.venv-studio`입니다. [설치 진단](setup.md#서버를-열지-않고-진단하기)은 서버가 꺼진 상태에서 실행합니다. 업데이트는 진행 중인 평가와 서버가 모두 끝난 뒤에 진행합니다. 로컬 변경이 있으면 먼저 보존하고 해당 변경의 처리 방침을 확인합니다.
+
+```bash
+git status --short --branch
+git rev-parse HEAD
+```
+
+변경이 없는 main 작업 폴더에서만 아래 명령을 이어서 실행합니다.
+
+```bash
+git pull --ff-only origin main &&
+bash install.sh &&
+bash start.sh --check-rp5 &&
+bash start.sh
+```
+
+업데이트 후 복구해야 하면 기존 경로를 보존하고 별도 clone에서 기록해 둔 이전 커밋으로 `git switch --detach <커밋>`을 실행합니다. 그 커밋의 README를 따르세요. `edge-asr-v1.3`에는 첫 설치 스크립트가 없습니다.
+
+### 기존 연구 환경
+
+기존 연구용 `.venv`와 `runtimes/`를 유지하는 장비만 다음 명령을 사용합니다. [운영 실행](zipformer.md#b8-운영-실행)을 참고해 모델 파일과 장비 상태를 확인합니다.
 
 ```bash
 sha256sum -c experiments/zipformer_b16/model.sha256

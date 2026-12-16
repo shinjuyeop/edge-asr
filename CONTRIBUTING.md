@@ -4,6 +4,8 @@
 
 ## 시작하기
 
+개발용 `.venv`와 첫 설치용 `.venv-studio`를 구분합니다. [설치와 장비 진단](docs/guides/setup.md) · [코드와 외부 자료의 이용 조건](THIRD_PARTY.md)
+
 1. [설치 안내](docs/guides/setup.md)에 따라 새 Host 작업 폴더에 Python 3.11 개발 환경을 준비합니다. 기존 `.venv`가 있으면 재생성하지 않습니다.
 2. 아래 Host 검사를 실행합니다. 모델·평가 음원·RP5 접속 없이 코드 작업을 시작할 수 있습니다.
 3. 운영 대조는 [V1.3 대표 실행](docs/guides/zipformer.md#b8-운영-실행), Zipformer 기술 회귀는 [B0 대표 실행](docs/guides/zipformer.md#대표-실행)을 따릅니다. Qwen 회귀의 옵션은 [기존 GGUF 실행 안내](docs/guides/qwen3_optimization.md#현재-개발용-대표-명령)에서 확인합니다. 모델·음원·native 빌드는 별도로 준비합니다.
@@ -45,6 +47,10 @@ node --test tests/qwen/listener_review.mjs
 | 모델 호출·분할·계측·C++ | Host 검사 후 같은 main 커밋으로 RP5에서 필요한 실제 추론·출력/계측 비교 |
 
 [Host CI](.github/workflows/host.yml)는 PR과 main push에서 Python 3.11 테스트·Ruff·M1 원본 해시·공유 설정 및 listener 프로필 검사·실제 wheel 청취 자산 검사를 실행합니다. 이는 모델 없는 검사이며 ARM 추론 성능을 보증하지 않습니다. 선택 native 헤더 검사와 실제 추론의 범위는 [테스트 안내](tests/README.md)를 따릅니다.
+
+## 패키지 배포
+
+[버전 원본](src/edge_asr/__init__.py)의 `__version__`을 CLI와 wheel이 함께 사용합니다. 버전 변경 시 [변경 이력](CHANGELOG.md)을 갱신하고 배포할 커밋의 CI 결과를 확인합니다. 운영 설정을 바꾸지 않은 패키지 변경에는 기존 실측 결과와 운영 복구 태그를 유지합니다. 새 장비의 검증 여부를 릴리스 설명에 적습니다.
 
 ## RP5 실행과 결과 기록
 

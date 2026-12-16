@@ -1,5 +1,7 @@
 # 현재 운영과 검증 상태
 
+[패키지 1.3.1](../CHANGELOG.md)은 설치·진단·인수인계용 변경을 포함합니다. 추론과 자막의 운영 기준은 V1.3으로 유지합니다. 과거 실험의 패키지 버전과 복구 태그도 그대로 보존합니다.
+
 ## Edge ASR V1.3 운영 구성
 
 RP5 CPU에서 공개 한국어 Zipformer 174M INT8과 sherpa-onnx 2.0.1·내장 ORT 1.28.2를 사용합니다. 모델은 [CPU Efficient Greedy 0.25](../configs/zipformer/cpu-efficient-blank025.toml)이며 2스레드·ORT 스핀 대기 끔·1.5GHz 상한으로 운용합니다. 80ms PCM을 공급하고 320ms native Encoder 상태를 이어 갑니다. 1.2초 trailing blank와 EOF에서 확정합니다.
@@ -20,6 +22,8 @@ RP5 CPU에서 공개 한국어 Zipformer 174M INT8과 sherpa-onnx 2.0.1·내장 
 ## 새 장비 설치 검증
 
 [새 설치 방법](guides/setup.md)과 [인수인계 체크리스트](guides/deployment.md#인수인계-체크리스트)를 제공합니다. 2026-12-16에 Linux x86-64 Host의 별도 작업 폴더에서 Python 3.11.14·3.12.12·3.13.10으로 설치하고, 첫 실행 프로필의 설정으로 공식 WAV 한 개를 1배속으로 처리했습니다. 세 환경 모두 Kiwi 확정 자막이 배포처 전사와 일치했습니다. Host에서 Studio 서버의 목록 응답과 재설치 시 자산 재사용, 해시 불일치 시 원본 보존도 확인했습니다.
+
+패키지 1.3.1은 Python 3.11 Host에서 새 설치와 wheel 버전 일치, Studio 목록 응답, 포트 충돌 감지 및 RP5가 없을 때 장비 검사 실패를 확인했습니다. RP5 권한·저전압·클럭 조건은 Host 모의 검사로 확인했습니다.
 
 이 검사는 설치와 전사 연결 확인용입니다. 새 RP5에서의 설치, CPU 상한과 열 계측을 거친 Studio 라이브 실행, 실제 브라우저와 마이크는 이 경로로 검증하지 않았습니다. 아래 RP5 실측은 기존 운영 환경의 결과입니다.
 

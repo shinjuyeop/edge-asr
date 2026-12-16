@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from edge_asr.tools.data import official_sample, studio_setup
+from edge_asr.tools.probes import studio
 from edge_asr.viewer.runs import Library
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,3 +63,60 @@ class StudioSetupTests(unittest.TestCase):
         expected["manifest"] = "data/evaluation/official-test0.jsonl"
         expected["replay"]["caption_runtime"] = ".venv-studio"
         self.assertEqual(library.profiles, {"listener_quickstart": expected})
+
+    @patch.object(studio, "package_version", return_value="0.0")
+    def test_wrong_package_points_to_installer(self, _version):
+        with self.assertRaisesRegex(RuntimeError, "numpy.*install.sh"):
+            studio.check_packages(ROOT)
+
+    @patch.object(studio.socket, "socket")
+    def test_busy_port_does_not_start_a_server(self, socket):
+        probe = socket.return_value.__enter__.return_value
+        probe.bind.side_effect = OSError("busy")
+        with self.assertRaisesRegex(RuntimeError, "127.0.0.1:8765"):
+            studio.check_port()
+        probe.listen.assert_not_called()
+
+    @patch.object(studio.subprocess, "run")
+    def test_host_never_reports_board_ready(self, run):
+        with patch.object(studio, "BOARD", self.root / "missing"):
+            studio.check_board(required=False)
+            with self.assertRaisesRegex(RuntimeError, "Raspberry Pi 5"):
+                studio.check_board(required=True)
+        run.assert_not_called()
+
+    @patch.object(studio.platform, "machine", return_value="aarch64")
+    @patch.object(studio.shutil, "which", return_value="/bin/tool")
+    @patch.object(studio.thermal, "sample")
+    @patch.object(studio.subprocess, "run")
+    def test_pi_checks_are_read_only(self, run, sample, _which, _machine):
+        board = self.root / "model"
+        board.write_bytes(b"Raspberry Pi 5 Model B Rev 1.0\0")
+        frequencies = self.root / "scaling_available_frequencies"
+        frequencies.write_text("1500000 2400000")
+        sample.return_value = {
+            "temperature_mc": 45200,
+            "cpu0_freq_khz": 1600000,
+            "history_limits": 0,
+            "current_limits": 0,
+        }
+        with patch.object(studio, "BOARD", board), patch.object(studio, "POLICY", self.root):
+            run.return_value.returncode = 0
+            studio.check_board(required=True)
+            self.assertEqual(
+                run.call_args.args[0],
+                ["sudo", "-n", "-l", "tee", str(self.root / "scaling_max_freq")],
+            )
+            run.return_value.returncode = 1
+            with self.assertRaisesRegex(RuntimeError, "sudo"):
+                studio.check_board(required=True)
+            frequencies.write_text("2400000")
+            with self.assertRaisesRegex(RuntimeError, "1.5GHz"):
+                studio.check_board(required=True)
+            sample.return_value["current_limits"] = 1
+            with self.assertRaisesRegex(RuntimeError, "current_undervoltage"):
+                studio.check_board(required=True)
+            sample.return_value["current_limits"] = None
+            with self.assertRaisesRegex(RuntimeError, "telemetry_unavailable"):
+                studio.check_board(required=True)
+            self.assertEqual(run.call_count, 2)

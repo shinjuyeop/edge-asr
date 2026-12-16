@@ -41,9 +41,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser(
-        "tools", help="현재 Qwen·공통 도구: tools list; 전체: tools list --group all"
+        "tools", help="Zipformer·Qwen·공통 도구: tools list; 전체: tools list --group all"
     )
-    commands.add_parser("live", help="[과거 재현] Zip 기반 WAV 자막; 현재 Qwen: tools replay-qwen3")
+    commands.add_parser("live", help="[과거 재현] Zip 기반 WAV 자막; V1.3은 tools listen-asr 사용")
     env = commands.add_parser("env", help="현재 컴퓨터의 환경을 JSON으로 출력")
     env.add_argument(
         "--probe-runtime",

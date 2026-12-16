@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import subprocess
 import tempfile
 import tomllib
 from pathlib import Path
@@ -11,6 +12,7 @@ from edge_asr.captions.format import load_formatter
 from edge_asr.config import load_evaluation_config
 from edge_asr.tools.data import official_sample
 from edge_asr.tools.data.kss import fetch
+from edge_asr.tools.probes.studio import check_packages, check_startup
 
 MODEL = (
     "https://huggingface.co/kangkyu/icefall-asr-ko-streaming-zipformer-174m"
@@ -63,22 +65,34 @@ def prepare(root, *, check):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="다운로드 없이 검사")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="다운로드 없이 검사")
+    mode.add_argument("--check-rp5", action="store_true", help="RP5 장비 확인 필수")
     args = parser.parse_args()
     try:
+        check_packages(Path.cwd())
         import numpy  # noqa: F401
         import sherpa_onnx  # noqa: F401
 
-        runtime, weights_sha256 = prepare(Path.cwd(), check=args.check)
+        runtime, weights_sha256 = prepare(Path.cwd(), check=args.check or args.check_rp5)
         _, metadata = load_formatter(runtime)
         if metadata["weights_sha256"] != weights_sha256:
             raise ValueError("Kiwi cong.mdl SHA-256 불일치")
-    except (ImportError, KeyError, OSError, ValueError, RuntimeError) as error:
+        print("Zipformer 모델 4개 · 공식 샘플 · Kiwi 검사 통과")
+        if args.check or args.check_rp5:
+            check_startup(require_rp5=args.check_rp5)
+    except (
+        ImportError,
+        KeyError,
+        OSError,
+        ValueError,
+        RuntimeError,
+        subprocess.SubprocessError,
+    ) as error:
         parser.exit(
             1,
-            f"Studio 준비 실패 · {error}\n설치 안내를 확인하고 bash install.sh를 다시 실행하세요.\n",
+            f"Studio 준비 실패 · {error}\n문제 해결 안내 · docs/guides/setup.md\n",
         )
-    print("Zipformer 모델 4개 · 공식 샘플 · Kiwi 검사 통과")
 
 
 if __name__ == "__main__":

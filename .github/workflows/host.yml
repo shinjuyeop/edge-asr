@@ -43,8 +43,11 @@ jobs:
           import zipfile
           from pathlib import Path
 
+          from edge_asr import __version__
+
           wheel = next((Path(os.environ["RUNNER_TEMP"]) / "edge-asr-wheel").glob("*.whl"))
           with zipfile.ZipFile(wheel) as archive:
+              assert f"edge_asr-{__version__}.dist-info/METADATA" in archive.namelist()
               for source in Path("src/edge_asr/viewer/web").iterdir():
                   name = "edge_asr/viewer/web/" + source.name
                   assert archive.read(name) == source.read_bytes(), name
@@ -54,6 +57,7 @@ jobs:
           sha256sum -c experiments/m1_zipformer/SHA256SUMS
           bash -n install.sh
           bash -n start.sh
+          bash start.sh --help
           node --check scripts/research_demo_timeline.mjs
           python scripts/edge_asr.py check-config --evaluation configs/zipformer/cpu-efficient-blank025.toml
           bash -n scripts/deploy_rp5.sh

@@ -2,9 +2,15 @@
 
 Raspberry Pi 5(RP5) CPU에서 한국어 음성을 받아 말하는 동안 부분 자막을 표시하고, 발화가 끝나면 확정합니다. 공개 Zipformer 174M INT8을 기반으로 모델 선정, 보드 실행 최적화, 오디오·자막·청취 통합과 실측 검증을 수행한 프로젝트입니다. Zipformer의 기본 구조와 운영 가중치는 공개 모델에서 제공됩니다.
 
+[패키지 1.3.1 변경 이력](CHANGELOG.md) · [운영 V1.3 검증 범위](docs/status.md) · [코드와 외부 자료의 이용 조건](THIRD_PARTY.md)
+
+![공식 한국어 예제에서 원전사와 띄어쓰기 자막이 갱신되는 과정](docs/guides/media/official-captions.gif)
+
+공식 예제를 개발 PC에서 1배속으로 처리한 발행 기록을 무음으로 재구성했습니다. RP5 실측은 아래 [운영 결과](#최종-운영-버전)를 참고하세요.
+
 ## 새 Raspberry Pi 5에서 시작하기
 
-64비트 Raspberry Pi OS에서 일반 사용자로 실행합니다. 인터넷 연결과 Python 3.11~3.13이 필요합니다. 운영 검증 환경은 Python 3.11입니다. Git과 venv가 준비되어 있으면 첫 두 줄을 건너뛰세요.
+64비트 Raspberry Pi OS에서 일반 사용자로 실행합니다. 인터넷 연결과 Python 3.11~3.13이 필요합니다. 운영 검증 환경은 Python 3.11입니다. Git, venv와 USB 마이크용 alsa-utils가 준비되어 있으면 첫 두 줄을 건너뛰세요.
 
 ```bash
 sudo apt update
@@ -17,6 +23,7 @@ bash start.sh
 
 [Studio 열기](http://127.0.0.1:8765/#listener) → **라이브 → RP5 실행 준비 → 시작**을 누릅니다. 공식 한국어 예제의 정답은 “그는 괜찮은 척하려고 애쓰는 것 같았다.”입니다. **마이크** 탭에서 직접 말해 볼 수도 있습니다. 다음부터는 저장소에서 `bash start.sh`만 실행합니다.
 
+- 서버를 열기 전에 `bash start.sh --check`로 설치를 진단할 수 있습니다. 실제 보드를 인수할 때는 `bash start.sh --check-rp5`로 장비 조건까지 확인하세요.
 - [설치·다른 PC에서 접속·문제 해결](docs/guides/setup.md)에서 1.5GHz 상한을 위한 권한과 장비 조건을 확인하세요. 모델과 샘플은 설치할 때 내려받고 SHA-256을 검증합니다.
 - [프로젝트 인수인계](docs/guides/deployment.md#인수인계-체크리스트)에서 새 장비와 기존 연구 환경의 차이, 원음·기록 위치와 복구 절차를 확인하세요. 기존 연구용 Studio에는 별도 자료가 필요합니다.
 - [개발 및 테스트](CONTRIBUTING.md)와 [현재 상태](docs/status.md)에서 코드 변경 절차와 RP5 실측 범위를 확인하세요.
@@ -87,6 +94,10 @@ RP5는 두 마이크의 PCM을 유한 캡처 큐를 거쳐 추론에 공급하�
 
 ## 기존 연구 환경의 Benchmark Studio 실행
 
+![Studio에서 같은 음원의 V1.3과 V1.2 자막을 나란히 재생하는 화면](docs/guides/media/studio-comparison.png)
+
+기존 연구 장비에서 촬영한 비교 화면입니다. [FLEURS 한국어 전사와 이용 조건](THIRD_PARTY.md#저장소에-보존한-자료)을 확인하세요. 새 설치의 첫 화면에는 공식 예제 한 개가 표시됩니다.
+
 [설치](docs/guides/setup.md)와 [RP5 동기화](docs/guides/deployment.md)를 마친 뒤 개발 PC의 저장소 루트에서 실행합니다.
 
 ```bash
@@ -149,6 +160,9 @@ edge-asr/
 ├── docs/
 │   ├── archive/                 보존 문서
 │   ├── guides/                  설치·실행·청취·마이크·복구
+│   │   ├── media/               Studio 화면과 공식 예제 자막 미리보기
+│   │   ├── deployment.md
+│   │   └── setup.md
 │   ├── reference/               아키텍처·측정 계약·환경
 │   ├── research/                연구 과정과 선택 근거
 │   └── status.md
@@ -175,6 +189,10 @@ edge-asr/
 │       ├── legacy/              이전 실행 재현
 │       ├── qwen/                Qwen 회귀·실시간 발화 세션
 │       ├── tools/               데이터 준비·계측·보고
+│       │   ├── data/
+│       │   │   └── studio_setup.py
+│       │   └── probes/
+│       │       └── studio.py
 │       ├── viewer/              Studio 서버·색인·웹 화면
 │       ├── artifacts.py
 │       ├── dataset.py
@@ -186,11 +204,13 @@ edge-asr/
 │   ├── legacy/
 │   └── qwen/
 ├── AGENTS.md
+├── CHANGELOG.md
 ├── CONTRIBUTING.md
-├── install.sh                  새 장비 설치·무결성 검사
+├── install.sh                   새 장비 설치·무결성 검사
 ├── pyproject.toml
 ├── README.md
-└── start.sh                    새 장비 Studio 실행
+├── start.sh                     새 장비 Studio 실행·진단
+└── THIRD_PARTY.md
 ```
 
 [문서 색인](docs/README.md) · [실측 보고서 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)
