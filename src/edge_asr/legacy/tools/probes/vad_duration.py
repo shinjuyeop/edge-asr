@@ -7,7 +7,7 @@ import os
 import time
 from pathlib import Path
 
-from edge_asr.artifacts import digest, write_json
+from edge_asr.artifacts import digest, read_json, write_json
 from edge_asr.audio_policy import preprocess
 from edge_asr.dataset import load_audio, pcm_bytes
 from edge_asr.resources import RssSampler, process_sample
@@ -84,7 +84,7 @@ def measure(vad, audio, policy, maximum, *, bounded, convert=list):
 def probe(root, model, manifest, output, backend):
     if backend not in ("native", "bounded"):
         raise ValueError("지원하지 않는 VAD 백엔드")
-    spec = json.loads(manifest.read_text())
+    spec = read_json(manifest)
     if spec.get("schema") != "vad-duration-input-v1" or digest(model) != MODEL_SHA:
         raise ValueError("고정한 구간 검증 입력과 기존 가중치가 필요합니다.")
     wav = (root / spec["audio_path"]).resolve()

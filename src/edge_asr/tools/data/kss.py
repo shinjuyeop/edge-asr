@@ -5,15 +5,14 @@ import json
 import shutil
 import subprocess
 import tempfile
-import time
-import urllib.error
 import urllib.parse
-import urllib.request
 import wave
 from datetime import datetime, timezone
 from pathlib import Path
 
 from edge_asr.artifacts import digest as sha256
+from edge_asr.artifacts import read_json
+from edge_asr.tools.data.download import fetch
 
 DATASET = "Bingsu/KSS_Dataset"
 REVISION = "48fdfd7ab1dbc1a62e4e8a8b9f4c360259d51d3c"
@@ -34,26 +33,6 @@ RECIPE = {
     "sample_width_bytes": 2,
     "license": "cc-by-nc-sa-4.0",
 }
-
-
-def fetch(url: str, limit: int) -> tuple[bytes, object]:
-    request = urllib.request.Request(
-        url, headers={"User-Agent": "edge-asr-dataset-preparation/0.1"}
-    )
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(request, timeout=30) as response:
-                blob = response.read(limit + 1)
-                if len(blob) > limit:
-                    raise ValueError("다운로드 크기 제한을 초과했습니다.")
-                return blob, response.headers
-        except urllib.error.HTTPError as error:
-            if attempt == 2 or error.code not in (429, 500, 502, 503, 504):
-                raise
-        except (urllib.error.URLError, TimeoutError):
-            if attempt == 2:
-                raise
-        time.sleep(attempt + 1)
 
 
 def wav_info(path: Path, sample_rate: int) -> dict:
@@ -147,7 +126,7 @@ def validate_rows(payload: dict, revision: str | None) -> list[dict]:
 
 
 def reuse(destination: Path) -> Path:
-    provenance = json.loads((destination / "provenance.json").read_text(encoding="utf-8"))
+    provenance = read_json(destination / "provenance.json")
     if not isinstance(provenance, dict) or provenance.get("recipe") != RECIPE:
         raise ValueError("기존 데이터셋의 준비 조건이 다릅니다. 덮어쓰지 않습니다.")
     expected = {"manifest.jsonl", "source_rows.json", "SOURCE_README.md"}

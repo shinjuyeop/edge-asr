@@ -8,7 +8,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl, write_json, write_jsonl
+from edge_asr.artifacts import digest, read_json, read_jsonl, write_json, write_jsonl
 from edge_asr.legacy import merging
 from edge_asr.legacy.merging import POLICIES, Merger
 from edge_asr.legacy.tools.reports.concurrent import corpus, summarize
@@ -16,7 +16,7 @@ from edge_asr.metrics import character_errors, distribution, normalize
 
 
 def load_trace(folder):
-    native = json.loads((folder / "summary.json").read_text())
+    native = read_json(folder / "summary.json")
     if (
         not native.get("input_complete")
         or not (native.get("refine") or {}).get("complete")
@@ -29,8 +29,8 @@ def load_trace(folder):
     with tempfile.TemporaryDirectory() as tmp:
         if summarize(folder, Path(tmp) / "verified.json") != native:
             raise ValueError("원시 재집계가 원래 요약과 다릅니다.")
-    track = json.loads((folder / "track.json").read_text())
-    worker = json.loads((folder / "worker.json").read_text())
+    track = read_json(folder / "track.json")
+    worker = read_json(folder / "worker.json")
     sources = track["sources"]
     by_id = {s["id"]: s for s in sources}
     zip_rows = read_jsonl(folder / "zip-sources.jsonl")

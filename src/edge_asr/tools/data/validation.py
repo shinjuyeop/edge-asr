@@ -12,8 +12,8 @@ from pathlib import Path
 from edge_asr.artifacts import digest, read_jsonl, write_json, write_jsonl
 from edge_asr.dataset import load_audio, load_manifest
 from edge_asr.metrics import normalize
+from edge_asr.tools.data.download import fetch
 from edge_asr.tools.data.external import DATASET, REVISION, validate_rows, verify_existing
-from edge_asr.tools.data.kss import fetch
 
 COUNT = 30
 

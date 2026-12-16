@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import os
-import subprocess
 import time
 from array import array
 from copy import deepcopy
@@ -15,8 +14,9 @@ from edge_asr.artifacts import digest, write_json, write_jsonl
 from edge_asr.audio_policy import preprocess
 from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import Audio, float_digest, load_audio, load_manifest, pcm_bytes
+from edge_asr.legacy.realtime.vad import VAD_SETTINGS, TimedProbability
 from edge_asr.resources import RssSampler
-from edge_asr.runtime import environment
+from edge_asr.runtime import environment, source_commit
 from edge_asr.segmentation import SegmentPipeline
 from edge_asr.vad import MODEL_SHA
 
@@ -42,25 +42,6 @@ def context_settings(condition):
         else ("continuation" if condition.endswith("continuation200ms") else "all")
     )
     return frames, selection
-
-
-class MeasuredProbability:
-    """이 검사에서만 VAD 신경망 호출 비용을 wrapper/ASR 비용과 분리한다."""
-
-    def __init__(self, probability):
-        self.probability = probability
-        self.wall_s = self.cpu_s = 0.0
-
-    def reset(self):
-        self.probability.reset()
-
-    def __call__(self, samples):
-        began, cpu = time.perf_counter(), time.process_time()
-        try:
-            return self.probability(samples)
-        finally:
-            self.wall_s += time.perf_counter() - began
-            self.cpu_s += time.process_time() - cpu
 
 
 def measure(audio, condition, adapter, vad=None, *, convert=list):
@@ -264,9 +245,7 @@ def probe(
         "kind": "segmented_accuracy",
         "status": "preparing",
         "process_id": os.getpid(),
-        "source_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=root, text=True
-        ).strip(),
+        "source_commit": source_commit(root),
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "condition": condition,
         "config": config,
@@ -330,7 +309,7 @@ def probe(
             began, cpu = time.perf_counter(), time.process_time()
             with RssSampler() as loading:
                 probability = K2SileroProbability(vad_model)
-                vad = BoundedProbabilityVad(MeasuredProbability(probability))
+                vad = BoundedProbabilityVad(TimedProbability(probability))
             convert = lambda x: probability.np.asarray(x, dtype=probability.np.float32)
             info["vad_loading"] = {
                 "wall_s": time.perf_counter() - began,
@@ -339,18 +318,7 @@ def probe(
             }
             info["vad_model"] = {"path": str(vad_model), "sha256": MODEL_SHA}
             info["probability_runtime"] = probability.metadata()
-            info["vad_settings"] = {
-                "window_frames": 512,
-                "num_threads": 1,
-                "threshold": 0.5,
-                "min_speech_frames": 1600,
-                "min_silence_frames": 4800,
-                "long_threshold": 0.9,
-                "long_silence_frames": 1600,
-                "soft_limit_s": 5,
-                "retained_audio_frames": 0,
-                "queue_capacity": 1,
-            }
+            info["vad_settings"] = VAD_SETTINGS.copy()
         info["environment"] = environment()
         warm = audios[0]
         if warmup_wav is not None:

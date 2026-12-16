@@ -5,7 +5,7 @@ import math
 import re
 from pathlib import Path
 
-from edge_asr.artifacts import digest, write_json
+from edge_asr.artifacts import digest, read_json, write_json
 from edge_asr.metrics import character_errors, distribution
 from edge_asr.streaming import backlog_series, read_events, validate_telemetry
 
@@ -124,10 +124,9 @@ def thread_summary(rows):
 def summarize(folder, output):
     if output.exists():
         raise FileExistsError(output)
-    import json
 
-    worker = json.loads((folder / "worker.json").read_text())
-    track = json.loads((folder / "track.json").read_text())
+    worker = read_json(folder / "worker.json")
+    track = read_json(folder / "track.json")
     sources = track["sources"]
     replay = worker.get("replay", {})
     t0 = replay.get("t0_monotonic_ns")

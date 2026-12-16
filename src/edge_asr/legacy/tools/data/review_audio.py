@@ -11,7 +11,7 @@ import wave
 import zipfile
 from pathlib import Path
 
-from edge_asr.artifacts import digest, write_json
+from edge_asr.artifacts import digest, read_json, write_json
 from edge_asr.dataset import load_audio
 from edge_asr.legacy.tools.data.public_review import safe_member
 
@@ -73,7 +73,7 @@ def materialize(root, review, source_zip, output, *, use_purpose):
         raise ValueError("프로젝트 data/ 아래의 별도 경로가 필요합니다.")
     if output.exists():
         raise FileExistsError("기존 검수 음원을 덮어쓰지 않습니다.")
-    provenance = json.loads((review / "provenance.json").read_text(encoding="utf-8"))
+    provenance = read_json(review / "provenance.json")
     manifest = review / "review-candidates.jsonl"
     if digest(manifest) != provenance["files"][manifest.name]:
         raise ValueError("선정 후 후보 목록이 변경됐습니다.")

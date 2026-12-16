@@ -32,7 +32,7 @@ COOL = {
 
 class PreflightTests(unittest.TestCase):
     def setUp(self):
-        self.git = patch.object(guard.subprocess, "check_output", return_value="fixture-commit\n")
+        self.git = patch.object(guard, "source_commit", return_value="fixture-commit\n")
         self.git.start()
         self.addCleanup(self.git.stop)
 

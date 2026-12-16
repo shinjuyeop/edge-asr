@@ -11,7 +11,7 @@ from edge_asr.artifacts import digest
 from edge_asr.captions.format import load_formatter
 from edge_asr.config import load_evaluation_config
 from edge_asr.tools.data import official_sample
-from edge_asr.tools.data.kss import fetch
+from edge_asr.tools.data.download import download
 from edge_asr.tools.probes.studio import check_packages, check_startup
 
 MODEL = (
@@ -30,8 +30,7 @@ def ensure_file(path, url, sha256, *, check):
     print(f"다운로드 중 · {path.name}", flush=True)
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent) as temporary:
-        data, _ = fetch(url, 160 * 1024**2)
-        temporary.write(data)
+        download(url, temporary, 160 * 1024**2)
         temporary.flush()
         if digest(Path(temporary.name)) != sha256:
             raise ValueError(f"다운로드 SHA-256 불일치. {url}")
@@ -52,14 +51,12 @@ def prepare(root, *, check):
 
     ensure_file(
         root / official_sample.WAV,
-        f"{official_sample.SOURCE}/resolve/{official_sample.REVISION}/test_wavs/0.wav",
+        official_sample.WAV_URL,
         official_sample.WAV_SHA256,
         check=check,
     )
     manifest = root / profile["manifest"]
-    if check and not manifest.is_file():
-        raise FileNotFoundError(f"샘플 목록 누락. {manifest}")
-    official_sample.prepare(root, manifest)
+    official_sample.prepare(root, manifest, check=check)
     return profile["replay"]["caption_runtime"], frozen["weights_sha256"]
 
 

@@ -14,6 +14,7 @@ from pathlib import Path, PurePosixPath
 from edge_asr.artifacts import digest, write_json, write_jsonl
 from edge_asr.dataset import load_audio, load_manifest
 from edge_asr.metrics import normalize
+from edge_asr.runtime import source_revision
 from edge_asr.tools.data import zeroth
 from edge_asr.tools.data.external import checked_member, convert, finish, verify_existing
 
@@ -335,12 +336,7 @@ def prepare(root, cache, output):
             for name, (url, sha, _) in SOURCES.items()
         },
         "zeroth_archive_scope": "공식 ETag에 묶은128MiB prefix에서 완전한test457개와 다음train시작 확인. 전체10GB archive MD5는 미검증. prefix SHA와 개별원음 SHA를 고정.",
-        "source_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], text=True, cwd=root
-        ).strip(),
-        "source_dirty": bool(
-            subprocess.check_output(["git", "status", "--porcelain"], cwd=root).strip()
-        ),
+        **source_revision(root),
         "preparation_script_sha256": digest(Path(__file__)),
         "ffmpeg": subprocess.check_output(["ffmpeg", "-version"], text=True).splitlines()[0],
         "statistics": stats,

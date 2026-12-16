@@ -7,7 +7,6 @@ import os
 import secrets
 import signal
 import subprocess
-import sys
 import threading
 import time
 import tomllib
@@ -20,12 +19,13 @@ from edge_asr.captions.sidecar import CaptionSidecar
 from edge_asr.dataset import load_manifest, prepare_track, write_wav
 from edge_asr.replay import QWEN_REPLAY_KIND, REPLAY_KINDS, argument_parser
 from edge_asr.viewer.analysis import compact_event, microphone_sources, source_metrics
+from edge_asr.viewer.launch import guarded_command, microphone_args, replay_args, worker_command
 
 HYBRID_REPLAY = "hybrid_paced_replay"
 
 
 def published_rows(path, offset):
-    """Resume at the last complete row of an append-only event log."""
+    """마지막으로 완성된 이벤트 행 다음부터 읽는다."""
     with suppress(FileNotFoundError), path.open("rb") as stream:
         stream.seek(offset)
         while (line := stream.readline()).endswith(b"\n"):
@@ -167,56 +167,13 @@ def digest_text(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def replay_args(root, profile, output, manifest, *, gap_s=None, microphone=False):
-    args = [
-        "--config",
-        str(root / profile["config"]),
-        "--manifest",
-        str(manifest),
-        "--output",
-        str(output),
-        "--vad-model",
-        str(root / profile["vad_model"]),
-    ]
-    options = dict(profile.get("replay", {}))
-    if microphone:
-        # 장치 수집은 stream/producer.jsonl에 실제 수집 프레임을 기록한다.
-        options.pop("compact_decoder_log", None)
-    if gap_s is not None:
-        options["gap_s"] = gap_s
-    for key, value in options.items():
-        if key in ("output", "config", "manifest", "warmup_manifest", "start_signal", "vad_model"):
-            raise ValueError("replay 표에는 연속 입력 옵션만 지정합니다.")
-        if key == "partials":
-            if value is False:
-                args.append("--no-partials")
-        elif isinstance(value, bool):
-            if value:
-                args.append("--" + key.replace("_", "-"))
-        else:
-            args.extend(["--" + key.replace("_", "-"), str(value)])
-    return args
-
-
-def hailo_worker_prefix(root, profile):
-    """선택한 로컬 프로필의 CNN 자산을 확인하고 추론 자식에만 넘긴다."""
-    if "hailo" not in profile:
-        return []
-    if not os.access("/dev/hailo0", os.R_OK | os.W_OK):
-        raise ValueError("Hailo 장치가 준비되지 않았습니다. RP5 장치 실행 명령을 확인하세요.")
-    options = profile["hailo"]
-    paths = {}
-    for key in ("preload", "cnn_stack_hef"):
-        path = root / options[key]
-        if not path.is_file() or digest(path) != options[f"{key}_sha256"]:
-            raise ValueError(f"Hailo {key} 자산 경로·해시를 확인하세요: {path}")
-        paths[key] = path
-    return [
-        "env",
-        f"LD_PRELOAD={paths['preload']}",
-        f"EDGE_ASR_HAILO_CNN_STACK_HEF={paths['cnn_stack_hef']}",
-        "EDGE_ASR_HAILO_TEMPERATURE=1",
-    ]
+def manifest_row(sample, *, reference=None):
+    return {
+        "id": sample.id,
+        "audio_path": str(sample.audio_path),
+        "reference": sample.reference if reference is None else reference,
+        "audio_sha256": sample.audio_sha256,
+    }
 
 
 class Library:
@@ -252,33 +209,39 @@ class Library:
         self.lock = threading.RLock()
         self.cache = self.root / "results/listener"
         self.cache.mkdir(parents=True, exist_ok=True)
+        # 한 목록을 프로필과 여러 데이터셋에서 참조해도 초기화할 때 한 번만 읽는다.
+        loaded = {}
+
+        def samples_at(path):
+            path = path.resolve()
+            if path not in loaded:
+                loaded[path] = load_manifest(path, self.root)[0]
+            return loaded[path]
+
         for path in profiles:
             value = tomllib.loads(path.read_text())
             args = replay_args(self.root, value, self.cache / "unused", self.cache / "unused.jsonl")
             argument_parser().parse_args(args)
             self.profiles[path.stem] = value
-            self.profile_sources[path.stem] = load_manifest(
-                self.root / value["manifest"], self.root
-            )[0]
-            manifests = [*manifests, self.root / value["manifest"]]
+            self.profile_sources[path.stem] = samples_at(self.root / value["manifest"])
         for key, value in settings.get("datasets", {}).items():
             manifest = self.root / value["manifest"]
             if value.get("optional") and not manifest.is_file():
                 continue
-            samples, _ = load_manifest(manifest, self.root)
+            samples = samples_at(manifest)
             self.datasets[key] = (value, samples)
             for title, path in value.get("recordings", {}).items():
                 if not (self.root / path / "worker.json").is_file():
                     continue
                 run = self.add(self.root / path)
                 self.run_labels[run.id] = {"title": title, "dataset": key}
+        # 같은 원음을 여러 목록에 등록하면 기존처럼 프로필 경로를 우선한다.
+        groups = [samples for _, samples in self.datasets.values()]
+        groups.extend(samples_at(path) for path in manifests)
+        groups.extend(self.profile_sources.values())
+        for samples in groups:
             for sample in samples:
                 self.samples[sample.id, sample.audio_sha256] = sample
-        for path in manifests:
-            samples, _ = load_manifest(path, self.root)
-            for sample in samples:
-                key = (sample.id, sample.audio_sha256)
-                self.samples[key] = sample
         for path in runs:
             self.add(path)
         if collection:
@@ -522,14 +485,7 @@ class Library:
                     raise ValueError(
                         f"음원 목록에 {source['id']}가 없습니다. --manifest로 등록하세요."
                     )
-                rows.append(
-                    {
-                        "id": sample.id,
-                        "reference": source["reference"],
-                        "audio_path": str(sample.audio_path),
-                        "audio_sha256": sample.audio_sha256,
-                    }
-                )
+                rows.append(manifest_row(sample, reference=source["reference"]))
             write_jsonl(manifest, rows)
             audio, sources, _ = prepare_track(
                 self.root, manifest, gap_s=w["settings"].get("gap_s", 1)
@@ -587,40 +543,13 @@ class Library:
                 except BlockingIOError:
                     raise ValueError("다른 청취 서버의 평가가 실행 중입니다.") from None
                 profile = self.profiles[profile_id]
-                if profile.get("zipformer_hailo") and not os.access(
-                    "/dev/hailo0", os.R_OK | os.W_OK
-                ):
-                    raise ValueError("Hailo 장치가 준비되지 않았습니다. 기존 기록을 선택하세요.")
-                worker_prefix = hailo_worker_prefix(self.root, profile)
-                cpu_cap = profile.get("cpu_max_khz")
-                if cpu_cap is not None and (
-                    type(cpu_cap) is not int
-                    or cpu_cap not in {1500000, 1800000, 2100000, 2400000}
-                    or profile["config"]
-                    not in {
-                        "configs/zipformer/b12a-native-160-int8.toml",
-                        "configs/zipformer/cpu-efficient.toml",
-                        "configs/zipformer/cpu-efficient-blank025.toml",
-                    }
-                ):
-                    raise ValueError("CPU 상한은 지원하는 Zipformer CPU 프로필에 적용합니다.")
                 gap_s = None
                 if dataset is None:
-                    samples, _ = load_manifest(self.root / profile["manifest"], self.root)
+                    samples = self.samples_for_profile(profile_id, profile)
                 else:
                     value, samples = self.datasets[dataset]
                     gap_s = value["gap_s"]
                 if microphone is not None:
-                    from edge_asr.microphone import devices
-
-                    if not browser and microphone["device"] not in {d["id"] for d in devices()}:
-                        raise ValueError("마이크 목록을 새로 확인해 장치를 선택하세요.")
-                    seconds, reference = microphone["seconds"], microphone.get("reference", "")
-                    if type(seconds) is not int or not 5 <= seconds <= 600:
-                        raise ValueError("마이크 입력 제한은5~600초 정수입니다.")
-                    if not isinstance(reference, str) or len(reference) > 1000:
-                        raise ValueError("정답은1000자 이하 문자열입니다.")
-                    reference = reference.strip()
                     selection, samples = "microphone", samples[:1]
                 elif selection == "six":
                     samples = samples[:6]
@@ -631,21 +560,8 @@ class Library:
                 prefix = "microphone" if microphone is not None else "listen"
                 identifier = time.strftime(prefix + "-%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
                 inputs = self.cache / "inputs" / identifier
-                inputs.mkdir(parents=True)
-                manifest = inputs / "manifest.jsonl"
-                write_jsonl(
-                    manifest,
-                    [
-                        {
-                            "id": s.id,
-                            "audio_path": str(s.audio_path),
-                            "reference": s.reference,
-                            "audio_sha256": s.audio_sha256,
-                        }
-                        for s in samples
-                    ],
-                )
                 output = self.root / "results/optimization/opt3" / identifier
+                manifest = inputs / "manifest.jsonl"
                 args = replay_args(
                     self.root,
                     profile,
@@ -658,63 +574,23 @@ class Library:
                 if dataset is not None and self.warmup_manifest:
                     args += ["--warmup-manifest", str(self.root / self.warmup_manifest)]
                 if microphone is not None:
-                    args += [
-                        "--microphone-device",
-                        "브라우저 마이크" if browser else microphone["device"],
-                        "--microphone-seconds",
-                        str(seconds),
-                        "--reference",
-                        reference,
-                        "--stop-signal",
-                        str(output / "viewer-finish.json"),
-                    ]
+                    args += microphone_args(microphone, output, browser=browser)
                 if browser:
-                    private = inputs / "browser-input"
-                    private.mkdir(mode=0o700)
-                    socket_path = private / "pcm.sock"
+                    socket_path = inputs / "browser-input" / "pcm.sock"
                     args += ["--browser-microphone-socket", str(socket_path)]
-                argument_parser().parse_args(args)
-                script = str(self.root / "scripts/edge_asr.py")
-                worker = [*worker_prefix, sys.executable, script, "tools", "replay-qwen3", *args]
-                if profile.get("zipformer_hailo"):
-                    if (
-                        profile["config"] != "configs/zipformer/b4-h0.toml"
-                        or microphone is not None
-                    ):
-                        raise ValueError("A3n 청취에는 고정 B4-H0 설정과 WAV 입력이 필요합니다.")
-                    launcher = ["bash", str(self.root / "experiments/zipformer_b3/replay-h0.sh")]
-                    check = subprocess.run(
-                        [*launcher, "--check"], capture_output=True, text=True, timeout=30
-                    )
-                    if check.returncode:
-                        raise ValueError(check.stderr.strip() or "B4-H0 실행 자산을 확인하세요.")
-                    worker = [*launcher, *args[2:]]
-                guarded_mic = microphone is not None and cpu_cap is not None
-                command = [
-                    sys.executable,
-                    script,
-                    "tools",
-                    "thermal-run",
-                    "--output",
-                    str(output),
-                    "--timeout-s",
-                    "2100" if cpu_cap is not None and not guarded_mic else "1800",
-                    "--temperature-policy",
-                    "warn75-stop80" if guarded_mic else "operational",
-                    *([] if guarded_mic else ["--skip-temperature-admission"]),
-                    "--",
-                    *worker,
-                ]
-                if cpu_cap is not None:
-                    command = [
-                        "env",
-                        f"B5_CPU_MAX_KHZ={cpu_cap}",
-                        f"B5_OUT={self.cache}",
-                        "bash",
-                        str(self.root / "experiments/zipformer_b5_1/run.sh"),
-                        "guarded",
-                        *command,
-                    ]
+                worker = worker_command(self.root, profile, args, microphone=microphone is not None)
+                command = guarded_command(
+                    self.root,
+                    self.cache,
+                    output,
+                    profile,
+                    worker,
+                    microphone=microphone is not None,
+                )
+                inputs.mkdir(parents=True)
+                if browser:
+                    socket_path.parent.mkdir(mode=0o700)
+                write_jsonl(manifest, (manifest_row(sample) for sample in samples))
                 write_json(
                     inputs / "launch.json",
                     {
@@ -746,7 +622,9 @@ class Library:
                     output, profile_id, dataset, microphone=microphone is not None, browser=browser
                 ).id
                 self.browser_input = (
-                    (secrets.token_urlsafe(32), socket_path, seconds * 16000) if browser else None
+                    (secrets.token_urlsafe(32), socket_path, microphone["seconds"] * 16000)
+                    if browser
+                    else None
                 )
                 self.stopping = False
                 self.active = {"id": self.active_id, "profile": profile_id, "selection": selection}

@@ -9,7 +9,7 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl, write_json, write_jsonl
+from edge_asr.artifacts import digest, read_json, read_jsonl, write_json, write_jsonl
 from edge_asr.legacy import token_splice
 from edge_asr.legacy.token_splice import POLICIES, TokenSplice
 from edge_asr.legacy.tools.reports.concurrent import corpus
@@ -19,7 +19,7 @@ from edge_asr.metrics import character_errors, distribution, normalize
 
 
 def load_trace(folder):
-    summary = json.loads((folder / "summary.json").read_text())
+    summary = read_json(folder / "summary.json")
     if (
         summary.get("schema") != "continuous-token-diagnostic-summary-v1"
         or summary.get("status") != "completed"
@@ -32,8 +32,8 @@ def load_trace(folder):
     with tempfile.TemporaryDirectory() as directory:
         if summarize(folder, Path(directory) / "summary.json") != summary:
             raise ValueError("원시 진단 재집계 불일치")
-    worker = json.loads((folder / "worker.json").read_text())
-    track = json.loads((folder / "track.json").read_text())
+    worker = read_json(folder / "worker.json")
+    track = read_json(folder / "track.json")
     snapshots = read_jsonl(folder / "zip-token-snapshots.jsonl")
     results = {r["index"]: r for r in read_jsonl(folder / "refine-results.jsonl")}
     events = []

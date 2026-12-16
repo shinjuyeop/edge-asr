@@ -8,7 +8,7 @@ import zipfile
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
-from edge_asr.artifacts import digest
+from edge_asr.artifacts import digest, read_json
 from edge_asr.dataset import load_audio
 from edge_asr.textgrid import read_textgrid
 
@@ -31,7 +31,7 @@ def safe_member(name):
 
 
 def verify_source(directory):
-    record = json.loads((directory / "acquisition.json").read_text(encoding="utf-8"))
+    record = read_json(directory / "acquisition.json")
     for entry in record["files"]:
         path = directory.joinpath(*safe_member(entry["path"]).parts).resolve()
         if not path.is_relative_to(directory.resolve()) or digest(path) != entry["sha256"]:

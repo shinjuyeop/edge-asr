@@ -3,7 +3,6 @@
 import argparse
 import json
 import os
-import subprocess
 import time
 from contextlib import ExitStack
 from copy import deepcopy
@@ -16,9 +15,9 @@ from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import Audio, float_digest, load_audio, prepare_track
 from edge_asr.legacy.realtime.refine import RefineChannel
 from edge_asr.legacy.realtime.replay import RATE, WINDOW, ConcurrentReplay
-from edge_asr.legacy.realtime.vad import POLICIES, OnlineVadReplay, TimedProbability
+from edge_asr.legacy.realtime.vad import POLICIES, VAD_SETTINGS, OnlineVadReplay, TimedProbability
 from edge_asr.resources import ProcessSampler, RssSampler
-from edge_asr.runtime import environment, limits_verified
+from edge_asr.runtime import environment, limits_verified, source_commit
 from edge_asr.streaming import read_events, run_paced, warmup_stream
 
 COMBINATIONS = ((1, 0), (2, 0), (1, 1), (1, 2), (2, 1))
@@ -77,9 +76,7 @@ def probe(
         "status": "preparing",
         "process_id": os.getpid(),
         "process_group_id": os.getpgrp(),
-        "source_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=root, text=True
-        ).strip(),
+        "source_commit": source_commit(root),
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "zip_threads": zip_threads,
         "refine_threads": refine_threads,
@@ -272,18 +269,7 @@ def probe(
                     "calls": timed_probability.calls,
                 },
             )
-            info["vad_settings"] = {
-                "window_frames": 512,
-                "num_threads": 1,
-                "threshold": 0.5,
-                "min_speech_frames": 1600,
-                "min_silence_frames": 4800,
-                "long_threshold": 0.9,
-                "long_silence_frames": 1600,
-                "soft_limit_s": 5,
-                "retained_audio_frames": 0,
-                "queue_capacity": 1,
-            }
+            info["vad_settings"] = VAD_SETTINGS.copy()
         write_json(output / "worker.json", info)
 
         def roles():

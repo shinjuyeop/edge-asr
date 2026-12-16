@@ -44,7 +44,7 @@ GGUF의 선택적 C++ 문법 검사에는 `EDGE_ASR_LLAMA_SOURCE`를 고정 upst
 
 원음별 기록 재생은 `test_listener.py`에서 Node.js가 있을 때 `listener_review.mjs`를 실행합니다. 화면 제어 `web/listener.mjs`를 직접 import하고 버튼·모의 HTTP/오디오 시계로 오디오 끝과 늦은 확정 시각의 분리, 다음 음원 오디오 차단, 자동 멈춤·다음/되감기·연속/라이브 전환, 경계를 넘는 전사 보존을 검사합니다. 소스 문자열 절취·코드 주입은 사용하지 않습니다. Node.js가 없으면 해당 검사만 사유를 표시해 생략하며 실제 화면·음향 출력 검증과 구분합니다.
 
-공유 `configs/listener*.toml`은 로컬 자산이 없는 임시 루트에서 기존 `replay_args()`·`argument_parser()`로 전부 파싱하고, 참조 모델 TOML이 Git 추적 대상이며 평가 설정 검사에 통과하는지 확인합니다. 모델·음원 누락과 설정/옵션 오류를 구분하며 실제 로딩은 하지 않습니다. HTTP 검사는 모든 정적 자산과 JS/MJS MIME을, 구조 검사는 package-data 포함 조건을 확인합니다. CI는 실제 wheel을 만들어 각 청취 자산 바이트를 소스와 대조합니다.
+공유 `configs/listener*.toml`은 로컬 자산이 없는 임시 루트에서 기존 `replay_args()`·`argument_parser()`로 전부 파싱하고, 참조 모델 TOML이 Git 추적 대상이며 평가 설정 검사에 통과하는지 확인합니다. 모델·음원 누락과 설정/옵션 오류를 구분하며 실제 로딩은 하지 않습니다. HTTP 검사는 모든 정적 자산과 JS/MJS MIME을, 구조 검사는 package-data 포함 조건과 Git이 추적하는 Markdown의 로컬 파일·이미지·디렉터리·제목 링크를 확인합니다. CI는 실제 wheel을 만들어 각 청취 자산 바이트를 소스와 대조합니다.
 
 `test_realtime.py`는 정상/실패/취소·숨긴 결과의 CER·실패 수·지연 집계 분모와 집계 도중 오류 시 앞선 지표 보존을 검사합니다. 완료 직후 지표와 `session.close()` 뒤 상태 수집을 분리하며 예외 경로에 완료 점수를 만들지 않습니다. `test_fixed100.py`는 합성 Zeroth archive의 457개 원음·전사·프레임·순서 및 원본 바이트 보존을 추가 확인합니다. 준비 도구의 기존 실패 산출물 보존/정리 정책과 실제 ffmpeg PCM 검사는 유지합니다.
 

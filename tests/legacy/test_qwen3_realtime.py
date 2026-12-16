@@ -118,11 +118,9 @@ class QwenRealtimeTests(unittest.TestCase):
                 ],
             )
 
-            def git(command, **kwargs):
-                return b"" if "status" in command else "fixture"
-
             with (
-                patch.object(comparison.subprocess, "check_output", side_effect=git),
+                patch.object(comparison, "source_dirty", return_value=False),
+                patch.object(comparison, "source_commit", return_value="fixture-commit"),
                 patch.dict(
                     comparison.DATASETS, {"kss": "input.jsonl", "synthetic120": "input.jsonl"}
                 ),

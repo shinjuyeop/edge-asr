@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import subprocess
 import sys
 import time
 import uuid
@@ -15,6 +14,7 @@ from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import load_audio, load_manifest, resolve_path
 from edge_asr.legacy.realtime.captions import PREFIX, render
 from edge_asr.legacy.tools.reports.captions import summarize
+from edge_asr.runtime import source_dirty
 
 REFINE_CONFIGS = {"sensevoice": "sensevoice_eval.toml", "qwen3": "qwen3_eval.toml"}
 
@@ -28,7 +28,7 @@ def start(root, *, wav=None, manifest=None, output=None, refine_model="sensevoic
         raise ValueError("보정 모델은 sensevoice 또는 qwen3여야 합니다.")
     if output is not None and output.exists():
         raise FileExistsError("기존 출력 폴더를 덮어쓰지 않습니다.")
-    if subprocess.check_output(["git", "status", "--porcelain"], cwd=root).strip():
+    if source_dirty(root):
         raise ValueError("소스 변경을 commit/push/pull한 뒤 실행하세요.")
     if sys.platform != "linux":
         raise ValueError("현재 MVP 실행은 기존 Linux RP5 런타임을 사용합니다.")

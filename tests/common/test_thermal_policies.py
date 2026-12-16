@@ -228,7 +228,7 @@ class ThermalPolicyTests(unittest.TestCase):
             self.assertEqual(receipt["policy"]["stop_mc"], 80000)
 
     def setUp(self):
-        self.git = patch.object(guard.subprocess, "check_output", return_value="fixture\n")
+        self.git = patch.object(guard, "source_commit", return_value="fixture\n")
         self.git.start()
         self.addCleanup(self.git.stop)
 

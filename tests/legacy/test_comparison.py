@@ -157,13 +157,11 @@ class ComparisonTests(unittest.TestCase):
                     str(root / "output"),
                 ]
 
-                def git(command, **kwargs):
-                    return b"" if command[1] == "status" else "fixture-commit\n"
-
                 results = [{"status": status}] + [{"status": "completed"}] * 5
                 with (
                     patch.object(helper.sys, "argv", argv),
-                    patch.object(helper.subprocess, "check_output", side_effect=git),
+                    patch.object(helper, "source_dirty", return_value=False),
+                    patch.object(helper, "source_commit", return_value="fixture-commit"),
                     patch.object(helper, "execute", side_effect=results) as execute,
                 ):
                     self.assertEqual(helper.main(), expected)

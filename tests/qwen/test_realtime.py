@@ -14,7 +14,13 @@ from edge_asr.artifacts import digest
 from edge_asr.dataset import float_digest, load_audio, prepare_track, write_wav
 from edge_asr.qwen.realtime.session import CaptionSession
 from edge_asr.qwen.realtime.worker import DecodeWorker
-from edge_asr.replay import argument_parser, collect_completed_metrics, run
+from edge_asr.replay import (
+    argument_parser,
+    collect_completed_metrics,
+    microphone_metadata,
+    prepare_warmup,
+    run,
+)
 from edge_asr.streaming import run_paced
 from edge_asr.vad_probability import BoundedProbabilityVad
 
@@ -939,6 +945,51 @@ class RealtimeTests(unittest.TestCase):
                     session._offer("final", 99, 16000, 17600, array("h", [0] * 1600))
             finally:
                 session.close()
+
+    def test_browser_and_alsa_receipts_identify_capture_clock(self):
+        for browser, source, clock in [(True, "browser", "첫 블록"), (False, "alsa", "arecord")]:
+            receipt = microphone_metadata(
+                "mic", 30, "문장", browser=browser, native=True, chunk_ms=80
+            )
+            self.assertEqual(receipt["input"]["source"], source)
+            self.assertIn(clock, receipt["input"]["clock_scope"])
+            self.assertEqual("ALSA" in receipt["scope"], not browser)
+            self.assertEqual("arecord" in receipt["input"]["clock_scope"], not browser)
+
+    def test_warmup_reuses_verified_track_without_gap_or_next_clip(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest = root / "track.jsonl"
+            rows = []
+            for index in (1, 2):
+                wav = root / f"{index}.wav"
+                write_wav(wav, [index] * 1600)
+                rows.append(
+                    {
+                        "id": str(index),
+                        "audio_path": wav.name,
+                        "audio_sha256": digest(wav),
+                        "reference": "말",
+                    }
+                )
+            manifest.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            track, sources, _ = prepare_track(root, manifest, gap_s=1)
+            manifest.unlink()
+            warmup, record = prepare_warmup(root, manifest, None, {}, track=track, sources=sources)
+            self.assertEqual(warmup.samples, track.samples[:1600])
+            self.assertEqual(warmup.sha256, rows[0]["audio_sha256"])
+            self.assertEqual(record["source_frames"], 1600)
+            # 명시한 별도 원음의 무결성 검사는 계속 수행한다.
+            manifest.write_text(json.dumps(rows[1]))
+            separate, record = prepare_warmup(
+                root, manifest, manifest, {}, track=track, sources=sources
+            )
+            self.assertEqual(record["source_id"], "2")
+            self.assertEqual(record["manifest_sha256"], digest(manifest))
+            self.assertEqual(separate.samples, track.samples[17600:19200])
+            write_wav(root / "2.wav", [3] * 1600)
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                prepare_warmup(root, manifest, manifest, {}, track=track, sources=sources)
 
     def test_long_source_warmup_is_bounded_without_truncating_replay_input(self):
         class Loaded:

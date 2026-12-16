@@ -26,7 +26,8 @@ from edge_asr.dataset import Audio, load_audio, prepare_track, write_wav
 from edge_asr.replay import argument_parser
 from edge_asr.streaming import run_paced
 from edge_asr.viewer.analysis import compact_event, source_metrics
-from edge_asr.viewer.runs import Library, Run, hailo_worker_prefix, replay_args
+from edge_asr.viewer.launch import hailo_worker_prefix, microphone_args, replay_args
+from edge_asr.viewer.runs import Library, Run
 from edge_asr.viewer.server import ASSETS, handler
 
 
@@ -46,6 +47,21 @@ def event(job, start, end, published, text, *, kind="final", status="success", t
 
 
 class ListenerTests(unittest.TestCase):
+    def test_microphone_reference_is_never_an_option(self):
+        for reference in ("--help", "-앞 문장", "--fast", ""):
+            mic = {"seconds": 30, "reference": reference}
+            args = argument_parser().parse_args(
+                [
+                    "--output",
+                    "unused",
+                    "--manifest",
+                    "test.jsonl",
+                    *microphone_args(mic, self.output, browser=True),
+                ]
+            )
+            self.assertEqual(args.reference, reference)
+            self.assertFalse(args.fast)
+
     def test_hailo_device_availability_keeps_the_last_execution_failure(self):
         note = "Hailo infer 4"
         self.library.hailo_last = {"status": "failed", "error": {"message": note}}
@@ -529,14 +545,14 @@ class ListenerTests(unittest.TestCase):
             library.launch("h0", "a", dataset="unknown")
         with (
             patch("edge_asr.viewer.runs.os.access", return_value=False),
-            patch("edge_asr.viewer.runs.subprocess.run") as check,
+            patch("edge_asr.viewer.launch.subprocess.run") as check,
         ):
             with self.assertRaisesRegex(ValueError, "Hailo 장치"):
                 library.launch("h0", "a", dataset="pilot")
             check.assert_not_called()
         with (
             patch("edge_asr.viewer.runs.os.access", return_value=True),
-            patch("edge_asr.viewer.runs.subprocess.run") as check,
+            patch("edge_asr.viewer.launch.subprocess.run") as check,
             patch("edge_asr.viewer.runs.subprocess.Popen") as popen,
         ):
             check.return_value.returncode = 0

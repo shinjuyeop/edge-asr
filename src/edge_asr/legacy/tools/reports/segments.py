@@ -6,7 +6,7 @@ import json
 from array import array
 from pathlib import Path
 
-from edge_asr.artifacts import digest
+from edge_asr.artifacts import digest, read_json
 from edge_asr.audio_policy import preprocess
 from edge_asr.dataset import load_audio, pcm_bytes
 from edge_asr.legacy.vad_probe import source_metrics
@@ -92,7 +92,7 @@ def summarize(root, base, data):
         "refine_finalization_s": None,
         "scope": "개발 자료의 1회 설정별 검사. 자연 단어/음소 정렬·ASR·마이크·열평형·최종 정확도 평가 아님.",
     }
-    spans = json.loads((data / "component-spans.json").read_text())
+    spans = read_json(data / "component-spans.json")
     cache = {}
     for paced in (False, True):
         manifest = data / ("paced.jsonl" if paced else "all.jsonl")
@@ -100,8 +100,8 @@ def summarize(root, base, data):
         for policy in ("identity", "rms26"):
             name = ("paced-" if paced else "unpaced-") + policy
             folder = base / name
-            ex = json.loads((folder / "execution.json").read_text())
-            w = json.loads((folder / "worker.json").read_text())
+            ex = read_json(folder / "execution.json")
+            w = read_json(folder / "worker.json")
             maxima = [5] if paced else [3, 5, 8]
             if not (
                 ex["control_valid"]

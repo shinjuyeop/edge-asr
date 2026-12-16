@@ -1,12 +1,11 @@
 """구간별 Zip/Refine 실제 수신·병합 로그의 모델 없는 재검증과 채점."""
 
 import argparse
-import json
 import tempfile
 from collections import Counter
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl, write_json
+from edge_asr.artifacts import digest, read_json, read_jsonl, write_json
 from edge_asr.legacy.merging import POLICIES, Merger
 from edge_asr.legacy.tools.reports.concurrent import corpus
 from edge_asr.legacy.tools.reports.concurrent import summarize as summarize_asr
@@ -17,16 +16,16 @@ from edge_asr.metrics import character_errors, distribution, normalize
 def summarize(folder, output):
     with tempfile.TemporaryDirectory() as directory:
         base = summarize_asr(folder, Path(directory) / "asr.json")
-    worker = json.loads((folder / "worker.json").read_text())
+    worker = read_json(folder / "worker.json")
     if not worker["settings"].get("segment_merge") or worker["settings"]["refine_policy"] != "vad0":
         raise ValueError("문맥 없는 구간 병합 모드가 필요합니다.")
-    track = json.loads((folder / "track.json").read_text())
+    track = read_json(folder / "track.json")
     jobs = read_jsonl(folder / "refine-jobs.jsonl")
     segments = read_jsonl(folder / "zip-segments.jsonl")
     receipts = read_jsonl(folder / "refine-receipts.jsonl")
     results = read_jsonl(folder / "refine-results.jsonl")
     rows = read_jsonl(folder / "merge-events.jsonl")
-    decisions = json.loads((folder / "merge-decisions.json").read_text())
+    decisions = read_json(folder / "merge-decisions.json")
     smap = {s["segment_key"]: s for s in segments}
     jmap = {j["segment_key"]: j for j in jobs}
     model_returns = {r["segment_key"]: r for r in results}

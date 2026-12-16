@@ -5,7 +5,7 @@ import json
 import statistics
 from pathlib import Path
 
-from edge_asr.artifacts import digest
+from edge_asr.artifacts import digest, read_json
 from edge_asr.scoring import read_predictions, score_records
 
 
@@ -61,20 +61,20 @@ def summarize(base, data):
     comparisons, evidence = {}, []
     for family in ("zipformer", "sensevoice"):
         directory = base / f"load-{family}-t1"
-        receipt = json.loads((directory / "execution.json").read_text())
-        worker = json.loads((directory / "worker.json").read_text())
+        receipt = read_json(directory / "execution.json")
+        worker = read_json(directory / "worker.json")
         if not receipt["control_valid"] or worker["status"] != "completed":
             raise ValueError("연속 부하 통제 조건이 충족되지 않았습니다.")
     reference_maps, model_maps = {}, {}
     for directory in sorted(base.glob("volume-*")):
-        receipt = json.loads((directory / "execution.json").read_text())
+        receipt = read_json(directory / "execution.json")
         if not receipt["control_valid"]:
             raise ValueError("통제 실패 실행은 정책 선택에 사용할 수 없습니다.")
         manifests = list(directory.glob("evaluations/eval-*/manifest.json"))
         if len(manifests) != 1:
             raise ValueError("단일 평가 기록이 필요합니다.")
         path = manifests[0]
-        info = json.loads(path.read_text())
+        info = read_json(path)
         family = info["config"]["model"]["family"]
         policy = directory.name.split("-")[2]
         if info["warmup"]["successful"] != 3 or info["config"]["model"]["num_threads"] != 1:
@@ -101,7 +101,7 @@ def summarize(base, data):
             raise ValueError("가중치 불일치")
         model_maps[family] = hashes
         summary, _ = score_records(rows, "ko_cer_v1")
-        saved = json.loads((path.parent / "summary.json").read_text())
+        saved = read_json(path.parent / "summary.json")
         if summary != saved:
             raise ValueError("Host 재채점 불일치")
         if family in comparisons.get(policy, {}):
@@ -115,7 +115,7 @@ def summarize(base, data):
                 "rescore_equal": True,
             }
         )
-    stats = json.loads((data / "audio-stats.json").read_text())
+    stats = read_json(data / "audio-stats.json")
     clipping = {
         p: sum(r["newly_clipped_samples"] for r in stats if r["policy"] == p)
         for p in ("identity", "gain12", "rms26")

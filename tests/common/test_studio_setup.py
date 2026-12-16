@@ -1,13 +1,15 @@
 """네트워크와 추론 패키지 없이 새 설치와 기존 파일 보존을 확인한다."""
 
 import hashlib
+import io
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from edge_asr.tools.data import official_sample, studio_setup
+from edge_asr.dataset import load_manifest
+from edge_asr.tools.data import download, official_sample, studio_setup
 from edge_asr.tools.probes import studio
 from edge_asr.viewer.runs import Library
 
@@ -23,7 +25,7 @@ class StudioSetupTests(unittest.TestCase):
         self.file = self.root / "models/example"
         self.sha = hashlib.sha256(b"good").hexdigest()
 
-    @patch.object(studio_setup, "fetch", return_value=(b"good", {}))
+    @patch.object(studio_setup, "download", side_effect=lambda _, out, limit: out.write(b"good"))
     def test_reuse_and_refuse_overwrite(self, fetch):
         for check in (False, False, True):
             studio_setup.ensure_file(self.file, "url", self.sha, check=check)
@@ -33,7 +35,7 @@ class StudioSetupTests(unittest.TestCase):
         self.assertEqual(self.file.read_bytes(), b"local")
         fetch.assert_called_once()
 
-    @patch.object(studio_setup, "fetch", return_value=(b"bad", {}))
+    @patch.object(studio_setup, "download", side_effect=lambda _, out, limit: out.write(b"bad"))
     def test_bad_download_and_offline_check_leave_no_file(self, fetch):
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             studio_setup.ensure_file(self.file, "url", self.sha, check=False)
@@ -41,6 +43,23 @@ class StudioSetupTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             studio_setup.ensure_file(self.file, "url", self.sha, check=True)
         fetch.assert_called_once()
+
+    @patch.object(download.time, "sleep")
+    @patch.object(download.urllib.request, "urlopen")
+    def test_retry_discards_truncated_response_and_enforces_size(self, urlopen, sleep):
+        partial = io.BytesIO(b"partial")
+        partial.headers = {"Content-Length": "10"}
+        good = io.BytesIO(b"good")
+        good.headers = {"Content-Length": "4"}
+        oversized = io.BytesIO(b"oversize")
+        oversized.headers = {}
+        urlopen.side_effect = [partial, good, oversized]
+        url = "https://example.org/sample"
+        self.assertEqual(download.fetch(url, 10), (b"good", good.headers))
+        sleep.assert_called_once_with(1)
+        with self.assertRaisesRegex(ValueError, "크기 제한"):
+            download.fetch(url, 4)
+        self.assertEqual(urlopen.call_count, 3)
 
     @patch.object(official_sample, "WAV_SHA256", hashlib.sha256(b"sample").hexdigest())
     def test_clean_collection_uses_operating_settings(self):
@@ -52,9 +71,11 @@ class StudioSetupTests(unittest.TestCase):
         with patch.object(studio_setup, "ensure_file", side_effect=fixture) as ensure:
             studio_setup.prepare(self.root, check=False)
         self.assertEqual(ensure.call_count, 5)
-        library = Library(
-            self.root, [], [], [], collection=self.root / "configs/zipformer/quickstart.toml"
-        )
+        with patch("edge_asr.viewer.runs.load_manifest", wraps=load_manifest) as load:
+            library = Library(
+                self.root, [], [], [], collection=self.root / "configs/zipformer/quickstart.toml"
+            )
+            load.assert_called_once()
         catalog = library.catalog()
         self.assertEqual(catalog["runs"], [])
         self.assertTrue(catalog["allow_browser_microphone"])
@@ -85,11 +106,23 @@ class StudioSetupTests(unittest.TestCase):
                 studio.check_board(required=True)
         run.assert_not_called()
 
+    @patch.object(studio, "source_dirty", return_value=True)
+    def test_board_rejects_dirty_checkout_before_opening_studio(self, dirty):
+        board = self.root / "model"
+        board.write_text("Raspberry Pi 5")
+        with (
+            patch.object(studio, "BOARD", board),
+            self.assertRaisesRegex(RuntimeError, "git status"),
+        ):
+            studio.check_board(required=True)
+        dirty.assert_called_once()
+
+    @patch.object(studio, "source_dirty", return_value=False)
     @patch.object(studio.platform, "machine", return_value="aarch64")
     @patch.object(studio.shutil, "which", return_value="/bin/tool")
     @patch.object(studio.thermal, "sample")
     @patch.object(studio.subprocess, "run")
-    def test_pi_checks_are_read_only(self, run, sample, _which, _machine):
+    def test_pi_checks_are_read_only(self, run, sample, _which, _machine, _dirty):
         board = self.root / "model"
         board.write_bytes(b"Raspberry Pi 5 Model B Rev 1.0\0")
         frequencies = self.root / "scaling_available_frequencies"

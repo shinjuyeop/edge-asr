@@ -8,7 +8,7 @@
 
 ```bash
 .venv/bin/python scripts/edge_asr.py --help
-.venv/bin/python scripts/edge_asr.py tools replay-qwen3 --help
+.venv/bin/python scripts/edge_asr.py tools replay-asr --help
 .venv/bin/python scripts/edge_asr.py tools list
 .venv/bin/python scripts/edge_asr.py tools list --group legacy
 .venv/bin/python scripts/edge_asr.py tools list --group all
@@ -21,6 +21,7 @@
 | `live --wav ...` / `live --manifest ...` | **과거 재현**: Zip 자막·보정 후보 분리 표시 | [WAV MVP](../guides/legacy/live_captions.md) |
 | `evaluate --config ... --manifest ...` | 설정을 명시하는 batch/paced_stream 실제 평가 | [평가](../guides/evaluation.md), [1배속](../guides/legacy/streaming_evaluation.md) |
 | `score --predictions ...` | 모델 없는 재채점 | [평가·재채점](../guides/evaluation.md#재채점) |
+| `tools replay-asr` | WAV·마이크 연속 입력. 이전 `replay-qwen3` 명령도 같은 실행기를 사용 | [운영 실행](../guides/zipformer.md#b8-운영-실행) · [옵션](../../src/edge_asr/replay_options.py) |
 | `tools listen-asr` | 실제 WAV 라이브·저장 자막·비교 화면. `listen-qwen3` 호환 | [Studio](../guides/listener.md) |
 | `tools index-studio` | 원시 기록과 보고서의 오프라인 요약 색인 | [색인 갱신](../guides/listener.md#성능-비교와-실험-색인) |
 | `env [--probe-runtime]` | 현재 장비·패키지·선택적 native ORT 조회 | [설치](../guides/setup.md) |
@@ -35,7 +36,7 @@ Zipformer는 `prepare-e0`로 입력 목록·해시를 조회하고, `replay-asr 
 
 일반 `evaluate`는 `--config`가 필수입니다. 이전 기본값을 쓰던 명령에는 `--config configs/legacy/zipformer_eval.toml`을 추가합니다. 현재 Qwen 연속 입력에는 [공유 설정과 대표 명령](../guides/qwen3_optimization.md#현재-개발용-대표-명령)을 사용합니다.
 
-현재 입력 준비는 `prepare-fixed100 --verify-only`, `prepare-baseline100 --output <새경로>`를 사용합니다. `prepare-opt0`는 이전 KSS/56ms 진단 입력의 재현 도구입니다.
+Qwen 회귀 입력 준비는 `prepare-fixed100 --verify-only`, `prepare-baseline100 --output <새경로>`를 사용합니다. `prepare-opt0`는 이전 KSS/56ms 진단 입력의 재현 도구입니다.
 
 `prepare-longform`은 [약1분 긴 발화 세트](../research/longform.md)의 자연발화8개·낭독 연결4개를 기존 로컬 원본에서 준비합니다. `--verify-only`로 완성 폴더의 해시·PCM·원본 라벨/전사·부분 목록을 모델 없이 검사합니다. 새로운 조건은 `--output data/evaluation/<새ID>`로 분리하며 기존 고정100개는 유지합니다.
 

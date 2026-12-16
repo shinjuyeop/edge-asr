@@ -33,13 +33,13 @@ Qwen 회귀 경로는 CPU VAD가 음성을 나누고 부분·확정 요청을 �
 | `qwen/convolution.py` | 선택 FP16 합성곱 빌드·preload 계약과 호출별 적용 확인. 기본 경로에는 사용하지 않음 |
 | `qwen/benchmark.py` | 모델1회 로딩·첫 추론·워밍업·반복·고정 PCM 재현 |
 | `qwen/profiling.py` | ONNX Python/ORT 호출 경계·세션/시계 검증 |
-| `viewer/` | `runs.py`가 실행 상태·프로필 인자·음원 검증, `server.py`가 HTTP/SSH, `web/app.js`가 브라우저 시작, `web/listener.mjs`가 재생·표시를 담당 |
-| `replay.py`·`streaming.py` | 공통 입력 시계와 모델 세션·자막 기록 연결 |
+| `viewer/` | `runs.py`는 실행 상태·음원 검증, `launch.py`는 프로필·워커 명령, `server.py`는 HTTP·SSH, `web/`은 청취·마이크와 실험 비교 화면 |
+| `replay_options.py`, `replay.py`, `streaming.py` | CLI·Studio 옵션 정의, 모델 세션·자막 기록, 입력 시계와 큐 처리 |
 | `adapters/transducer_session.py` | Zipformer·Nemotron의 증분 상태 유지와 endpoint·EOF 확정 |
 | `captions/` | 표기 후처리와 저장 이벤트 기반 자막 안정성 집계 |
 | `qwen/realtime/` | Qwen·SenseVoice·Whisper에서 공유하는 VAD 기반 제한 구간 요청과 작업자 |
 | `native/gguf/`, `native/ort_trace/` | C ABI·ORT 계측과 빌드. [안내](../../native/README.md) |
-| `tools/data/` | 데이터 준비·검증·평가 순서 생성 |
+| `tools/data/` | `download.py`의 공통 다운로드, `studio_setup.py`의 첫 설치 자산 검증, 연구용 평가 목록 생성 |
 | `dataset.py`, `config.py`, `audio_policy.py` | manifest·PCM·해시·설정 검사 |
 | `evaluation.py`, `scoring.py`, `metrics.py` | 일반 평가·실패 보존·CER/RTF·재채점 |
 | `artifacts.py`, `resources.py`, `runtime.py`, `diagnostics.py` | 원자적 기록·공통 계측·native 경고·런타임 진단 |
@@ -86,9 +86,9 @@ GGUF의 text/audio 정밀도는 별도입니다. 기존 자산 명세 v1은 알�
 
 ## 실행기·상태와 캐시 범위
 
-`replay.py`의 `run()`은 입력 준비·모델/세션 실행·종료 자원을 소유합니다. 같은 파일의 `session_snapshot()`은 상태를 읽고 `collect_completed_metrics()`는 기존 `metrics.py`·`stability.py`로 완료 지표를 집계합니다. 정상 입력 배출 직후 지표를 계산한 다음 `session.close()` 뒤 상태를 다시 수집합니다. 예외 경로는 종료 후 상태·실패를 보존하며 완료 지표를 새로 만들지 않습니다. 실패·취소·미표시 결과는 각 기존 지표의 분모를 유지합니다.
+`replay.py`의 `run()`은 입력 준비와 모델 세션의 시작·종료를 담당합니다. 별도 워밍업 목록이 없으면 해시를 확인한 WAV 트랙에서 첫 원음 구간만 복사합니다. 뒤 무음과 다음 원음은 제외합니다. 마이크나 별도 워밍업 목록은 첫 WAV를 따로 읽습니다. 같은 파일의 `session_snapshot()`은 상태를 읽고 `collect_completed_metrics()`는 기존 `metrics.py`·`stability.py`로 완료 지표를 집계합니다. 정상 입력 배출 직후 지표를 계산한 다음 `session.close()` 뒤 상태를 다시 수집합니다. 예외 경로는 종료 후 상태·실패를 보존하며 완료 지표를 새로 만들지 않습니다. 실패·취소·미표시 결과는 각 기존 지표의 분모를 유지합니다.
 
-`viewer/runs.py`의 `replay_args()`는 자산을 열지 않고 청취 프로필을 기존 replay 인자로 바꿉니다. `Library.state()`가 실행 프로세스의 중단 가능 여부를 판단하고 HTTP handler는 그 snapshot을 전달합니다. `web/listener.mjs`의 `createListener()`는 브라우저 상태와 오디오/화면 동작을 한 수명 안에 유지합니다. Node 테스트는 소스 문자열을 자르거나 코드를 주입하지 않고 이를 직접 import해 같은 버튼·HTTP 응답·오디오 시계 경로를 실행합니다. HTML/CSS/JS/MJS는 wheel에도 포함합니다.
+[실행 명령](../../src/edge_asr/viewer/launch.py)의 `replay_args()`가 청취 프로필을 [공통 옵션](../../src/edge_asr/replay_options.py)으로 변환합니다. Studio는 목록을 열 때 같은 파일을 한 번만 읽고 프로필과 데이터셋에서 공유합니다. 실행 중에는 `Library.state()`가 워커 상태와 중단 가능 여부를 HTTP 응답에 담습니다. Node 테스트는 `web/listener.mjs`의 `createListener()`를 직접 불러와 버튼·HTTP 응답·오디오 시계 경로를 확인합니다.
 
 | 경로 | 재사용 범위 | 전체 음성과의 관계 |
 | --- | --- | --- |
@@ -123,13 +123,13 @@ flowchart TD
 
 ### 입력과 전처리
 
-1. **입력 형식:** 파일은 `dataset.load_audio()`가 모노 PCM16/16kHz WAV를 검증하고 float32 파형으로 바꿉니다. WAV 경로에서 리샘플링은 하지 않습니다. USB 마이크는 `microphone.py`가 ALSA `arecord`의 16kHz·모노·S16_LE 출력을 읽습니다. 현재 USB 장치는 직접 16kHz를 지원하지 않아 **ALSA `plughw`에서 변환**합니다. GGUF 어댑터가 리샘플링하지 않는다는 설명과 구분합니다. [환경 기록](environment.md#usb-입력-추가-확인--2026-11-13)
+1. **입력 형식**은 모노 PCM16/16kHz입니다. `dataset.py`에서 WAV를 검증하고 float32 파형으로 변환합니다. 2026-11-13에 사용한 USB 장치는 16kHz 직접 수집을 지원하지 않아 ALSA `plughw`에서 변환했습니다. [당시 장비](environment.md#usb-입력-추가-확인--2026-11-13) · [V1.3 USB 실측](../../results/summaries/zipformer-usb-mic-20261210.md)
 2. **VAD와 ASR 파형 분리:** `CaptionSession` → `SegmentPipeline`이 100ms 블록을 처리하고, VAD에는 512샘플(32ms) 창을 공급합니다. 대표 명령의 `rms26-floor80`은 VAD용 분기에만 적용합니다. ASR 분기는 `identity`로 원래 PCM16 값을 보존하며 구간을 float32로 변환해 전달합니다. 이 음량 보정은 모델의 Mel 정규화와 다릅니다. [음량 정책](../../src/edge_asr/audio_policy.py), [구간 처리](../../src/edge_asr/segmentation.py)
 3. **부분/확정 요청:** VAD 좌표와 부분 갱신 정책으로 도착한 PCM 범위를 결정합니다. 직렬 작업자는 대기 중 확정 요청을 우선하고, 부분 요청은 최신 대기로 합칩니다. 기본 경로는 실행 중인 호출을 선점하지 않습니다. 선택 연속 모드의 최종 우선 취소는 토큰 callback 경계에서만 적용합니다. 요청 시점·큐 대기는 전처리 연산 시간과 별도입니다. [세션](../../src/edge_asr/qwen/realtime/session.py), [작업자](../../src/edge_asr/qwen/realtime/worker.py)
 4. **텍스트 토큰화:** bridge는 빈 system, 음성 marker가 있는 user, `language Korean<asr_text>`로 시작하는 assistant 프롬프트를 구성합니다. `mtmd_tokenize()`가 텍스트를 모델 어휘의 토큰 ID로 바꾸고 `<|audio_start|>`·`<|audio_end|>`를 붙입니다. **파형을 텍스트 토크나이저에 넣는 것은 아닙니다.** 음성 입력은 별도 파형·특징·임베딩 경로를 탑니다. 고정 prefix KV가 적중해도 현재 구현은 프롬프트 토큰화를 수행하고 모델의 앞 text 평가를 생략합니다. [bridge](../../native/gguf/bridge.cpp)
 5. **음성 특징 추출:** 고정 런타임은 16kHz, 400샘플 창(25ms), 160샘플 간격(10ms), 128 Mel 대역입니다. 양끝 반사 패딩 → Hann 창을 포함한 주파수 변환 → 파워 → Mel 필터 → log10 → `max(log_mel, 최대값−8)`과 `(값+4)/4` 정규화 → 100 특징 프레임 배수 패딩 순입니다. 마지막 정규화를 엄밀한 `[-1,1]` 범위 보장으로 해석하지 않습니다. 내부 추론 창은 최대 800 특징 프레임으로 나누며 CPU 회귀 구성의 ASR 구간 상한 5초와는 다른 층위입니다.
 
-주파수 변환을 앞선 대화에서는 FFT라고 통칭했지만, **현재 실제 `mtmd_audio_log_mel()` 경로는 Hann 창을 합친 DFT 행렬과 FP32 행렬곱**을 사용합니다. Mel 필터도 FP32 계산입니다. 같은 파일의 별도 FFT helper를 이번 Qwen 경로의 실행 함수로 혼동하지 않습니다. [특징 추출](https://github.com/ggml-org/llama.cpp/blob/7d7f0287530bc8981690f361d8c1627dbae1c99a/tools/mtmd/mtmd-audio.cpp#L591), [DFT·Mel 계산](https://github.com/ggml-org/llama.cpp/blob/7d7f0287530bc8981690f361d8c1627dbae1c99a/tools/mtmd/mtmd-subcontext.cpp#L314)
+**Qwen의 `mtmd_audio_log_mel()` 경로는 Hann 창을 합친 DFT 행렬과 FP32 행렬곱**을 사용합니다. Mel 필터도 FP32 계산입니다. 같은 파일의 별도 FFT helper를 이번 Qwen 경로의 실행 함수로 혼동하지 않습니다. [특징 추출](https://github.com/ggml-org/llama.cpp/blob/7d7f0287530bc8981690f361d8c1627dbae1c99a/tools/mtmd/mtmd-audio.cpp#L591), [DFT·Mel 계산](https://github.com/ggml-org/llama.cpp/blob/7d7f0287530bc8981690f361d8c1627dbae1c99a/tools/mtmd/mtmd-subcontext.cpp#L314)
 
 ### 모델 연산과 후처리
 
@@ -167,11 +167,11 @@ flowchart TD
 
 ## 청취 도구
 
-`viewer/`는 기존 연속 실행 기록을 읽어 모델 조건과 독립적으로 라이브·기록 화면을 제공합니다. `runs.py`는 등록한 manifest의 해시로 원음을 재구성하고 기존 replay/thermal-run을 실행합니다. `analysis.py`는 원음별 지연 정의를 공유하며 웹 서버·추론에 의존하지 않습니다. `web/`은 음원 재생과 표시만 담당합니다. 선택 시작 gate는 입력 생산자 준비 뒤 열리며, 기존 평가에서는 사용하지 않습니다. 서버는 localhost와 SSH 터널로 접근합니다. [사용법·계측 범위](../guides/listener.md).
+`runs.py`는 등록한 목록과 해시로 청취 원음을 재구성하고 추론 잠금과 자식 프로세스의 수명을 관리합니다. `launch.py`는 CPU·Hailo 장치와 마이크 옵션을 확인하고 `thermal-run`에서 실행할 명령을 만듭니다. `analysis.py`는 원음별 지연을 집계합니다. 서버는 localhost 또는 SSH 터널로 접근합니다. [사용법·계측 범위](../guides/listener.md)
 
 저장 재생은 이미 발행한 이벤트와 WAV를 읽습니다. 파일 라이브와 마이크는 선택한 프로필로 새 워커를 시작합니다. 프로필의 `[hailo]`가 지정한 라이브러리와 CNN HEF의 SHA-256을 확인하고, 실제 모델 워밍업에서 받은 Hailo 호출의 프레임 수를 `worker.json`의 `audio_accelerator`에 남깁니다. `tools subtitle-metrics`는 같은 PCM의 토큰 증가와 더 최신 PCM에서 처음 나온 새 글자를 구분합니다. 서울말뭉치의 주석 해시와 정답이 일치하면 첫 단어 시작도 별도로 연결합니다. 브라우저가 내려받는 관측 JSON에는 클라이언트 수신과 DOM 변경 시각을 기록합니다.
 
-마이크는 파일과 같은 `replay.run`·`CaptionSession`·모델 어댑터·채점을 사용합니다. `microphone.py`는 별도 ALSA `arecord` 프로세스와 수집 스레드로 16kHz 모노 PCM16을 공급합니다. V1.3은 80ms period와 12개 bounded 큐, 기존 Qwen은 100ms period와 10개 슬롯을 사용합니다. V1.3의 native Encoder는 320ms이며 Decode 이후 같은 비동기 Kiwi 부분 자막 경로를 사용합니다. [입력 구현](../../src/edge_asr/microphone.py)
+WAV와 마이크는 `replay.run`에서 같은 모델 세션과 채점을 사용합니다. V1.3에서는 `TransducerSession`이 320ms Encoder 상태를 유지하고 Kiwi가 부분 자막을 갱신합니다. Qwen에는 `CaptionSession`을 사용합니다. USB 마이크는 ALSA `arecord`로 수집합니다. V1.3은 80ms씩 12개, 기존 Qwen은 100ms씩 10개 블록까지 큐에 보관합니다. [입력 구현](../../src/edge_asr/microphone.py)
 
 마이크에는 WAV 1배속 pacing을 적용하지 않습니다. 실제 PCM 진행량, 수집 시각과 불완전 마지막 청크를 `stream/producer.jsonl`에 기록합니다. 사용자가 입력을 마치면 수집을 멈추고 native 배출과 최종 띄어쓰기를 기다립니다. 다시 듣기는 `recording.wav` 해시와 프레임을 확인하고 실제 발행 이벤트를 복원합니다. 자유 발화의 CER는 미측정으로 표시합니다. [녹음·재생](../guides/listener.md#rp5-usb-마이크)
 

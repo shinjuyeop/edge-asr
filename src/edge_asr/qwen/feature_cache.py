@@ -4,7 +4,7 @@ import ctypes
 import json
 import os
 
-from edge_asr.artifacts import digest
+from edge_asr.artifacts import digest, read_json
 from edge_asr.dataset import resolve_path
 
 
@@ -13,7 +13,7 @@ class AudioFeatureCache:
         if mode not in ("off", "verify", "on"):
             raise ValueError("음성 특징 캐시는 off/verify/on 중 하나입니다.")
         path = resolve_path(manifest, root)
-        self.build = json.loads(path.read_text())
+        self.build = read_json(path)
         if (
             self.build.get("feature") != "raw_log_mel_prefix_v1"
             or self.build.get("upstream_commit") != commit

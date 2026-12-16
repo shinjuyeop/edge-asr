@@ -1,9 +1,9 @@
 """저장된 모델/자막/표시 이벤트를 대조한다. 새 추론이나 입력 장치를 실행하지 않는다."""
 
-import json
 import tempfile
 from pathlib import Path
 
+from edge_asr.artifacts import read_json
 from edge_asr.metrics import distribution
 from edge_asr.streaming import read_events
 
@@ -12,8 +12,8 @@ def summarize(directory, reference_available):
     from edge_asr.legacy.tools.reports.concurrent import summarize as summarize_native
 
     runtime = directory / "runtime"
-    worker = json.loads((runtime / "worker.json").read_text())
-    native = json.loads((runtime / "summary.json").read_text())
+    worker = read_json(runtime / "worker.json")
+    native = read_json(runtime / "summary.json")
     with tempfile.TemporaryDirectory() as temporary:
         if summarize_native(runtime, Path(temporary) / "summary.json") != native:
             raise ValueError("실제 추론 원시 재집계 불일치")
@@ -23,7 +23,7 @@ def summarize(directory, reference_available):
         or not native["refine"]["complete"]
     ):
         raise ValueError("미완료 추론을 정상 표시로 집계할 수 없습니다.")
-    track = json.loads((runtime / "track.json").read_text())
+    track = read_json(runtime / "track.json")
     events = read_events(runtime / "caption-events.jsonl")
     shown = read_events(directory / "terminal-events.jsonl")
     if len(events) != len(shown) or [e["event_index"] for e in events] != list(range(len(events))):

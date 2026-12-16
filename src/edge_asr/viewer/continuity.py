@@ -1,13 +1,12 @@
 """저장된 Qwen 요청·발행 기록에서 의미 있는 첫 표시와 최신 입력 반영을 측정한다."""
 
 import argparse
-import json
 import math
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl, write_json
+from edge_asr.artifacts import digest, read_json, read_jsonl, write_json
 from edge_asr.metrics import distribution, normalize
 from edge_asr.viewer.analysis import visible
 from edge_asr.viewer.boundary_errors import (
@@ -371,7 +370,7 @@ def main():
     if args.word_baseline and not args.seoul_manifest:
         parser.error("--word-baseline에는 --seoul-manifest가 필요합니다.")
     p = args.run
-    worker = json.loads((p / "worker.json").read_text())
+    worker = read_json(p / "worker.json")
     words = (
         annotated_words(args.seoul_manifest, worker["sources"], worker["audio"]["sample_rate_hz"])
         if args.seoul_manifest
@@ -385,7 +384,7 @@ def main():
     if words:
         summary["word_display"] = word_display_delays(words, records, rate)
         if args.word_baseline:
-            baseline = json.loads((args.word_baseline / "worker.json").read_text())
+            baseline = read_json(args.word_baseline / "worker.json")
             if (
                 baseline.get("input_pacing") == "unpaced"
                 or baseline["audio"] != worker["audio"]
@@ -403,7 +402,7 @@ def main():
         summary["boundary_errors"] = boundary_errors(worker, refs)
         if args.boundary_baseline:
             base_path = args.boundary_baseline / "worker.json"
-            baseline = json.loads(base_path.read_text())
+            baseline = read_json(base_path)
             summary["paired_boundary_windows"] = paired_windows(
                 baseline, worker, boundary_errors(baseline), summary["boundary_errors"]
             )

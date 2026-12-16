@@ -2,7 +2,6 @@
 
 import argparse
 import re
-import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,6 +10,7 @@ from edge_asr.artifacts import digest, write_json
 from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import load_audio, load_manifest
 from edge_asr.qwen.onnx import context_budget
+from edge_asr.runtime import source_commit, source_dirty
 from edge_asr.tools.probes.thermal import run
 
 CONFIGS = {
@@ -35,7 +35,7 @@ def plan_cases():
 
 
 def campaign(root, output, manifest):
-    if subprocess.check_output(["git", "status", "--porcelain"], cwd=root).strip():
+    if source_dirty(root):
         raise RuntimeError("먼저 Host commit/push 후 RP5의 clean main을 동기화하세요.")
     output.mkdir(parents=True, exist_ok=False)
     (output / "configs").mkdir()
@@ -73,9 +73,7 @@ def campaign(root, output, manifest):
         "schema_version": 1,
         "scope": "exploratory_single_pass_batch_operational_thermal_policy",
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
-        "source_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=root, text=True
-        ).strip(),
+        "source_commit": source_commit(root),
         "python": sys.executable,
         "manifest": str(manifest),
         "manifest_sha256": manifest_hash,

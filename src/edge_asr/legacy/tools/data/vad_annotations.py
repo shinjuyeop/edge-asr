@@ -7,7 +7,7 @@ import zipfile
 from collections import Counter
 from pathlib import Path
 
-from edge_asr.artifacts import digest
+from edge_asr.artifacts import digest, read_json
 from edge_asr.audio_policy import preprocess
 from edge_asr.dataset import load_audio, pcm_bytes
 from edge_asr.textgrid import read_textgrid
@@ -77,7 +77,7 @@ def prepare(root, packet, labels, output):
         raise ValueError("data/ 아래의 별도 경로가 필요합니다.")
     if output.exists():
         raise FileExistsError("기존 주석을 덮어쓰지 않습니다.")
-    receipt = json.loads((packet / "provenance.json").read_text())
+    receipt = read_json(packet / "provenance.json")
     if (
         receipt["status"] != "human_review_required"
         or digest(packet / "review.jsonl") != receipt["files"]["review.jsonl"]

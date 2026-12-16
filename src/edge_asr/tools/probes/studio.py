@@ -9,7 +9,7 @@ import tomllib
 from pathlib import Path
 
 from edge_asr import __version__, thermal
-from edge_asr.runtime import package_version
+from edge_asr.runtime import package_version, source_dirty
 
 BOARD = Path("/proc/device-tree/model")
 POLICY = Path("/sys/devices/system/cpu/cpufreq/policy0")
@@ -49,6 +49,11 @@ def check_board(*, required):
             raise RuntimeError("Raspberry Pi 5를 찾지 못했습니다. RP5에서 검사하세요.")
         print("Host 검사만 통과했습니다. 라이브·마이크는 RP5에서 실행하세요.")
         return
+    if source_dirty():
+        message = "작업 폴더에 변경 사항이 있어 추론을 실행할 수 없습니다. git status를 확인하세요."
+        if required:
+            raise RuntimeError(message)
+        print(message)
     if platform.machine() != "aarch64" or sys.maxsize <= 2**32:
         raise RuntimeError("RP5의 64비트 OS와 Python이 필요합니다.")
     missing = [

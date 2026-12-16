@@ -7,7 +7,7 @@ import math
 from array import array
 from threading import Lock
 
-from edge_asr.artifacts import digest
+from edge_asr.artifacts import digest, read_json
 from edge_asr.dataset import Audio, resolve_path
 from edge_asr.runtime import InferenceCancelled, capture_native_stderr
 
@@ -53,7 +53,7 @@ class Qwen3GGUFAdapter:
         self.assets = None
         if model.get("asset_manifest"):
             assets_path = resolve_path(model["asset_manifest"], self.directory)
-            self.assets = json.loads(assets_path.read_text())
+            self.assets = read_json(assets_path)
             a = self.assets
             audio = a.get("audio", {})
             audio_valid = (
@@ -98,7 +98,7 @@ class Qwen3GGUFAdapter:
                 raise ValueError(f"확인한 GGUF 자산과 SHA-256이 다릅니다: {name}")
         if self.assets is not None:
             self.model_files["asset_manifest"] = assets_path
-        self.build = json.loads(self.manifest_path.read_text())
+        self.build = read_json(self.manifest_path)
         if self.build.get("llama_commit") != LLAMA_COMMIT or self.build.get(
             "library_sha256"
         ) != digest(self.library_path):

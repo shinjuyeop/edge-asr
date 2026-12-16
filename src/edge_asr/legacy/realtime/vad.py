@@ -9,6 +9,20 @@ from edge_asr.segmentation import SegmentPipeline
 POLICIES = ("fixed5", "vad0", "vad-continuation200")
 
 
+VAD_SETTINGS = {
+    "window_frames": 512,
+    "num_threads": 1,
+    "threshold": 0.5,
+    "min_speech_frames": 1600,
+    "min_silence_frames": 4800,
+    "long_threshold": 0.9,
+    "long_silence_frames": 1600,
+    "soft_limit_s": 5,
+    "retained_audio_frames": 0,
+    "queue_capacity": 1,
+}
+
+
 class TimedProbability:
     """512프레임 호출만 따로 누적한다. reset 시 누적 계측은 유지한다."""
 

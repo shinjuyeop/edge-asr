@@ -2,7 +2,6 @@
 
 import argparse
 import re
-import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,6 +11,7 @@ from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import load_audio, load_manifest
 from edge_asr.legacy.tools.probes.qwen3_realtime import queue_loss_only, verify_offline_geometry
 from edge_asr.metrics import normalize
+from edge_asr.runtime import source_commit, source_dirty
 from edge_asr.tools.probes.thermal import run
 
 DATASETS = {
@@ -82,7 +82,7 @@ def validate_inputs(root):
 
 
 def campaign(root, output):
-    if subprocess.check_output(["git", "status", "--porcelain"], cwd=root).strip():
+    if source_dirty(root):
         raise ValueError("Host 테스트·main push 후 RP5 clean main에서 실행하세요.")
     if output.exists():
         raise FileExistsError("기존 캠페인을 덮어쓰지 않습니다.")
@@ -122,9 +122,7 @@ def campaign(root, output):
         "datasets": inputs,
         "warmup": warm,
         "configs": configs,
-        "source_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=root, text=True
-        ).strip(),
+        "source_commit": source_commit(root),
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "settings": {
             "zip_threads": 1,

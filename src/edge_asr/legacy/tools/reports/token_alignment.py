@@ -1,12 +1,11 @@
 """연속 Zip native 토큰·실제 수신·VAD 구조 진단의 모델 없는 재검증."""
 
 import argparse
-import json
 import tempfile
 from collections import Counter
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl, write_json
+from edge_asr.artifacts import digest, read_json, read_jsonl, write_json
 from edge_asr.legacy.token_alignment import AlignmentAudit, inspect_snapshot
 from edge_asr.legacy.tools.reports.concurrent import summarize as summarize_asr
 from edge_asr.metrics import distribution
@@ -15,8 +14,8 @@ from edge_asr.metrics import distribution
 def summarize(folder, output):
     with tempfile.TemporaryDirectory() as directory:
         base = summarize_asr(folder, Path(directory) / "asr.json")
-    worker = json.loads((folder / "worker.json").read_text())
-    track = json.loads((folder / "track.json").read_text())
+    worker = read_json(folder / "worker.json")
+    track = read_json(folder / "track.json")
     if (
         not worker["settings"].get("token_diagnostics")
         or worker["settings"].get("replacements_enabled") is not False

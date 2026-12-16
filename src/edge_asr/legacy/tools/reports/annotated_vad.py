@@ -6,7 +6,7 @@ import math
 from collections import Counter
 from pathlib import Path
 
-from edge_asr.artifacts import read_jsonl
+from edge_asr.artifacts import read_json, read_jsonl
 from edge_asr.metrics import distribution
 from edge_asr.thermal import rejection
 from edge_asr.vad import ANNOTATED_SETTINGS as SETTINGS
@@ -70,10 +70,10 @@ def summarize(root, annotations, runs):
     modes = set()
     for policy in ("identity", "rms26"):
         folder = runs / policy
-        info = json.loads((folder / "worker.json").read_text())
+        info = read_json(folder / "worker.json")
         if info.get("backend", "native") != "native":
             raise ValueError("실험용 확률 VAD는 기존 네이티브 비교표에 합치지 않습니다.")
-        control = json.loads((folder / "execution.json").read_text())
+        control = read_json(folder / "execution.json")
         selected = select_development(refs, info["mode"])
         expected = {r["id"]: r for r in selected}
         if (
@@ -104,7 +104,7 @@ def summarize(root, annotations, runs):
             or {r["id"] for r in rows} != set(expected)
         ):
             raise ValueError("누락/중복/보류 표본의 실행 기록")
-        warm = json.loads((folder / "warmup.json").read_text())
+        warm = read_json(folder / "warmup.json")
         if (
             warm["status"] != "completed"
             or warm["id"]

@@ -3,7 +3,9 @@
 import argparse
 import json
 import mimetypes
+import os
 import shlex
+import shutil
 import subprocess
 import sys
 import threading
@@ -19,6 +21,20 @@ from edge_asr.viewer.runs import Library
 ASSETS = Path(__file__).parent / "web"
 
 
+STATIC_FILES = {
+    "/": "index.html",
+    "/app.js": "app.js",
+    "/listener.mjs": "listener.mjs",
+    "/browser-mic.mjs": "browser-mic.mjs",
+    "/mic-worklet.mjs": "mic-worklet.mjs",
+    "/pcm-resampler.mjs": "pcm-resampler.mjs",
+    "/review.mjs": "review.mjs",
+    "/captions.mjs": "captions.mjs",
+    "/studio.mjs": "studio.mjs",
+    "/style.css": "style.css",
+}
+
+
 def handler(library):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -26,41 +42,40 @@ def handler(library):
         def log_message(self, *_):
             pass
 
-        def json(self, value, status=200):
-            body = json.dumps(value, ensure_ascii=False, allow_nan=False).encode()
+        def local_host(self):
+            return urlparse("http://" + self.headers.get("Host", "")).hostname in (
+                "localhost",
+                "127.0.0.1",
+                "::1",
+            )
+
+        def response_headers(self, status, content_type, size, cache):
             self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(size))
+            self.send_header("Cache-Control", cache)
             if self.close_connection:
                 self.send_header("Connection", "close")
             self.end_headers()
+
+        def json(self, value, status=200):
+            body = json.dumps(value, ensure_ascii=False, allow_nan=False).encode()
+            self.response_headers(status, "application/json; charset=utf-8", len(body), "no-store")
             self.wfile.write(body)
 
         def file(self, path):
-            size = path.stat().st_size
-            self.send_response(200)
-            self.send_header(
-                "Content-Type", mimetypes.guess_type(path)[0] or "application/octet-stream"
-            )
-            self.send_header("Content-Length", str(size))
-            self.send_header("Cache-Control", "no-cache")
-            if self.close_connection:
-                self.send_header("Connection", "close")
-            self.end_headers()
+            content_type = mimetypes.guess_type(path)[0] or "application/octet-stream"
             with path.open("rb") as stream:
-                while block := stream.read(65536):
-                    self.wfile.write(block)
+                self.response_headers(
+                    200, content_type, os.fstat(stream.fileno()).st_size, "no-cache"
+                )
+                shutil.copyfileobj(stream, self.wfile, length=65536)
 
         def do_GET(self):
             self.close_connection = True
             received = time.perf_counter()
             try:
-                if urlparse("http://" + self.headers.get("Host", "")).hostname not in (
-                    "localhost",
-                    "127.0.0.1",
-                    "::1",
-                ):
+                if not self.local_host():
                     return self.json({"error": "localhost 접속만 지원합니다."}, 403)
                 url = urlparse(self.path)
                 query = parse_qs(url.query)
@@ -93,20 +108,8 @@ def handler(library):
                     if cursor < 0:
                         raise ValueError("음수 cursor")
                     return self.json(library.state(run.id, cursor))
-                static = {
-                    "/": "index.html",
-                    "/app.js": "app.js",
-                    "/listener.mjs": "listener.mjs",
-                    "/browser-mic.mjs": "browser-mic.mjs",
-                    "/mic-worklet.mjs": "mic-worklet.mjs",
-                    "/pcm-resampler.mjs": "pcm-resampler.mjs",
-                    "/review.mjs": "review.mjs",
-                    "/captions.mjs": "captions.mjs",
-                    "/studio.mjs": "studio.mjs",
-                    "/style.css": "style.css",
-                }
-                if url.path in static:
-                    return self.file(ASSETS / static[url.path])
+                if url.path in STATIC_FILES:
+                    return self.file(ASSETS / STATIC_FILES[url.path])
                 self.json({"error": "찾을 수 없습니다."}, 404)
             except (BrokenPipeError, ConnectionResetError):
                 pass
@@ -117,11 +120,7 @@ def handler(library):
             keep_alive = not self.close_connection
             self.close_connection = True
             try:
-                if urlparse("http://" + self.headers.get("Host", "")).hostname not in (
-                    "localhost",
-                    "127.0.0.1",
-                    "::1",
-                ):
+                if not self.local_host():
                     return self.json({"error": "localhost 접속만 지원합니다."}, 403)
                 # localhost 전용. 다른 웹 사이트가 브라우저를 통해 실행을 요청하지 못하게 한다.
                 origin = self.headers.get("Origin")

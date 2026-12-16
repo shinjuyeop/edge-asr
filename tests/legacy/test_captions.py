@@ -145,7 +145,7 @@ class CaptionTests(unittest.TestCase):
                 vad_fixture.fixtures.write_wav(wav, array("h", [1] * 1600))
                 output = root / "output"
                 with (
-                    patch.object(live.subprocess, "check_output", return_value=b""),
+                    patch.object(live, "source_dirty", return_value=False),
                     patch.object(live.sys, "platform", "linux"),
                     patch("edge_asr.vad.MODEL_SHA", digest(vad)),
                     patch(
@@ -196,7 +196,7 @@ class CaptionTests(unittest.TestCase):
                     "history_limits": 0,
                 }
                 with (
-                    patch.object(guard.subprocess, "check_output", return_value="mock"),
+                    patch.object(guard, "source_commit", return_value="mock"),
                     patch.object(guard, "admit", return_value=cool),
                     patch.object(guard, "sample", return_value=cool),
                     patch.object(guard.subprocess, "Popen", return_value=child),

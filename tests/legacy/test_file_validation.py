@@ -33,9 +33,8 @@ class FileValidationCampaignTests(unittest.TestCase):
             for path in campaign.CONFIGS.values():
                 (root / path).write_bytes((ROOT / path).read_bytes())
             with (
-                patch.object(
-                    campaign.subprocess, "check_output", side_effect=[b"", "fixture", b""]
-                ),
+                patch.object(campaign, "source_dirty", return_value=False),
+                patch.object(campaign, "source_commit", return_value="fixture"),
                 patch.object(campaign, "validate_inputs", return_value=({}, {})),
                 patch.object(campaign, "run", side_effect=[0, 1]) as run,
                 patch.object(campaign, "verify_offline_geometry") as geometry,
@@ -58,7 +57,8 @@ class FileValidationCampaignTests(unittest.TestCase):
             for path in campaign.CONFIGS.values():
                 (root / path).write_bytes((ROOT / path).read_bytes())
             with (
-                patch.object(campaign.subprocess, "check_output", side_effect=[b"", "fixture"]),
+                patch.object(campaign, "source_dirty", return_value=False),
+                patch.object(campaign, "source_commit", return_value="fixture"),
                 patch.object(campaign, "validate_inputs", return_value=({}, {})),
                 patch.object(campaign, "run", return_value=0) as run,
                 patch.object(campaign, "verify_offline_geometry", return_value={}) as geometry,

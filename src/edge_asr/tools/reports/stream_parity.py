@@ -5,7 +5,7 @@ import json
 from itertools import zip_longest
 from pathlib import Path
 
-from edge_asr.artifacts import digest, iter_jsonl
+from edge_asr.artifacts import digest, iter_jsonl, read_json
 
 
 def ordered_events(path):
@@ -18,7 +18,7 @@ def ordered_events(path):
 
 
 def compare(paths, *, pacing_modes=("realtime", "unpaced")):
-    workers = [json.loads((path / "worker.json").read_text()) for path in paths]
+    workers = [read_json(path / "worker.json") for path in paths]
     reference, candidate = workers
     identity = (
         "config",

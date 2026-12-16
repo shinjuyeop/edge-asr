@@ -4,14 +4,14 @@ import ctypes
 import json
 import os
 
-from edge_asr.artifacts import digest
+from edge_asr.artifacts import digest, read_json
 from edge_asr.dataset import resolve_path
 
 
 class ConvolutionTile:
     def __init__(self, manifest, root, llama_commit):
         path = resolve_path(manifest, root)
-        self.build = json.loads(path.read_text())
+        self.build = read_json(path)
         if (
             self.build.get("feature") not in ("conv_tile4_1to5_v1", "conv_tile4_1to6_v1")
             or self.build.get("upstream_commit") != llama_commit

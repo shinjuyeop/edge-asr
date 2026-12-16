@@ -13,8 +13,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from threading import Event, Thread
 
+from edge_asr.artifacts import read_json
 from edge_asr.artifacts import write_json as save
 from edge_asr.diagnostics import thread_snapshot
+from edge_asr.runtime import source_commit, source_dirty
 from edge_asr.thermal import policy_settings, rejection, sample, temperature_warning
 
 
@@ -118,9 +120,7 @@ def run(
         "status": "preparing",
         "control_valid": False,
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
-        "source_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=root, text=True
-        ).strip(),
+        "source_commit": source_commit(root),
         "policy": {
             "admission_mc": admission_mc,
             "admission_consecutive": 3,
@@ -274,7 +274,7 @@ def run(
                         ]
                         for path in candidates:
                             try:
-                                info = json.loads(path.read_text())
+                                info = read_json(path)
                                 pid = info["process_id"]
                                 limits = Path(f"/proc/{pid}/limits").read_text()
                                 if not re.search(
@@ -379,7 +379,7 @@ def main():
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not command:
         parser.error("실행 명령이 필요합니다.")
-    if subprocess.check_output(["git", "status", "--porcelain"]).strip():
+    if source_dirty():
         parser.error("소스 변경을 먼저 commit/push/pull 하세요.")
     raise SystemExit(
         run(

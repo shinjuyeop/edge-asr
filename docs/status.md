@@ -2,6 +2,8 @@
 
 [패키지 1.3.1](../CHANGELOG.md)은 설치·진단·인수인계용 변경을 포함합니다. 추론과 자막의 운영 기준은 V1.3으로 유지합니다. 과거 실험의 패키지 버전과 복구 태그도 그대로 보존합니다.
 
+[최신 main의 변경 사항](../CHANGELOG.md)과 버전별 실측은 구분해서 확인하세요. 새 장비는 [첫 실행 목록](../configs/zipformer/quickstart.toml)을 사용하고 기존 장비의 과거 기록은 [연구용 목록](../configs/zipformer/comparison_collection.toml)에서 엽니다.
+
 ## Edge ASR V1.3 운영 구성
 
 RP5 CPU에서 공개 한국어 Zipformer 174M INT8과 sherpa-onnx 2.0.1·내장 ORT 1.28.2를 사용합니다. 모델은 [CPU Efficient Greedy 0.25](../configs/zipformer/cpu-efficient-blank025.toml)이며 2스레드·ORT 스핀 대기 끔·1.5GHz 상한으로 운용합니다. 80ms PCM을 공급하고 320ms native Encoder 상태를 이어 갑니다. 1.2초 trailing blank와 EOF에서 확정합니다.

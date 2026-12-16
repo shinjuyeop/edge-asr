@@ -4,7 +4,7 @@ Raspberry Pi 5(RP5) CPU에서 한국어 음성을 받아 말하는 동안 부분
 
 Edge ASR 자체 코드는 [MIT-0 라이선스](LICENSE)로 공개합니다. 누구나 출처 표기나 라이선스 사본 첨부 없이 수정, 재배포, 상업적 이용과 판매를 할 수 있습니다. [외부 코드·모델·음원](THIRD_PARTY.md)에는 각 배포처의 조건이 적용됩니다.
 
-[패키지 1.3.1 변경 이력](CHANGELOG.md) · [운영 V1.3 검증 범위](docs/status.md)
+[설치](#새-raspberry-pi-5에서-시작하기) · [인수인계](docs/guides/deployment.md#인수인계-체크리스트) · [개발](CONTRIBUTING.md) · [실측과 한계](docs/status.md) · [패키지 변경 이력](CHANGELOG.md)
 
 ![공식 한국어 예제에서 원전사와 띄어쓰기 자막이 갱신되는 과정](docs/guides/media/official-captions.gif)
 
@@ -12,7 +12,7 @@ Edge ASR 자체 코드는 [MIT-0 라이선스](LICENSE)로 공개합니다. 누�
 
 ## 새 Raspberry Pi 5에서 시작하기
 
-64비트 Raspberry Pi OS에서 일반 사용자로 실행합니다. 인터넷 연결과 Python 3.11~3.13이 필요합니다. 기존 연구 환경은 Python 3.11이며 [RP5 새 설치](results/summaries/studio-1.3.1-rp5-20261216.md)는 Python 3.13.5에서 확인했습니다. Git, venv와 USB 마이크용 alsa-utils가 준비되어 있으면 첫 두 줄을 건너뛰세요.
+최신 `main`을 Git으로 받아 64비트 Raspberry Pi OS에서 일반 사용자로 실행합니다. ZIP 파일에는 실행 기록에 필요한 Git 정보가 없습니다. 인터넷 연결과 Python 3.11~3.13이 필요합니다. 기존 연구 환경은 Python 3.11이며 [RP5 새 설치](results/summaries/studio-1.3.1-rp5-20261216.md)는 Python 3.13.5에서 확인했습니다. Git, venv와 USB 마이크용 alsa-utils가 준비되어 있으면 첫 두 줄을 건너뛰세요.
 
 ```bash
 sudo apt update
@@ -192,14 +192,20 @@ edge-asr/
 │       ├── qwen/                Qwen 회귀·실시간 발화 세션
 │       ├── tools/               데이터 준비·계측·보고
 │       │   ├── data/
+│       │   │   ├── download.py      모델·평가 자료 다운로드
 │       │   │   └── studio_setup.py
 │       │   └── probes/
 │       │       └── studio.py
-│       ├── viewer/              Studio 서버·색인·웹 화면
+│       ├── viewer/
+│       │   ├── web/             Studio 화면과 브라우저 마이크
+│       │   ├── launch.py        추론 명령과 온도·클럭 조건
+│       │   ├── runs.py          실행 상태·녹음·재생
+│       │   └── server.py        HTTP 서버와 SSH 터널
 │       ├── artifacts.py
 │       ├── dataset.py
 │       ├── microphone.py
-│       ├── replay.py
+│       ├── replay.py            추론 세션과 입력·종료 처리
+│       ├── replay_options.py    CLI와 Studio의 공통 옵션
 │       └── streaming.py
 ├── tests/
 │   ├── common/
@@ -222,4 +228,4 @@ edge-asr/
 
 RP5에 USB 마이크를 직접 연결해 V1.3에서 두 차례 녹음과 자막 확정을 확인했습니다. 총 68.24초 동안 입력 드롭과 추론 호출 실패는 없었습니다. [USB 마이크 실측](results/summaries/zipformer-usb-mic-20261210.md)
 
-집–회사 네트워크의 정량 지연, 물리 ADC·화면 출력 지연, 최소 물리 RAM, 1.5GHz 미만의 CPU, 장시간 메모리 증가분의 세부 원인, 띄어쓰기 공백 F1은 미검증입니다. 마이크의 디지털 입력 및 회사 개발 PC↔RP5 브라우저 전송은 별도 실측으로 기록했습니다. [현재 상태](docs/status.md#검증-범위와-남은-한계) · [브라우저 마이크 실측](results/summaries/zipformer-b20-browser-mic-20261207.md)
+브라우저 마이크도 [개발 PC와 RP5 사이에서 검증](results/summaries/zipformer-b20-browser-mic-20261207.md)했습니다. 집–회사 구간과 물리 입력부터 화면 표시까지의 지연은 측정하지 않았습니다. [검증 범위와 남은 한계](docs/status.md#검증-범위와-남은-한계)

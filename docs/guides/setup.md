@@ -6,15 +6,15 @@
 
 1. Raspberry Pi OS 64비트에서 `uname -m`이 `aarch64`인지 확인합니다. Git, Python과 해당 버전의 venv가 필요합니다. USB 마이크에는 `alsa-utils`가 필요합니다. 서버는 일반 사용자로 실행합니다.
 2. `bash install.sh`는 `python3.11`, 다음으로 `python3`를 찾아 `.venv-studio`에 [Zipformer·Kiwi 의존성](../../pyproject.toml)을 설치합니다. 다른 경로는 `PYTHON=/경로/python3.11 bash install.sh`로 첫 설치 때 지정합니다. 시스템 Python과 개발용 `.venv`는 유지합니다.
-3. [공개 모델](https://huggingface.co/kangkyu/icefall-asr-ko-streaming-zipformer-174m/tree/f0e73b1653c3ea75898c6d949dd71c690c9121da)의 INT8 ONNX 3개와 토큰을 [B8 해시](../../configs/zipformer/b8-validation.toml)에 맞춰 준비합니다. [공식 예제](../../src/edge_asr/tools/data/official_sample.py)의 WAV·정답은 `data/evaluation/official-test0.jsonl`로 연결합니다. Kiwi 모델도 [B7 기록](../../results/summaries/zipformer-b7-20261201.json)의 해시와 대조합니다.
+3. [공개 모델](https://huggingface.co/kangkyu/icefall-asr-ko-streaming-zipformer-174m/tree/f0e73b1653c3ea75898c6d949dd71c690c9121da)의 INT8 ONNX 3개와 토큰을 [B8 해시](../../configs/zipformer/b8-validation.toml)에 맞춰 준비합니다. 최대 1MiB씩 임시 파일에 기록하고 해시가 일치한 파일만 설치합니다. [공식 예제](../../src/edge_asr/tools/data/official_sample.py)의 WAV·정답은 `data/evaluation/official-test0.jsonl`로 연결합니다. Kiwi 모델도 [B7 기록](../../results/summaries/zipformer-b7-20261201.json)의 해시와 대조합니다.
 4. `bash start.sh`는 네트워크 다운로드 없이 파일과 Kiwi를 확인하고 [첫 실행 목록](../../configs/zipformer/quickstart.toml)으로 서버를 엽니다. RP5의 열 계측과 클럭 설정 권한을 확인합니다. 추론 동안 [기존 가드](../../experiments/zipformer_b5_1/run.sh)가 CPU 상한을 1.5GHz로 맞추고 종료 시 복원합니다. `sudo -n tee`로 상한 파일을 쓸 수 있는 계정이 필요합니다. 스크립트는 sudo 권한을 변경하지 않습니다.
 5. [청취·라이브](http://127.0.0.1:8765/#listener)에서 예제 하나를 재생해 부분 자막과 띄어쓰기를 적용한 확정 자막을 확인합니다. 같은 샘플로 워밍업하므로 이 결과는 동작 확인에만 사용합니다. 마이크는 [입력 장치 안내](listener.md)를 따릅니다. 실행이 끝나면 터미널에서 Ctrl+C로 서버를 종료합니다.
 
 ### 서버를 열지 않고 진단하기
 
-`bash start.sh --check`는 현재 폴더의 패키지 버전, 모델과 CPU 설정 해시, 공식 샘플과 목록, Kiwi 초기화, Git 커밋과 8765 포트를 확인합니다. RP5가 감지되면 장비 조건도 검사합니다. Host에서는 보드 검사를 생략했다고 표시합니다.
+`bash start.sh --check`는 현재 폴더의 패키지 버전, 모델과 CPU 설정 해시, 공식 샘플과 목록, Kiwi 초기화, Git 커밋과 8765 포트를 확인합니다. RP5가 감지되면 장비 조건도 검사하고 추론을 막는 미커밋 변경이 있으면 알립니다. Host에서는 보드 검사를 생략했다고 표시합니다.
 
-`bash start.sh --check-rp5`는 RP5가 없으면 실패합니다. 64비트 환경, 필수 명령, 전압·온도 계측, 1.5GHz 지원과 sudo 권한 목록을 확인합니다. 권한 조회는 실제 쓰기 성공을 보장하지 않습니다. 두 명령은 서버 시작, 모델 다운로드, 실제 음성 추론이나 CPU 설정 변경을 하지 않습니다. 성공 시 종료 코드는 0입니다.
+`bash start.sh --check-rp5`는 RP5가 없거나 추론 실행에 필요한 깨끗한 Git 작업 트리가 아니면 실패합니다. 64비트 환경, 필수 명령, 전압·온도 계측, 1.5GHz 지원과 sudo 권한 목록을 확인합니다. 권한 조회는 실제 쓰기 성공을 보장하지 않습니다. 두 명령은 서버 시작, 모델 다운로드, 실제 음성 추론이나 CPU 설정 변경을 하지 않습니다. 성공 시 종료 코드는 0입니다.
 
 **새 보드 인수 확인**은 다음 순서로 진행합니다.
 
@@ -37,6 +37,7 @@ PC에서 [같은 주소](http://127.0.0.1:8765/#listener)를 엽니다. PC 마�
 
 | 증상 | 확인할 항목 |
 | --- | --- |
+| Git 변경 사항으로 추론 차단 | `git status --short`로 추적 파일의 변경과 미추적 파일을 확인합니다. 수정 중인 작업은 보존하고, 배포에 사용할 커밋을 별도 clone에서 실행합니다. |
 | 패키지 버전 불일치 | 전용 환경에서 `bash install.sh`를 다시 실행합니다. 개발용 `.venv`는 변경하지 않습니다. |
 | 설치 중 venv 또는 wheel 오류 | Python 버전과 64비트 OS, 해당 Python의 venv 패키지, PyPI 연결을 확인합니다. |
 | 다운로드 중단·파일 누락 | Hugging Face 연결을 확인하고 `bash install.sh`를 다시 실행합니다. 이미 일치하는 모델과 WAV는 재사용합니다. |

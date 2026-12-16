@@ -25,6 +25,9 @@ node --test tests/qwen/listener_review.mjs
 | 작업 | 위치 |
 | --- | --- |
 | Qwen 모델 호출·연속 입력 | `src/edge_asr/qwen/`, `tests/qwen/` |
+| 첫 설치·진단 | `src/edge_asr/tools/data/studio_setup.py`, `src/edge_asr/tools/data/download.py`, `src/edge_asr/tools/probes/studio.py`, `tests/common/test_studio_setup.py` |
+| 연속 입력 옵션·실행 | `src/edge_asr/replay_options.py`, `src/edge_asr/replay.py`, `tests/qwen/test_realtime.py` |
+| Studio 실행·재생 | `src/edge_asr/viewer/launch.py`, `src/edge_asr/viewer/runs.py`, `tests/qwen/test_listener.py` |
 | 비교 모델 호출·1배속 검증 | `src/edge_asr/adapters/`, `configs/model_comparison/`, `tools replay-asr` |
 | C++ 연결·빌드 | `native/gguf/`, `native/ort_trace/` |
 | 입력·채점·계측·기록 | 기존 `dataset.py`, `scoring.py`, `metrics.py`, `resources.py`, `runtime.py`, `artifacts.py` |

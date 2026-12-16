@@ -3,7 +3,6 @@
 import argparse
 import os
 import resource
-import subprocess
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -16,7 +15,7 @@ from edge_asr.dataset import Audio, float_digest, prepare_track
 from edge_asr.qwen.profiling import NativeTrace
 from edge_asr.replay import ZIPFORMER_INPUT_CHUNK_MS
 from edge_asr.resources import measure_process, process_sample
-from edge_asr.runtime import runtime_info
+from edge_asr.runtime import runtime_info, source_commit
 from edge_asr.streaming import run_unpaced
 
 ROLES = {2: "encoder", 3: "predictor", 4: "joiner"}
@@ -179,9 +178,7 @@ def profile(args):
             {
                 **receipt,
                 "status": "completed",
-                "source_commit": subprocess.check_output(
-                    ["git", "rev-parse", "HEAD"], text=True
-                ).strip(),
+                "source_commit": source_commit(),
                 "config_sha256": digest(args.config),
                 "manifest_sha256": manifest_sha,
                 "model_sha256": adapter_model,

@@ -2,7 +2,6 @@
 
 import argparse
 import hashlib
-import json
 import math
 import re
 import shutil
@@ -16,7 +15,7 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 
-from edge_asr.artifacts import digest, read_jsonl, write_json, write_jsonl
+from edge_asr.artifacts import digest, read_json, read_jsonl, write_json, write_jsonl
 from edge_asr.dataset import pcm_bytes, prepare_track, write_wav
 from edge_asr.metrics import normalize
 from edge_asr.textgrid import label_kind, read_textgrid
@@ -488,7 +487,7 @@ def prepare(root, relative):
 def verify(root, output, catalog):
     lock = root / LOCK
     if output == root / OUTPUT and lock.is_file():
-        expected = json.loads(lock.read_text())["catalog_sha256"]
+        expected = read_json(lock)["catalog_sha256"]
         if digest(output / "catalog.json") != expected:
             raise ValueError("커밋에 고정한 E0 카탈로그의 SHA-256이 다릅니다.")
     for name, expected in catalog["local_files"].items():
@@ -518,7 +517,7 @@ def main():
     output = root / relative
     if not (args.verify or args.suite or args.list):
         prepare(root, relative)
-    catalog = json.loads((output / "catalog.json").read_text())
+    catalog = read_json(output / "catalog.json")
     if args.verify:
         verify(root, output, catalog)
     suites = catalog["suites"]

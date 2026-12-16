@@ -57,10 +57,6 @@ def annotated_words(manifest, sources, rate):
     return annotated
 
 
-def annotated_word_starts(manifest, sources, rate):
-    return {key: words[0][0] for key, words in annotated_words(manifest, sources, rate).items()}
-
-
 def onset_latencies(worker, records, first, word_starts):
     rate = worker["audio"]["sample_rate_hz"]
     t0_ns = worker.get("telemetry", {}).get("t0_monotonic_ns")

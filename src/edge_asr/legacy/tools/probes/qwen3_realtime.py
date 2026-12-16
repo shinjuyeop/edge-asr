@@ -1,16 +1,15 @@
 """같은 VAD 구간의 Offline 비교 후 Zip+Refine 1배속 동시 실행을 검증한다."""
 
 import argparse
-import json
 import re
-import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl, write_json
+from edge_asr.artifacts import digest, read_json, read_jsonl, write_json
 from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import load_audio, load_manifest
+from edge_asr.runtime import source_commit, source_dirty
 from edge_asr.tools.probes.thermal import run
 
 CONFIGS = {
@@ -91,9 +90,9 @@ def verify_offline_geometry(output, cases):
 def queue_loss_only(directory):
     """계측/추론 오류 없이 큐 포화만 관측한 경우에만 다음 고정 조건을 계속한다."""
     try:
-        receipt = json.loads((directory / "execution.json").read_text())
-        worker = json.loads((directory / "worker.json").read_text())
-        summary = json.loads((directory / "summary.json").read_text())
+        receipt = read_json(directory / "execution.json")
+        worker = read_json(directory / "worker.json")
+        summary = read_json(directory / "summary.json")
         refine = summary["refine"]
         return (
             receipt["status"] == "failed_or_unverified"
@@ -117,7 +116,7 @@ def queue_loss_only(directory):
 
 
 def campaign(root, output):
-    if subprocess.check_output(["git", "status", "--porcelain"], cwd=root).strip():
+    if source_dirty(root):
         raise RuntimeError("Host commit/push 후 RP5의 clean main에서 실행하세요.")
     output.mkdir(parents=True, exist_ok=False)
     (output / "configs").mkdir()
@@ -155,9 +154,7 @@ def campaign(root, output):
         case.update(config=str(config), config_sha256=digest(config))
     plan = {
         "schema": "qwen3-vad-concurrent-plan-v1",
-        "source_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=root, text=True
-        ).strip(),
+        "source_commit": source_commit(root),
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "python": sys.executable,
         "datasets": inputs,

@@ -6,7 +6,7 @@ import os
 import time
 from pathlib import Path
 
-from edge_asr.artifacts import digest
+from edge_asr.artifacts import digest, read_json
 from edge_asr.artifacts import write_json as save
 from edge_asr.dataset import load_audio
 from edge_asr.resources import RssSampler
@@ -75,7 +75,7 @@ def probe(root, model, annotations, output, policy, mode, *, backend="native"):
     if backend not in ("native", "bounded"):
         raise ValueError("알 수 없는 VAD 백엔드")
     rows, sha = load_annotations(annotations, root)
-    receipt = json.loads((annotations.parent / "provenance.json").read_text())
+    receipt = read_json(annotations.parent / "provenance.json")
     if receipt["files"][annotations.name] != sha:
         raise ValueError("고정된 주석 목록 해시 불일치")
     selected = select_development(rows, mode)

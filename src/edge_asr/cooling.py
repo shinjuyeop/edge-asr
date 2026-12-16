@@ -1,11 +1,10 @@
 """냉각 계측을 읽기만 한다. 과거 이력·현재 제한·프로젝트 중단 기준을 분리한다."""
 
-import json
 import math
 import platform
 from pathlib import Path
 
-from edge_asr.artifacts import digest, read_jsonl
+from edge_asr.artifacts import digest, read_json, read_jsonl
 from edge_asr.thermal import sample
 
 
@@ -97,7 +96,7 @@ def live_snapshot():
 
 def summarize_history(folder):
     receipt_path, trace_path = folder / "execution.json", folder / "thermal.jsonl"
-    receipt = json.loads(receipt_path.read_text())
+    receipt = read_json(receipt_path)
     trace = read_jsonl(trace_path)
     if not trace:
         raise ValueError("과거 열 표본이 없습니다.")

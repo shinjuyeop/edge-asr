@@ -2,7 +2,6 @@
 
 import argparse
 import os
-import subprocess
 from copy import deepcopy
 from pathlib import Path
 
@@ -11,7 +10,7 @@ from edge_asr.artifacts import digest, write_event, write_json, write_jsonl
 from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import load_audio, load_manifest
 from edge_asr.resources import measure_process
-from edge_asr.runtime import environment, limits_verified
+from edge_asr.runtime import environment, limits_verified, source_revision
 from edge_asr.scoring import save_scores
 
 
@@ -72,12 +71,7 @@ def run(
         "status": "preparing",
         "process_id": os.getpid(),
         "limits": limits,
-        "source_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=root, text=True
-        ).strip(),
-        "source_dirty": bool(
-            subprocess.check_output(["git", "status", "--porcelain"], cwd=root).strip()
-        ),
+        **source_revision(root),
         "config": config,
         "config_sha256": digest(config_path),
         "input_manifest_sha256": manifest_sha,

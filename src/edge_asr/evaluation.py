@@ -15,7 +15,7 @@ from edge_asr.artifacts import digest, write_json, write_jsonl
 from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import load_audio, load_manifest, resolve_path
 from edge_asr.resources import RssSampler, measure_process
-from edge_asr.runtime import environment
+from edge_asr.runtime import environment, source_revision
 from edge_asr.scoring import read_predictions, save_scores
 
 
@@ -126,15 +126,8 @@ def evaluate(
     }
     if (source_root / ".git").exists():
         try:
-            head = subprocess.run(
-                ["git", "rev-parse", "HEAD"], cwd=source_root, capture_output=True, text=True
-            )
-            status = subprocess.run(
-                ["git", "status", "--porcelain"], cwd=source_root, capture_output=True, text=True
-            )
-            info["source_commit"] = head.stdout.strip() if head.returncode == 0 else None
-            info["source_dirty"] = bool(status.stdout.strip()) if status.returncode == 0 else None
-        except OSError:
+            info.update(source_revision(source_root))
+        except (OSError, subprocess.CalledProcessError):
             pass
     write_json(output / "manifest.json", info)
     write_json(output / "environment.json", environment())

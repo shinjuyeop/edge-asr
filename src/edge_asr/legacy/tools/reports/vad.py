@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from edge_asr.artifacts import digest
+from edge_asr.artifacts import digest, read_json
 from edge_asr.legacy.vad_probe import source_metrics
 from edge_asr.metrics import distribution
 
@@ -70,14 +70,14 @@ def summarize(base, data):
         "vad_input_policy_approved": None,
         "scope": "개발 자료. 같은 파일을 후보마다 반복. WAV 범위 기준 전체 누락/대리 지연이며 단어 정확도·음소 정렬·독립 최종 평가 아님.",
     }
-    spans = json.loads((data / "component-spans.json").read_text())
+    spans = read_json(data / "component-spans.json")
     model_hash = None
     for paced in (False, True):
         for policy in ("identity", "rms26"):
             name = ("paced-" if paced else "unpaced-") + policy
             folder = base / name
-            receipt = json.loads((folder / "execution.json").read_text())
-            worker = json.loads((folder / "worker.json").read_text())
+            receipt = read_json(folder / "execution.json")
+            worker = read_json(folder / "worker.json")
             if not receipt["control_valid"] or worker["status"] != "completed":
                 raise ValueError(f"통제/실행 미완료: {name}")
             settings = worker["settings"]

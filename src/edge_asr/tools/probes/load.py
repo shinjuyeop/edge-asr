@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 import os
-import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,7 +14,7 @@ from edge_asr.artifacts import write_json as save
 from edge_asr.config import load_evaluation_config
 from edge_asr.dataset import load_audio, load_manifest
 from edge_asr.resources import RssSampler
-from edge_asr.runtime import environment
+from edge_asr.runtime import environment, source_commit
 
 
 def probe(root, config_path, manifest_path, output, duration_s=180):
@@ -35,9 +34,7 @@ def probe(root, config_path, manifest_path, output, duration_s=180):
         "config": config,
         "config_sha256": digest(config_path),
         "manifest_sha256": manifest_hash,
-        "source_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=root, text=True
-        ).strip(),
+        "source_commit": source_commit(root),
         "requested_duration_s": duration_s,
         "warmup_runs": 3,
         "scope": "모델 1회 로드, 같은 KSS 목록 반복. 처리 시간은 추론 호출만. 연속 부하 시간에는 행 기록과 Python 작업 포함.",

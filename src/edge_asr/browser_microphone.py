@@ -1,12 +1,13 @@
 """Studio와 추론 워커 사이의 브라우저 PCM 전송."""
 
-import json
 import math
 import os
 import socket
 import struct
 import time
 from contextlib import contextmanager
+
+from edge_asr.artifacts import read_json
 
 FRAMES = 1280
 WINDOW = 4
@@ -18,7 +19,7 @@ PCM, FINISH, ABORT = range(3)
 
 def check_browser_stop(path):
     if path and path.exists():
-        raise RuntimeError(json.loads(path.read_text())["error"])
+        raise RuntimeError(read_json(path)["error"])
 
 
 @contextmanager

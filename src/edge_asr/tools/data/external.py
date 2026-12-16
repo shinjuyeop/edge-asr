@@ -11,9 +11,9 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
-from edge_asr.artifacts import digest, write_json, write_jsonl
+from edge_asr.artifacts import digest, read_json, write_json, write_jsonl
 from edge_asr.dataset import load_audio, load_manifest, write_wav
-from edge_asr.tools.data.kss import fetch
+from edge_asr.tools.data.download import fetch
 
 DATASET = "google/fleurs"
 REVISION = "70bb2e84b976b7e960aa89f1c648e09c59f894dd"
@@ -114,7 +114,7 @@ def convert(original, output, frames):
 
 
 def verify_existing(destination, recipe):
-    provenance = json.loads((destination / "provenance.json").read_text())
+    provenance = read_json(destination / "provenance.json")
     if provenance["recipe"] != recipe:
         raise ValueError("기존 자료의 준비 조건이 다릅니다. 덮어쓰지 않습니다.")
     actual = {

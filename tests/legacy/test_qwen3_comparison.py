@@ -43,11 +43,9 @@ class QwenComparisonTests(unittest.TestCase):
                 + "\n"
             )
 
-            def git(command, **kwargs):
-                return b"" if "status" in command else "fixture-commit"
-
             with (
-                patch.object(comparison.subprocess, "check_output", side_effect=git),
+                patch.object(comparison, "source_dirty", return_value=False),
+                patch.object(comparison, "source_commit", return_value="fixture-commit"),
                 patch.object(comparison, "run", side_effect=[0, 1]) as run,
             ):
                 output = root / "new-campaign"

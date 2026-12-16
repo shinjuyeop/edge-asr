@@ -64,7 +64,7 @@ class SegmentedAccuracyTests(unittest.TestCase):
         return Audio(array("f", ((i % 200 - 100) / 32768 for i in range(frames))), 16000, "wav")
 
     def vad(self, value):
-        return BoundedProbabilityVad(probe.MeasuredProbability(Probability(value)))
+        return BoundedProbabilityVad(probe.TimedProbability(Probability(value)))
 
     def test_same_pcm_boundaries_no_context_padding_or_mid_utterance_reset(self):
         audio = self.audio()
@@ -138,7 +138,7 @@ class SegmentedAccuracyTests(unittest.TestCase):
                 self.windows += 1
                 return float(self.windows > 30)
 
-        vad = BoundedProbabilityVad(probe.MeasuredProbability(Delayed(0)))
+        vad = BoundedProbabilityVad(probe.TimedProbability(Delayed(0)))
         audio, model = self.audio(), adapter()
         result = probe.measure(audio, "bounded_vad_5s_context200ms", model, vad)
         self.assertEqual(result["status"], "success")
@@ -165,7 +165,7 @@ class SegmentedAccuracyTests(unittest.TestCase):
         all_spans = []
         for suffix, selection in (("onset200ms", "onset"), ("continuation200ms", "continuation")):
             model = adapter()
-            vad = BoundedProbabilityVad(probe.MeasuredProbability(TwoSpans(0)))
+            vad = BoundedProbabilityVad(probe.TimedProbability(TwoSpans(0)))
             result = probe.measure(audio, "bounded_vad_5s_" + suffix, model, vad)
             self.assertEqual(result["status"], "success")
             self.assertEqual(result["context_selection"], selection)
@@ -232,7 +232,7 @@ class SegmentedAccuracyTests(unittest.TestCase):
                 self.windows += 1
                 return float(self.windows <= 153 or 200 < self.windows <= 240)
 
-        vad = BoundedProbabilityVad(probe.MeasuredProbability(TailBeforeCommittedEnd(0)))
+        vad = BoundedProbabilityVad(probe.TimedProbability(TailBeforeCommittedEnd(0)))
         result = probe.measure(self.audio(9 * 16000), "bounded_vad_5s_onset200ms", adapter(), vad)
         self.assertEqual(result["status"], "success")
         self.assertGreater(result["pipeline"]["committed_tail_overhang_frames"], 0)
@@ -334,7 +334,7 @@ class SegmentedAccuracyTests(unittest.TestCase):
             model = adapter()
             with (
                 patch.object(probe, "create_adapter", return_value=model),
-                patch.object(probe.subprocess, "check_output", return_value="fixture"),
+                patch.object(probe, "source_commit", return_value="fixture"),
             ):
                 self.assertEqual(
                     probe.probe(
@@ -360,7 +360,7 @@ class SegmentedAccuracyTests(unittest.TestCase):
             model = adapter()
             with (
                 patch.object(probe, "create_adapter", return_value=model),
-                patch.object(probe.subprocess, "check_output", return_value="fixture"),
+                patch.object(probe, "source_commit", return_value="fixture"),
             ):
                 self.assertEqual(
                     probe.probe(
@@ -403,7 +403,7 @@ class SegmentedAccuracyTests(unittest.TestCase):
             real_digest = probe.digest
             with (
                 patch.object(probe, "create_adapter", return_value=model),
-                patch.object(probe.subprocess, "check_output", return_value="fixture"),
+                patch.object(probe, "source_commit", return_value="fixture"),
                 patch.object(
                     probe,
                     "digest",
@@ -437,7 +437,7 @@ class SegmentedAccuracyTests(unittest.TestCase):
             wav.write_bytes(wav.read_bytes() + b"changed")
             with (
                 patch.object(probe, "create_adapter") as factory,
-                patch.object(probe.subprocess, "check_output", return_value="fixture"),
+                patch.object(probe, "source_commit", return_value="fixture"),
             ):
                 self.assertEqual(
                     probe.probe(root, config, manifest, root / "out", "full_batch", root / "vad"), 1
@@ -465,7 +465,7 @@ class SegmentedAccuracyTests(unittest.TestCase):
             model = adapter()
             with (
                 patch.object(probe, "create_adapter", return_value=model),
-                patch.object(probe.subprocess, "check_output", return_value="fixture"),
+                patch.object(probe, "source_commit", return_value="fixture"),
             ):
                 self.assertEqual(
                     probe.probe(

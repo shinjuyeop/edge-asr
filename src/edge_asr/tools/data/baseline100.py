@@ -3,10 +3,10 @@
 import argparse
 import hashlib
 import json
-import subprocess
 from pathlib import Path
 
 from edge_asr.artifacts import digest, write_json, write_jsonl
+from edge_asr.runtime import source_revision
 from edge_asr.tools.data.fixed100 import verify
 
 SEED = "edge-asr-fixed100-baseline-20261109-v1"
@@ -43,12 +43,7 @@ def prepare(root, output):
             for a, b in zip(ordered, ordered[1:])
         ),
         "fleurs_speaker_identity": None,
-        "source_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=root, text=True
-        ).strip(),
-        "source_dirty": bool(
-            subprocess.check_output(["git", "status", "--porcelain"], cwd=root).strip()
-        ),
+        **source_revision(root),
         "configs": {
             name: digest(root / name)
             for name in (

@@ -12,10 +12,11 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from edge_asr.artifacts import digest
+from edge_asr.artifacts import digest, read_json
 from edge_asr.artifacts import write_json as save
 from edge_asr.config import load_evaluation_config
 from edge_asr.diagnostics import observe_threads
+from edge_asr.runtime import source_commit, source_dirty
 
 FAMILIES = ("zipformer", "sensevoice")
 LIMIT_BYTES = 4 * 1024**3
@@ -197,7 +198,7 @@ def execute(root, output, item, manifest, diagnostic=False):
                     paths = list((output / "evaluations").glob("eval-*/manifest.json"))
                     if len(paths) == 1:
                         try:
-                            info = json.loads(paths[0].read_text())
+                            info = read_json(paths[0])
                             pid = info["process_id"]
                             if not record["limit_verified"]:
                                 limits = Path(f"/proc/{pid}/limits").read_text()
@@ -253,13 +254,13 @@ def execute(root, output, item, manifest, diagnostic=False):
 def freeze_selection(campaign, output):
     if output.exists():
         raise ValueError("기존 선택 기록을 덮어쓰지 않습니다.")
-    plan = json.loads((campaign / "plan.json").read_text())
+    plan = read_json(campaign / "plan.json")
     if plan["phase"] != "matrix" or plan["runs"] != plan_matrix():
         raise ValueError("전체 18회 행렬 실험이 필요합니다.")
     groups, signatures, input_signature = {}, {}, None
     for number, item in enumerate(plan["runs"], 1):
         directory = campaign / f"{number:02d}-{item['family']}-t{item['num_threads']}"
-        execution = json.loads((directory / "execution.json").read_text())
+        execution = read_json(directory / "execution.json")
         if (
             execution["status"] != "completed"
             or execution["diagnostic_only"]
@@ -268,8 +269,8 @@ def freeze_selection(campaign, output):
             raise ValueError("실패/미계측 실행을 제외하고 설정을 선택할 수 없습니다.")
         runs = list((directory / "evaluations").glob("eval-*"))
         run = runs[0] if len(runs) == 1 else None
-        summary = json.loads((run / "summary.json").read_text())["overall"]
-        info = json.loads((run / "manifest.json").read_text())
+        summary = read_json(run / "summary.json")["overall"]
+        info = read_json(run / "manifest.json")
         if not summary["complete"] or info["warmup"]["successful"] != 3:
             raise ValueError("완료되지 않은 평가입니다.")
         predictions = [
@@ -336,11 +337,11 @@ def main():
             )
         )
         return 0
-    if subprocess.check_output(["git", "status", "--porcelain"], cwd=root).strip():
+    if source_dirty(root):
         raise ValueError("추적/미추적 소스 변경을 먼저 정리해야 합니다.")
     manifest = (root / args.manifest).resolve()
     if args.phase == "selected":
-        selection = json.loads(args.selection.read_text())
+        selection = read_json(args.selection)
         runs = [
             {"family": family, "num_threads": selection["selected"][family], "repetition": 1}
             for family in FAMILIES
@@ -353,9 +354,7 @@ def main():
         "phase": args.phase,
         "created_at_utc": now(),
         "runs": runs,
-        "source_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=root, text=True
-        ).strip(),
+        "source_commit": source_commit(root),
         "manifest": str(manifest),
         "manifest_sha256": digest(manifest),
         "selection_sha256": digest(args.selection) if args.selection else None,

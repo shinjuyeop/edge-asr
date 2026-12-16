@@ -10,10 +10,13 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from functools import cache
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import unquote
 
 from edge_asr.artifacts import digest, write_json
+from edge_asr.runtime import source_revision
 from edge_asr.tools.cli import COMMANDS, main
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,6 +55,7 @@ class ProjectStructureTests(unittest.TestCase):
     def test_importing_tools_does_not_load_native_runtimes_or_evaluation(self):
         code = """
 from importlib import import_module
+from edge_asr.runtime import source_revision
 from edge_asr.tools.cli import COMMANDS, module_name
 import sys
 for command in COMMANDS:
@@ -130,32 +134,63 @@ assert 'edge_asr.evaluation' not in sys.modules
                             str(path),
                         )
 
+    def test_source_revision_distinguishes_untracked_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=directory, text=True).strip()
+
+            git("init", "-q")
+            git(
+                "-c",
+                "user.name=test",
+                "-c",
+                "user.email=test@example.org",
+                "commit",
+                "--allow-empty",
+                "-qm",
+                "initial",
+            )
+            expected = {"source_commit": git("rev-parse", "HEAD"), "source_dirty": False}
+            self.assertEqual(source_revision(directory), expected)
+            (Path(directory) / "new").touch()
+            self.assertEqual(source_revision(directory), {**expected, "source_dirty": True})
+
     def test_local_document_links_resolve(self):
-        markdown = [ROOT / name for name in ("README.md", "CONTRIBUTING.md", "AGENTS.md")]
-        # runtimes/ 아래에서 프로젝트가 관리하는 문서는 README 하나다.
-        markdown.append(ROOT / "runtimes/README.md")
-        for name in (
-            "docs",
-            "configs",
-            "benchmarks",
-            "experiments",
-            "results/summaries",
-            "native",
-        ):
-            markdown.extend((ROOT / name).rglob("*.md"))
-        for path in markdown:
-            for match in re.finditer(r"\]\(([^)\n]+)\)", path.read_text()):
-                target = match.group(1)
-                if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", target) or target.startswith(
-                    ("#", "/", "<")
-                ):
+        """Git에 포함한 파일·폴더와 Markdown 제목을 검사해 로컬 전용 자료 의존을 찾는다."""
+        tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+        files = {ROOT / name for name in tracked if name}
+        directories = {
+            parent for path in files for parent in path.parents if parent.is_relative_to(ROOT)
+        }
+
+        @cache
+        def anchors(path):
+            ids = set()
+            for title in re.findall(r"^#{1,6} (.+)", path.read_text(), re.M):
+                title = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", title)
+                slug = re.sub(r"[^\w -]", "", title.lower().strip()).replace(" ", "-")
+                candidate = slug
+                index = 0
+                while candidate in ids:
+                    index += 1
+                    candidate = f"{slug}-{index}"
+                ids.add(candidate)
+            return ids
+
+        for path in sorted(files):
+            if path.suffix != ".md":
+                continue
+            for target in re.findall(r"\]\(([^)\n]+)\)", path.read_text()):
+                if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", target) or target.startswith(("/", "<")):
                     continue
-                target = target.split("#")[0]
-                if Path(target).suffix not in (".md", ".py", ".toml", ".json"):
-                    continue
-                self.assertTrue(
-                    (path.parent / target).exists(), f"{path.relative_to(ROOT)}: {target}"
-                )
+                link, _, fragment = target.partition("#")
+                dest = (path.parent / unquote(link)).resolve() if link else path
+                with self.subTest(document=str(path.relative_to(ROOT)), target=target):
+                    self.assertTrue(dest in files or dest in directories, str(dest))
+                    self.assertTrue(dest.exists(), str(dest))
+                    if fragment and dest.suffix == ".md":
+                        self.assertIn(unquote(fragment), anchors(dest))
 
 
 if __name__ == "__main__":

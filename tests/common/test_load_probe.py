@@ -31,7 +31,7 @@ class LoadProbeTests(unittest.TestCase):
                 patch.object(load, "create_adapter", return_value=adapter),
                 patch.object(load, "RssSampler", return_value=sampler),
                 patch.object(load, "environment", return_value={}),
-                patch.object(load.subprocess, "check_output", return_value="fixture"),
+                patch.object(load, "source_commit", return_value="fixture"),
                 patch.object(load.time, "perf_counter", side_effect=[0, 1, 2, 3, 4, 5, 182, 183]),
                 patch.object(load.time, "monotonic", side_effect=[10, 11, 12]),
             ):

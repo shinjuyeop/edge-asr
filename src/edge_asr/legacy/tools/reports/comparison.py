@@ -8,12 +8,12 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from edge_asr.artifacts import digest
+from edge_asr.artifacts import digest, read_json
 from edge_asr.scoring import read_predictions, score_records
 
 
 def read(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    return read_json(path)
 
 
 def summarize(campaign):

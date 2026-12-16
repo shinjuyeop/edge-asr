@@ -66,7 +66,11 @@ class BaselineTests(unittest.TestCase):
         with (
             patch.object(baseline, "limits_verified", return_value=True),
             patch.object(baseline, "environment", return_value={"fixture": True}),
-            patch.object(baseline.subprocess, "check_output", side_effect=["fixture", b""]),
+            patch.object(
+                baseline,
+                "source_revision",
+                return_value={"source_commit": "fixture", "source_dirty": False},
+            ),
         ):
             code = baseline.run(
                 self.root,

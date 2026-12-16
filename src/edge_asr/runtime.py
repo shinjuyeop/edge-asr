@@ -3,6 +3,7 @@
 import os
 import platform
 import re
+import subprocess
 import sys
 import tempfile
 from contextlib import contextmanager
@@ -14,6 +15,19 @@ from edge_asr import __version__
 
 class InferenceCancelled(Exception):
     """명시적 우선순위 정책이 협력적으로 중단한 추론. 모델 실패와 별도 집계한다."""
+
+
+def source_commit(root=None):
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+
+
+def source_dirty(root=None):
+    return bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=root).strip())
+
+
+def source_revision(root):
+    """실험 기록에 사용하는 Git 상태. 조회가 필수인 실행은 오류를 그대로 전달한다."""
+    return {"source_commit": source_commit(root), "source_dirty": source_dirty(root)}
 
 
 def package_version(name):
