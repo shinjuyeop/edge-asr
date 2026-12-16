@@ -447,7 +447,9 @@ export function createListener(browser=globalThis) {
     const profile=catalog?.profiles.find(p=>p.id===$('profileSelect').value);
     const dataset=catalog?.datasets?.find(d=>d.id===$('liveDataset').value);
     const select=$('sourceSelect'),selected=select.value;
-    select.replaceChildren(option('six','앞 6개 · 빠른 확인'),option('all','전체 목록 · 연속 입력'),...(dataset?.sources||profile?.sources||[]).map((s,i)=>option(s.id,`${i+1}. ${s.reference.slice(0,36)}`)));
+    const sources=dataset?.sources||profile?.sources||[];
+    const presets=sources.length===1?[]:[option('six','앞 6개 · 빠른 확인'),option('all','전체 목록 · 연속 입력')];
+    select.replaceChildren(...presets,...sources.map((s,i)=>option(s.id,`${i+1}. ${s.reference.slice(0,36)}`)));
     if([...select.options].some(o=>o.value===selected))select.value=selected;
     const hailo=$('hailoStatus'), hw=catalog?.hailo;
     $('profileDescription').textContent=mode==='mic'?'':profileModel(profile?.id)?.description||'';
@@ -935,6 +937,8 @@ export function createListener(browser=globalThis) {
   window.addEventListener('pagehide',()=>releaseBrowserCapture()?.close());
   async function start(){
   await refreshCatalog().catch(e=>{connection(false);notice(e.message,true);});
+  if(catalog?.profiles.length&&!catalog.active&&!catalog.runs.length&&!catalog.microphone_runs?.length&&
+     catalog.datasets?.some(d=>d.live!==false))changeMode('live');
   setInterval(()=>{
     if(!isLive()||busy||!run||run.terminal||pollInFlight)return;
     const now=performance.now();

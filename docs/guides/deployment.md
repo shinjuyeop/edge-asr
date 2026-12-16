@@ -1,5 +1,12 @@
 # RP5 소스 동기화와 실행
 
+## 인수인계 체크리스트
+
+- **새 장비에서 자막 실행**은 [빠른 설치](setup.md)만 진행합니다. [첫 실행 프로필](../../configs/listener_quickstart.toml)은 [운영 프로필](../../configs/listener_zipformer_b14.toml)과 같은 추론·자막·CPU 설정을 쓰고 공식 샘플과 전용 Python 환경을 참조합니다. 별도 개발 PC나 과거 실험 자료는 필요하지 않습니다.
+- **개발 인계**는 [현재 상태](../status.md), [구조](../reference/architecture.md), [개발 절차](../../CONTRIBUTING.md) 순으로 확인합니다. 양쪽의 `git status --short --branch`와 `git rev-parse HEAD`를 기록합니다. 운영 복구 태그 `edge-asr-v1.3`은 새 설치 스크립트 추가 전 버전입니다. 새 설치에는 최신 main을 사용합니다.
+- **기존 실험 재생**에는 [연구용 목록](../../configs/zipformer/comparison_collection.toml)이 참조하는 `data/`의 원음·정답, `results/optimization/`의 실행별 기록, `results/listener/`의 색인·입력 정보가 필요합니다. Git에서 제공하는 [요약](../../results/summaries/README.md)과 구분합니다. 기존 장비에서 공유 가능한 자료의 상대 경로와 해시를 대조합니다. 개인 녹음, 비공개 데이터, SSH 키와 가상환경은 일괄 전달하지 않습니다.
+- **기존 연구 환경 갱신**은 아래 순서를 따릅니다. 실행 중인 평가가 끝난 뒤에만 서버를 교체합니다. 새 목록과 연구용 목록은 모두 8765를 사용합니다.
+
 공통 저장소는 [shinjuyeop/edge-asr](https://github.com/shinjuyeop/edge-asr)입니다. **Git 소스 동기화 + 장비별 가상환경 + 별도 모델/native 자산**으로 실행합니다. RP5에 직접 연결한 USB 마이크는 main의 Studio에서 선택합니다. [환경 기록](../reference/environment.md) · [개발 절차](../../CONTRIBUTING.md) · [USB 마이크 사용](listener.md#rp5-usb-마이크)
 
 | 장비 | 작업 경로 | 역할 |

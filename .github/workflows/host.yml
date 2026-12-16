@@ -52,6 +52,10 @@ jobs:
       - name: 보존 자산과 공유 설정 검사
         run: |
           sha256sum -c experiments/m1_zipformer/SHA256SUMS
+          bash -n install.sh
+          bash -n start.sh
+          node --check scripts/research_demo_timeline.mjs
+          python scripts/edge_asr.py check-config --evaluation configs/zipformer/cpu-efficient-blank025.toml
           bash -n scripts/deploy_rp5.sh
           bash -n experiments/zipformer_b3/replay-h0.sh
           python scripts/edge_asr.py check-config --evaluation configs/zipformer/b4-h0.toml

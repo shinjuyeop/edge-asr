@@ -2,6 +2,25 @@
 
 Raspberry Pi 5(RP5) CPU에서 한국어 음성을 받아 말하는 동안 부분 자막을 표시하고, 발화가 끝나면 확정합니다. 공개 Zipformer 174M INT8을 기반으로 모델 선정, 보드 실행 최적화, 오디오·자막·청취 통합과 실측 검증을 수행한 프로젝트입니다. Zipformer의 기본 구조와 운영 가중치는 공개 모델에서 제공됩니다.
 
+## 새 Raspberry Pi 5에서 시작하기
+
+64비트 Raspberry Pi OS에서 일반 사용자로 실행합니다. 인터넷 연결과 Python 3.11~3.13이 필요합니다. 운영 검증 환경은 Python 3.11입니다. Git과 venv가 준비되어 있으면 첫 두 줄을 건너뛰세요.
+
+```bash
+sudo apt update
+sudo apt install -y git python3-venv alsa-utils
+git clone https://github.com/shinjuyeop/edge-asr.git
+cd edge-asr
+bash install.sh
+bash start.sh
+```
+
+[Studio 열기](http://127.0.0.1:8765/#listener) → **라이브 → RP5 실행 준비 → 시작**을 누릅니다. 공식 한국어 예제의 정답은 “그는 괜찮은 척하려고 애쓰는 것 같았다.”입니다. **마이크** 탭에서 직접 말해 볼 수도 있습니다. 다음부터는 저장소에서 `bash start.sh`만 실행합니다.
+
+- [설치·다른 PC에서 접속·문제 해결](docs/guides/setup.md)에서 1.5GHz 상한을 위한 권한과 장비 조건을 확인하세요. 모델과 샘플은 설치할 때 내려받고 SHA-256을 검증합니다.
+- [프로젝트 인수인계](docs/guides/deployment.md#인수인계-체크리스트)에서 새 장비와 기존 연구 환경의 차이, 원음·기록 위치와 복구 절차를 확인하세요. 기존 연구용 Studio에는 별도 자료가 필요합니다.
+- [개발 및 테스트](CONTRIBUTING.md)와 [현재 상태](docs/status.md)에서 코드 변경 절차와 RP5 실측 범위를 확인하세요.
+
 ## 최종 운영 버전
 
 **Edge ASR V1.3**은 320ms native Encoder의 상태를 유지하면서 16kHz 모노 PCM을 80ms씩 공급합니다. Greedy blank penalty 0.25, 추론 2스레드, ORT 스핀 대기 끔, RP5 CPU 상한 1.5GHz를 사용합니다. 원전사를 먼저 발행하고, Kiwi가 0.28초 정책으로 최근 부분 자막의 띄어쓰기를 갱신합니다. 1.2초 trailing blank와 EOF에서 확정합니다. [운영 설정과 복구](docs/status.md#edge-asr-v13-운영-구성) · [B19 최종 실측](results/summaries/zipformer-b19-20261207.md)
@@ -66,7 +85,7 @@ RP5는 두 마이크의 PCM을 유한 캡처 큐를 거쳐 추론에 공급하�
 
 [입력별 큐·세션·기록 구조](docs/reference/architecture.md) · [지표 정의](docs/reference/benchmark_design.md)
 
-## Benchmark Studio 실행
+## 기존 연구 환경의 Benchmark Studio 실행
 
 [설치](docs/guides/setup.md)와 [RP5 동기화](docs/guides/deployment.md)를 마친 뒤 개발 PC의 저장소 루트에서 실행합니다.
 
@@ -81,7 +100,7 @@ RP5는 두 마이크의 PCM을 유한 캡처 큐를 거쳐 추론에 공급하�
 - **라이브**에서 WAV와 원음 범위를 고른 뒤 **RP5 실행 준비 → 시작**으로 1배속 추론을 실행합니다. [운영 CLI와 프로필](docs/guides/zipformer.md#b8-운영-실행)
 - **마이크**에서 RP5 USB 장치 또는 브라우저 장치를 선택해 녹음하고 자막을 확인합니다. **기록 재생 → 마이크 녹음**에서 이전 녹음과 자막을 다시 열고 WAV·TXT·VTT로 저장할 수 있습니다. 집 PC 물리 마이크 → 회사 개발 PC → RP5 경로에서 사용자가 실제 자막 동작을 확인했습니다. [USB 마이크](docs/guides/listener.md#rp5-usb-마이크) · [원격 브라우저 마이크](docs/guides/listener.md#집-pc-브라우저-마이크)
 
-Studio는 **전체 188개 실험 기록**을 제공하며, V1.3 대표 24개에는 B19 기록 4개가 포함됩니다. B20 신규 평가 20개 자료에는 원음 항목 354개와 Kiwi 부분 자막 11,062건·확정 386건이 있습니다. 원음 항목에는 조건별 반복이 포함됩니다. [B20 평가 및 청취 검증](results/summaries/zipformer-b20-20261207.md)
+기존 연구 환경의 Studio는 **전체 188개 실험 기록**을 제공하며, V1.3 대표 24개에는 B19 기록 4개가 포함됩니다. B20 신규 평가 20개 자료에는 원음 항목 354개와 Kiwi 부분 자막 11,062건·확정 386건이 있습니다. 원음 항목에는 조건별 반복이 포함됩니다. [B20 평가 및 청취 검증](results/summaries/zipformer-b20-20261207.md)
 
 최종 연구 발표의 1배속 시연 영상은 파일럿의 한국어 자연발화 발췌와 같은 구간을 재평가한 V1.3 실측 기록을 사용합니다. [음원 선정·지표·영상 재현](docs/guides/research_demo.md)
 
@@ -121,8 +140,10 @@ edge-asr/
 │   ├── zipformer/               운영·회귀 모델 설정과 Studio 목록
 │   │   ├── b0.toml
 │   │   ├── comparison_collection.toml
-│   │   └── cpu-efficient-blank025.toml
+│   │   ├── cpu-efficient-blank025.toml
+│   │   └── quickstart.toml
 │   ├── gguf_realtime.toml
+│   ├── listener_quickstart.toml
 │   └── listener_zipformer_b14.toml
 ├── data/                        로컬 평가 원음·정답
 ├── docs/
@@ -166,8 +187,10 @@ edge-asr/
 │   └── qwen/
 ├── AGENTS.md
 ├── CONTRIBUTING.md
+├── install.sh                  새 장비 설치·무결성 검사
 ├── pyproject.toml
-└── README.md
+├── README.md
+└── start.sh                    새 장비 Studio 실행
 ```
 
 [문서 색인](docs/README.md) · [실측 보고서 색인](results/summaries/README.md) · [개발 절차](CONTRIBUTING.md)

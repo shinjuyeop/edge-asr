@@ -118,18 +118,39 @@ test('cross-source results are preserved whole and failed/absent finals are expl
  assert.equal(sourceReview(sources,[],1).end,4);assert.match(reviewTranscript(sourceReview(sources,[],1)),/없습니다/);
  assert.equal(sourceReview(sources,[],2),null);
 });
-test('transport stops audio at boundary, waits for final, then advances on Next only',async()=>{
+function listenerFixture(catalog={runs:[],profiles:[]}) {
  const elements=new Map();const classes=()=>({add(){},remove(){},toggle(){}});
  class Element {
   constructor(){this.children=[];this.classList=classes();this.dataset={};this.value='';this.textContent='';this.clientWidth=100;this.selectedOptions=[];}
-  replaceChildren(...v){this.children=v;} append(...v){this.children.push(...v);} setAttribute(){} querySelectorAll(){return [];} querySelector(){return null;}
+  get options(){return this.children;}
+  replaceChildren(...v){this.children=v;this.value=v[0]?.value??'';} append(...v){this.children.push(...v);} setAttribute(){} querySelectorAll(){return [];} querySelector(){return null;}
   get firstElementChild(){return this.children[0];} getContext(){return {scale(){},clearRect(){},fillRect(){}};}
  }
  const get=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};get('replayStyle').value='source';get('volume').value='0.8';get('sort').value='start';
  let frame,pollRun;const starts=[];const ctx={currentTime:1,getOutputTimestamp(){return {contextTime:this.currentTime};},createGain(){return {gain:{},connect(){}};},createBufferSource(){return {connect(){},disconnect(){},stop(){},start(...args){starts.push(args);}};},resume:async()=>{},decodeAudioData:async()=>({duration:4,getChannelData(){return new Float32Array(64000);}})};
  const state={id:'fixture',sources,events,cursor:events.length,terminal:true,status:'completed',end_s:4.5,audio:{duration_s:4}};
- const fetch=async path=>({ok:true,json:async()=>path==='/api/catalog'?{runs:[],profiles:[]}:path==='/api/clock'?{received_s:10,sent_s:10}:structuredClone(state),arrayBuffer:async()=>new ArrayBuffer(0)});
+ const fetch=async path=>({ok:true,json:async()=>path==='/api/catalog'?catalog:path==='/api/clock'?{received_s:10,sent_s:10}:structuredClone(state),arrayBuffer:async()=>new ArrayBuffer(0)});
  const listener=createListener({fetch,console,document:{getElementById:get,createElement:()=>new Element()},window:{addEventListener(){}},AudioContext:class{constructor(){return ctx;}},performance:{now:()=>0},devicePixelRatio:1,requestAnimationFrame(fn){frame=fn;},setTimeout(){},setInterval(fn,ms){if(ms===60)pollRun=fn;}});
+ return {listener,get,ctx,state,starts,frame:ms=>frame(ms),pollRun:()=>pollRun()};
+}
+
+test('새 설치는 저장 기록이 없어도 바로 공식 샘플을 선택한다',async()=>{
+ const sample={id:'zipformer-official-test-0',reference:'공식 예제'};
+ const {listener,get}=listenerFixture({
+  profiles:[{id:'listener_quickstart',title:'Edge ASR V1.3',sources:[sample]}],
+  datasets:[{id:'official',title:'한국어 예제',sources:[sample]}],
+  runs:[],microphone_runs:[],allow_browser_microphone:true,
+ });
+ await listener.start();
+ assert.equal(get('liveSetup').hidden,false);
+ assert.equal(get('sourceSelect').options.length,1);
+ assert.equal(get('sourceSelect').value,sample.id);
+ assert.equal(get('prepare').disabled,false);
+ assert.equal(get('browserMicOption').hidden,false);
+});
+
+test('transport stops audio at boundary, waits for final, then advances on Next only',async()=>{
+ const {listener,get,ctx,state,starts,frame,pollRun}=listenerFixture();
  await listener.start();await listener.selectRun('fixture');await get('play').onclick();
  assert.equal(starts.at(-1)[1],0);assert.equal(starts.at(-1)[2],2);
  ctx.currentTime=3.5;frame(100);assert.equal(get('play').textContent,'일시정지');assert.equal(get('referenceText').textContent,'첫 문장');
