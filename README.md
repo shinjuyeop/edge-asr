@@ -220,4 +220,6 @@ edge-asr/
 
 ## 검증 범위
 
-RP5에 직접 연결한 물리 USB 마이크, 집–회사 네트워크의 정량 지연, 물리 ADC·화면 출력 지연, 최소 물리 RAM, 1.5GHz 미만의 CPU, 장시간 메모리 증가분의 세부 원인, 띄어쓰기 공백 F1은 미검증입니다. 마이크의 디지털 입력 및 회사 개발 PC↔RP5 브라우저 전송은 별도 실측으로 기록했습니다. [현재 상태](docs/status.md#검증-범위와-남은-한계) · [브라우저 마이크 실측](results/summaries/zipformer-b20-browser-mic-20261207.md)
+RP5에 USB 마이크를 직접 연결해 V1.3에서 두 차례 녹음과 자막 확정을 확인했습니다. 총 68.24초 동안 입력 드롭과 추론 호출 실패는 없었습니다. [USB 마이크 실측](results/summaries/zipformer-usb-mic-20261210.md)
+
+집–회사 네트워크의 정량 지연, 물리 ADC·화면 출력 지연, 최소 물리 RAM, 1.5GHz 미만의 CPU, 장시간 메모리 증가분의 세부 원인, 띄어쓰기 공백 F1은 미검증입니다. 마이크의 디지털 입력 및 회사 개발 PC↔RP5 브라우저 전송은 별도 실측으로 기록했습니다. [현재 상태](docs/status.md#검증-범위와-남은-한계) · [브라우저 마이크 실측](results/summaries/zipformer-b20-browser-mic-20261207.md)

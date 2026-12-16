@@ -113,7 +113,7 @@ V1.3은 80ms(1,280프레임)를 공급하고 320ms native Encoder 상태를 이�
 
 녹음, 원전사 및 Kiwi 이벤트는 RP5의 `results/optimization/opt3/microphone-날짜-시각-ID/`에 저장합니다. `recording.wav`, `jobs.jsonl`, `captions.jsonl`, `worker.json`, `capture.log`, `stream/producer.jsonl`을 사용합니다. 마이크 수집 로그는 실제 캡처 프레임과 시각을 보존합니다. 음성은 로컬 SSH 청취 경로를 사용하며, 녹음은 연구 색인과 Git 게시 대상에서 제외합니다.
 
-완료한 native 구간의 첫·확정 지연은 수집 프레임 기준입니다. 하드웨어 ADC 시각과 물리 출력 지연은 미측정입니다. 2026-11-13의 실제 USB 마이크 시험은 당시 Qwen 구성에서 수행했습니다. [Qwen 마이크 실측](../../results/summaries/optimization/microphone-web-20261113.md)
+완료한 native 구간의 첫·확정 지연은 수집 프레임 기준입니다. 하드웨어 ADC 시각과 물리 출력 지연은 미측정입니다. RP5에 USB 마이크를 직접 연결해 V1.3과 이전 Qwen 구성에서 각각 시험했습니다. [V1.3 마이크 실측](../../results/summaries/zipformer-usb-mic-20261210.md) · [Qwen 마이크 실측](../../results/summaries/optimization/microphone-web-20261113.md)
 
 ## 집 PC 브라우저 마이크
 
