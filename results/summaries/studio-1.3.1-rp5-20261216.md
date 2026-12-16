@@ -39,3 +39,26 @@ WAV 경로에는 2초의 여백이 포함됩니다. 시간은 워커의 `first_v
 | `microphone-20261216-162417-2c9022` | `b1155e18fbdaedb5adcbaf4d3e97e371e32f72556428cb190f29b07032659d9c` |
 
 Host의 로컬 보관 경로는 `results/maintenance/studio-1.3.1-rp5-20261216-01/`입니다. `rp5/`에서 `sha256sum -c ../board.sha256`으로 검산할 수 있습니다. 공개 저장소에는 요약만 포함합니다.
+
+## 리팩터링 후 RP5 회귀 검사
+
+같은 날 [커밋 4a094bb](https://github.com/shinjuyeop/edge-asr/commit/4a094bbe6b18736f81e265a4eadf51b64b0ab3a0)으로 동기화한 뒤 위 RP5의 Python 3.13.5 환경과 설치 자산을 재사용했습니다. Host에서는 Git 추적 파일만 있는 별도 작업 폴더에 Python 3.11.14로 새로 설치해 다운로드, 시작 진단과 wheel 구성을 확인했습니다.
+
+RP5에서 `bash start.sh --check-rp5`를 통과하고 다음 명령으로 Studio를 열었습니다. Host에서 SSH 터널을 통해 8765 포트로 요청했습니다.
+
+```bash
+.venv-studio/bin/python scripts/edge_asr.py tools listen-asr --port 8765 \
+  --collection configs/zipformer/quickstart.toml --stdio-lifetime --wait-for-evaluation
+```
+
+같은 [공식 WAV](../../src/edge_asr/tools/data/official_sample.py)를 1배속으로 공급했습니다. 첫 실행은 `dataset=official`로 지정해 워밍업 목록을 따로 읽었습니다. 두 번째는 `selection=all`로 데이터셋을 생략해 준비한 첫 원음 구간을 재사용했습니다. 마지막 실행은 브라우저 마이크 API에 80ms 단위로 PCM을 전달했습니다. 세 실행 모두 [운영 설정과 모델 해시](../../configs/zipformer/b8-validation.toml)를 사용했고 워밍업 PCM은 40,000프레임으로 동일했습니다. float32 SHA-256은 `32f86608b8e07e26c6edf0c5800cc06d28cc54b7a8951d2ad86558febf70b7ab`입니다.
+
+| 입력 | 실행 ID | 첫 발행 | 최대 본문 갱신 간격 | 구간 끝 → 확정 |
+| --- | --- | ---: | ---: | ---: |
+| WAV 별도 목록 | `listen-20261216-170031-1f6c94` | 1.185초 | 0.325초 | 0.065초 |
+| WAV 트랙 재사용 | `listen-20261216-170056-8a3443` | 1.185초 | 0.322초 | 0.065초 |
+| 디지털 마이크 | `microphone-20261216-170121-c23f60` | 1.186초 | 0.372초 | 0.272초 |
+
+세 실행 모두 최종 CER 0/16자, Kiwi 확정 자막 일치, 실패·입력 드롭·열 제한 0건을 확인했습니다. 마이크 녹음 PCM은 원본과 일치했습니다. 실행 중 CPU 상한은 1.5GHz였고 종료 후 2.4GHz와 `ondemand`로 복원됐습니다. 시간은 위 표와 같은 서버 발행 기준입니다. 짧은 예제의 동작 확인이며 성능 개선을 판정하지 않습니다. [물리 USB 마이크 실측](zipformer-usb-mic-20261210.md)은 12월 10일 기록입니다.
+
+Host의 `results/maintenance/studio-refactor-4a094bb/`에서 `sha256sum -c rp5.sha256`으로 RP5에서 회수한 48개 파일을 검산했습니다. 원시 파일은 공개하지 않습니다.
