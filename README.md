@@ -83,6 +83,8 @@ RP5는 두 마이크의 PCM을 유한 캡처 큐를 거쳐 추론에 공급하�
 
 Studio는 **전체 188개 실험 기록**을 제공하며, V1.3 대표 24개에는 B19 기록 4개가 포함됩니다. B20 신규 평가 20개 자료에는 원음 항목 354개와 Kiwi 부분 자막 11,062건·확정 386건이 있습니다. 원음 항목에는 조건별 반복이 포함됩니다. [B20 평가 및 청취 검증](results/summaries/zipformer-b20-20261207.md)
 
+최종 연구 발표의 1배속 시연 영상은 파일럿의 한국어 자연발화 발췌와 같은 구간을 재평가한 V1.3 실측 기록을 사용합니다. [음원 선정·지표·영상 재현](docs/guides/research_demo.md)
+
 ## 데이터셋별 정확도
 
 | V1.3 1배속 평가 자료 | 원음 수 | CER |
@@ -142,7 +144,9 @@ edge-asr/
 │   └── summaries/               공유 실측 보고서·JSON
 ├── runtimes/                    장비별 추론·Kiwi 런타임
 ├── scripts/
-│   └── edge_asr.py              공통 CLI
+│   ├── edge_asr.py              공통 CLI
+│   ├── render_research_demo.py   연구 발표 영상 생성
+│   └── research_demo_timeline.mjs
 ├── src/
 │   └── edge_asr/
 │       ├── adapters/            모델별 런타임과 native 전사 세션

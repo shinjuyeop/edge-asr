@@ -8,6 +8,7 @@
 | 초기 연구 방향·단계 | [OPT-0~4](research/qwen3_optimization.md), [현재 연구 색인](research/README.md) |
 | 문제 발견·선택의 흐름 | [ASR 최적화 과정](research/optimization_history.md) |
 | 음성·자막 청취 | [Benchmark Studio와 청취](guides/listener.md) |
+| 최종 연구 발표 영상 | [음원 선정·실측·영상 재현](guides/research_demo.md) |
 | 실행 준비 | [Edge ASR V1.3](guides/zipformer.md#b8-운영-실행), [B4-H0 선택 실행](guides/zipformer-b4.md), [설치](guides/setup.md), [배포](guides/deployment.md) |
 | 모델 설정·청취 프로필 구분 | [공유 설정 색인](../configs/README.md)에서 Zipformer B0·B1과 Qwen Q8·T·P8 구성 확인 |
 | 현재 구성·실측·다음 작업 | [현재 상태](status.md) · [T·P8 음성 경계 실측](../results/summaries/optimization/boundary-20261124.md) |
