@@ -10,7 +10,7 @@ Raspberry Pi 5(RP5) CPU에서 한국어 음성을 받아 말하는 동안 부분
 
 ## 새 Raspberry Pi 5에서 시작하기
 
-64비트 Raspberry Pi OS에서 일반 사용자로 실행합니다. 인터넷 연결과 Python 3.11~3.13이 필요합니다. 운영 검증 환경은 Python 3.11입니다. Git, venv와 USB 마이크용 alsa-utils가 준비되어 있으면 첫 두 줄을 건너뛰세요.
+64비트 Raspberry Pi OS에서 일반 사용자로 실행합니다. 인터넷 연결과 Python 3.11~3.13이 필요합니다. 기존 연구 환경은 Python 3.11이며 [RP5 새 설치](results/summaries/studio-1.3.1-rp5-20261216.md)는 Python 3.13.5에서 확인했습니다. Git, venv와 USB 마이크용 alsa-utils가 준비되어 있으면 첫 두 줄을 건너뛰세요.
 
 ```bash
 sudo apt update

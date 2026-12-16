@@ -1,5 +1,7 @@
 # 실측·검증 기록
 
+[Studio 1.3.1 새 설치와 RP5 실행 확인](studio-1.3.1-rp5-20261216.md)
+
 [B20 전체 데이터셋·Studio·마이크](zipformer-b20-20261207.md) · [B20 브라우저 마이크](zipformer-b20-browser-mic-20261207.md) · [B19 최종 RP5 검증](zipformer-b19-20261207.md) · [B15 문맥·저음량](zipformer-b15-20261204.md) · [B16 장시간·메모리](zipformer-b16-20261204.md) · [B17 최소 장비](zipformer-b17-20261204.md) · [B18 운영 종합](zipformer-b18-20261204.md)
 
 
